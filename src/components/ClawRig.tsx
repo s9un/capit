@@ -47,7 +47,7 @@ export function ClawRig({
   const { rapier } = useRapier();
 
   const phaseRef = useRef<ClawPhase>('idle');
-  const posRef = useRef(new THREE.Vector3(0, BOUNDS.topY, 0));
+  const posRef = useRef(new THREE.Vector3(BOUNDS.chuteX, BOUNDS.topY, BOUNDS.chuteZ));
   const prongAngleRef = useRef(0.55);
   const timerRef = useRef(0);
   const lastDropSignalRef = useRef(dropSignal);
