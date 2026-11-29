@@ -185,11 +185,7 @@ export function ClawRig({
 
       if (pos.y >= BOUNDS.topY) {
         pos.y = BOUNDS.topY;
-        if (grabbedUidRef.current) {
-          returnTargetRef.current = { x: BOUNDS.chuteX, z: BOUNDS.chuteZ };
-        } else {
-          returnTargetRef.current = { x: 0, z: 0 };
-        }
+        returnTargetRef.current = { x: BOUNDS.chuteX, z: BOUNDS.chuteZ };
         setPhase('returning');
       }
     } else if (phase === 'returning') {

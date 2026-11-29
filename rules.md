@@ -34,7 +34,7 @@ E1. Rarity dan peluang hadiah user login dapat diatur di config database (tabel 
 E2. Setiap kali user login mencapit, peluang dibagi 2: 30% dapat / 70% tidak dapat (capit slip/lepas).
 E3. Saat berhasil dapat kapsul, isi di-roll ke 5 tier: Tier C 58,9%, Tier B 25%, Tier A 15%, Tier SS 1%, Tier SSR 0,1%.
 E4. Pity system: jika user gagal mencapit (capit gagal/lepas) 10x berturut-turut, muncul popup Bonus Drop Rate untuk 1x main berikutnya dengan peluang berbalik menjadi 90% dapat / 10% tidak dapat.
-E5. Setiap kali capit gagal, capitan otomatis kembali ke posisi awal (tidak dibiarkan diam di tempat terakhir mencapit).
+E5. Setiap kali selesai mencapit (dapat maupun tidak dapat), capitan otomatis kembali ke posisi Drop Zone.
 
 [F. TIER HADIAH (COLLECTIBLES ME)]
 F1. Jangan gunakan kata "HEWAN" pada hadiah, gunakan sebutan "Collectibles ME".
