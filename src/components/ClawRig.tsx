@@ -57,6 +57,7 @@ export function ClawRig({
   const grabOffsetRef = useRef(new THREE.Vector3(0, -0.34, 0));
   const willSlipRef = useRef(false);
   const attemptedGrabRef = useRef(false);
+  const returnTargetRef = useRef({ x: BOUNDS.chuteX, z: BOUNDS.chuteZ });
 
   const bridgeRef = useRef<THREE.Group>(null);
   const trolleyRef = useRef<THREE.Group>(null);
@@ -185,16 +186,15 @@ export function ClawRig({
       if (pos.y >= BOUNDS.topY) {
         pos.y = BOUNDS.topY;
         if (grabbedUidRef.current) {
-          setPhase('returning');
+          returnTargetRef.current = { x: BOUNDS.chuteX, z: BOUNDS.chuteZ };
         } else {
-          timerRef.current = 0;
-          setPhase('cooldown');
-          onAttemptFinished(false);
+          returnTargetRef.current = { x: 0, z: 0 };
         }
+        setPhase('returning');
       }
     } else if (phase === 'returning') {
-      const targetX = BOUNDS.chuteX;
-      const targetZ = BOUNDS.chuteZ;
+      const targetX = returnTargetRef.current.x;
+      const targetZ = returnTargetRef.current.z;
       const dx = targetX - pos.x;
       const dz = targetZ - pos.z;
       const dist = Math.hypot(dx, dz);
@@ -204,7 +204,12 @@ export function ClawRig({
         pos.x = targetX;
         pos.z = targetZ;
         timerRef.current = 0;
-        setPhase('releasing');
+        if (grabbedUidRef.current) {
+          setPhase('releasing');
+        } else {
+          setPhase('cooldown');
+          onAttemptFinished(false);
+        }
       } else {
         pos.x += (dx / dist) * returnSpeed * dt;
         pos.z += (dz / dist) * returnSpeed * dt;

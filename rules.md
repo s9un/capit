@@ -1,71 +1,81 @@
-# CAPIT — Game Rules & Project Guide
+=== ATURAN GAME CAPIT (SALIN BAGIAN INI KE NOTEPAD) ===
 
-Game mesin capit 3D web-based (**Vite + React + TypeScript + Three.js / `@react-three/fiber` + `@react-three/rapier` + Tailwind CSS + Supabase**).
-Live domain: `https://claw.sgun.name/` (GitHub Pages via `.github/workflows/deploy.yml`).
+[A. MODE TAMU / NON-LOGIN]
+A1. User belum login mendapat 3 CCoin Free per hari untuk maksimal 3x percobaan main.
+A2. Kuota tamu reset setiap jam 00:00 AM GMT+7 dan maksimal hanya bisa punya 3 CCoin Free.
+A3. Peluang berhasil mencapit mode tamu adalah 30%.
+A4. Jika user tamu mendapat hadiah, hadiah hanya preview dan TIDAK disimpan meskipun dia mendaftar akun baru setelahnya.
+A5. Setelah 3x percobaan habis, user wajib login untuk lanjut bermain.
 
----
+[B. LOGIN, AKUN & USERNAME]
+B1. Login menggunakan Google SSO.
+B2. Pada login pertama, muncul popup wajib untuk membuat username baru dan langsung disimpan.
+B3. Syarat username: hanya huruf kecil (a-z) dan angka (0-9), panjang 3-20 karakter, tanpa spasi atau tanda baca, unik antar user.
+B4. Username bersifat permanen dan tidak dapat diganti setelah disimpan.
+B5. Data user login yang disimpan: username, email, jumlah CCoin Free, jumlah CCoin Paid.
 
-## 24 Game Rules
+[C. TOKEN (CCOIN) & WAKTU]
+C1. Semua perhitungan jam dan tanggal menggunakan waktu GMT+7 (Asia/Jakarta).
+C2. Token gratis (CCoin Free) warna biru, token berbayar (CCoin Paid) warna kuning.
+C3. Nama keduanya adalah CCoin dan selalu ditampilkan bersamaan atas-bawah (atas: CCoin Free, bawah: CCoin Paid).
+C4. User login mendapat +3 CCoin Free per hari (reset 00:00 AM GMT+7) dan dapat terakumulasi tanpa batas, HANYA jika user login di hari tersebut (jika tidak login/main di hari itu, tidak dapat).
+C5. Perhitungan CCoin Free dan CCoin Paid dipisahkan. Saat bermain, sistem selalu memakai CCoin Free dulu sampai habis, baru memakai CCoin Paid.
 
-1. **Percobaan Tamu (Non-Login):** User belum login dapat mencoba permainan sebanyak **3x**, setelah itu diwajibkan login.
-2. **Peluang Tamu:** User belum login mendapat chance berhasil mencapit **30%**. Jika mendapatkan hadiah, **hadiah tidak akan disimpan** meskipun dia berhasil mendaftar akun baru.
-3. **Username User Login:** Pada awal login pertama diminta wajib membuat username baru dari menu popup (hanya huruf kecil & angka `a-z0-9`, 3–20 karakter, tanpa spasi/tanda baca, unik) dan langsung disimpan secara permanen (tidak dapat diganti).
-4. **Data User Login:** Disimpan `username`, `email`, dan jumlah token koin (`free_tokens` & `paid_tokens`) via Google SSO (Supabase Auth).
-5. **Konfigurasi Peluang:** User login memiliki chance mendapatkan hadiah sesuai rarity yang dapat ditentukan di config database (`public.game_config`).
-6. **Sistem Token (`CCoin`) & Reset Harian:**
-   - **Non-login:** Mendapatkan **3 CCoin Gratis** setiap harinya, reset tiap jam **00:00 AM GMT+7**. User non-login hanya bisa memiliki maksimal 3 token gratis.
-   - **Login:** Mendapatkan **+3 CCoin Gratis** tiap harinya (reset 00:00 AM GMT+7), dan dapat **terakumulasi tanpa batas** hanya ketika user login di hari itu.
-   - **Pemisahan & Prioritas:** Perhitungan token gratis (`free_tokens`) dan token berbayar (`paid_tokens`) dipisahkan. Penggunaan permainan selalu mengutamakan **CCoin Gratis** dulu sampai habis, baru memakai **CCoin Berbayar**.
-7. **Zona Waktu:** Semua perhitungan jam/tanggal menggunakan **GMT+7 (`Asia/Jakarta`)**.
-8. **Popup Pembelian Token:** Ketika token main habis, tampilkan popup rekomendasi pembelian token koin melalui `saweria.co`.
-9. **Webhook Pembayaran:** Dokumentasi pembayaran transaksi token koin & webhook mengacu pada `https://saweria.co/docs/webhook` (diimplementasikan di `supabase/functions/saweria-webhook/index.ts`).
-10. **Harga Token:** **Rp 1.000** per 1 CCoin Berbayar.
-11. **Tier Hadiah:** Total ada **5 tier** (`C`, `B`, `A`, `SS`, `SSR`).
-12. **Tier C:**
-    - `Zonk` (kosong/tidak beruntung) — *tidak* dihitung gagal dalam pity system (dianggap berhasil mendapat kapsul/hadiah).
-    - Sticker huruf bertuliskan `C` / `A` / `P` / `I` / `T` (1 huruf per 1 hadiah).
-    - Jika lengkap mengumpulkan `C-A-P-I-T`, user dapat menukarkannya dengan **+5 CCoin Free** melalui menu Album/Inventori.
-13. **Tier B:** 50 gambar **Collectibles ME** lucu berbeda dengan **frame Bronze**.
-14. **Tier A:** 25 gambar **Collectibles ME** lucu berbeda dengan **frame Silver**.
-15. **Tier SS:** 10 gambar **Collectibles ME** keren futuristik berbeda dengan **frame Gold**.
-16. **Tier SSR:** 5 gambar **Collectibles ME** sangar garang keren berbeda dengan **frame Diamond berkilau**.
-17. **Kalkulasi Peluang User Login:**
-    - Setiap kali mencapit, chance dibagi 2: **30% dapat / 70% tidak dapat** (capit slip/lepas).
-    - Saat **dapat**, kalkulasi rarity hadiah: **Tier C `58.9%`**, **Tier B `25%`**, **Tier A `15%`**, **Tier SS `1%`**, **Tier SSR `0.1%`**.
-18. **Pity System:** Ketika user gagal mencapit (capit gagal/lepas) **10x berturut-turut**, muncul popup **Bonus Drop Rate** selama 1x main berikutnya di mana chance berbalik menjadi **90% dapat / 10% tidak dapat**.
-19. **Album Koleksi:** Menampilkan **Collectibles ME** yang sudah didapat dalam bentuk sticker ter-reveal sesuai frame tier-nya, dan yang belum didapat hanya berupa **siluet**.
-20. **Sistem Series:** Hadiah memiliki series (saat ini **First Edition**, bulan depan **Neon Cyber**).
-21. **Pilih Series:** Sebelum mencapit, user dapat memilih series mana yang ingin dimainkan.
-22. **Tampilan `[CCoin]`:** Token gratis/free berwarna **biru**, token berbayar/paid berwarna **kuning**, keduanya bernama **CCoin** dan selalu ditampilkan bersamaan **atas–bawah** (atas: free, bawah: paid).
-23. **Penamaan Hadiah:** Selalu gunakan istilah **Collectibles ME** (jangan gunakan kata *hewan*).
-24. **Skalabilitas Mode:** Arsitektur mendukung penambahan mode permainan baru di masa depan (`src/data/gameModes.ts`).
-25. **Optimasi Mobile:** Permainan dioptimalkan untuk penggunaan di layar browser handphone (`100dvh`, kamera responsif, dan kontrol sentuh `touch-none`).
-26. **Leaderboard:** Peringkat dihitung dari jumlah **Collectibles ME unik** yang terbuka (`unlocked_count DESC`), dengan *tie-breaker* 1: jumlah tier langka terbanyak (`SSR → SS → A → B`), dan *tie-breaker* 2: siapa yang lebih dulu mencapainya (`MAX(first_obtained_at) ASC`).
-27. **Tumpukan Duplikat & Trade:** Item kembar dapat ditumpuk (`quantity`) untuk fitur *trade* antar user di masa depan, dengan catatan asal item pada penerima sebagai item *trade* (bukan hasil capit).
-28. **Penanda Asal Item:** Setiap item di `user_collectibles` memiliki penanda `capit_quantity`, `trade_quantity`, dan `traded_from_usernames`.
-29. **Tanpa Laser Pointer:** Tidak ada *laser pointer* vertikal maupun *target ring* di lantai; membidik kapsul mengandalkan insting dan sudut pandang kamera.
-30. **Tema Kabinet 3D Per Series:** Tampilan mesin capit 3D bertema sesuai `seriesId` yang dipilih (contoh: `first-edition` bertema hewan dengan telinga 3D, lantai rumput, dan ornamen jejak kaki; seri masa depan otomatis mengganti tema kabinet).
+[D. PERSIAPAN & TAMPILAN PERMAINAN]
+D1. Hadiah memiliki sistem Series (saat ini: First Edition; bulan depan: Neon Cyber, dst.).
+D2. Sebelum mencapit, user dapat memilih series mana yang ingin dimainkan.
+D3. Tampilan mesin capit 3D bertema sesuai series yang dipilih (misal First Edition bertema hewan dengan telinga 3D, lantai rumput, dan ornamen jejak kaki; seri lain otomatis ikut berubah).
+D4. Tidak ada laser pointer atau penanda target di lantai; membidik mengandalkan insting dan sudut kamera.
+D5. Permainan dioptimalkan untuk layar dan performa GPU browser handphone (termasuk device kelas menengah/lama).
+D6. Sistem dibuat scalable agar mudah ditambah mode permainan baru di masa depan.
 
----
+[E. MEKANIK CAPIT, PELUANG & PITY]
+E1. Rarity dan peluang hadiah user login dapat diatur di config database (tabel game_config).
+E2. Setiap kali user login mencapit, peluang dibagi 2: 30% dapat / 70% tidak dapat (capit slip/lepas).
+E3. Saat berhasil dapat kapsul, isi di-roll ke 5 tier: Tier C 58,9%, Tier B 25%, Tier A 15%, Tier SS 1%, Tier SSR 0,1%.
+E4. Pity system: jika user gagal mencapit (capit gagal/lepas) 10x berturut-turut, muncul popup Bonus Drop Rate untuk 1x main berikutnya dengan peluang berbalik menjadi 90% dapat / 10% tidak dapat.
+E5. Setiap kali capit gagal, capitan otomatis kembali ke posisi awal (tidak dibiarkan diam di tempat terakhir mencapit).
 
-## Struktur File Penting
+[F. TIER HADIAH (COLLECTIBLES ME)]
+F1. Jangan gunakan kata "HEWAN" pada hadiah, gunakan sebutan "Collectibles ME".
+F2. Tier C (58,9%): 1 sticker huruf C / A / P / I / T (Zonk dihilangkan untuk saat ini).
+F3. Jika user mengumpulkan lengkap huruf C-A-P-I-T, dapat ditukar dengan +5 CCoin Free melalui menu Album/Inventori.
+F4. Tier B (25%): 50 gambar Collectibles ME lucu berbeda dengan frame Bronze.
+F5. Tier A (15%): 25 gambar Collectibles ME lucu berbeda dengan frame Silver.
+F6. Tier SS (1%): 10 gambar Collectibles ME keren futuristik berbeda dengan frame Gold.
+F7. Tier SSR (0,1%): 5 gambar Collectibles ME sangar garang keren berbeda dengan frame Diamond berkilau.
 
-- `src/App.tsx` — State utama game, HUD `CCoin`, kontrol D-Pad & keyboard, integrasi Auth/Pity/Album.
-- `src/components/ClawMachineScene.tsx` & `ClawRig.tsx` — Mesin capit 3D, fisika Rapier, mekanik slip capit.
-- `src/data/collectibles.ts` & `src/components/CollectibleArtwork.tsx` — 90+ Collectibles ME, huruf CLAWME, Zonk, dan frame tier.
-- `src/data/gameModes.ts` — Konfigurasi mode permainan (scalable).
-- `src/components/AlbumModal.tsx` — Album koleksi siluet, filter series/tier, penukaran `CLAWME`.
-- `src/components/AuthModal.tsx`, `UsernameModal.tsx`, `SaweriaModal.tsx`, `PityBonusModal.tsx`, `CapsuleRevealModal.tsx` — Seluruh modal alur game.
-- `supabase/schema.sql` — Tabel PostgreSQL, RLS, trigger user baru, & RPC (`claim_daily_tokens`, `set_username`, `redeem_clawme`).
-- `supabase/functions/saweria-webhook/index.ts` — Edge Function penerima webhook Saweria.
-- `supabase/chc.env.example` — Contoh konfigurasi drop rate & Saweria stream key.
+[G. ALBUM, LEADERBOARD & TRADE]
+G1. Album koleksi menampilkan sticker yang sudah didapat (ter-reveal sesuai frame tier-nya) dan yang belum didapat hanya berupa siluet.
+G2. Item kembar ditumpuk dalam koleksi untuk persiapan fitur Trade antar user di masa depan.
+G3. Setiap item memiliki penanda asal perolehan: hasil capit murni atau hasil trade dari user lain (tercatat dari username siapa).
+G4. Leaderboard dihitung dari jumlah Collectibles ME unik yang terbuka (misal 45/90).
+G5. Tie-breaker 1 Leaderboard: jika jumlah sama, bandingkan jumlah tier langka terbanyak (SSR -> SS -> A -> B).
+G6. Tie-breaker 2 Leaderboard: jika jumlah dan komposisi tier sama persis, pemenangnya yang lebih dulu mencapai angka tersebut (MAX first_obtained_at paling awal).
 
----
+[H. PEMBELIAN TOKEN (SAWERIA)]
+H1. Ketika semua token main habis, tampilkan popup rekomendasi pembelian token melalui saweria.co.
+H2. Harga per 1 CCoin Paid adalah Rp 250 (misal Rp 1.000 = 4 CCoin Paid).
+H3. Pembayaran diproses otomatis via Webhook Saweria (https://saweria.co/docs/webhook) ke Supabase Edge Function.
+H4. Ketentuan transaksi dicantumkan di popup Saweria: nominal tidak bulat dibulatkan ke bawah, wajib mencantumkan kode CLAW:<username>, dan token bersifat non-refundable.
 
-## Checklist Setup Lanjutan (Untuk Dilanjutkan di Rumah)
+[I. IDE BARU / TAMBAHAN (TULIS DI SINI SAAT DI JALAN)]
+- (tulis ide baru di sini...)
 
-1. Jalankan `supabase/schema.sql` di **Supabase Dashboard → SQL Editor**.
-2. Aktifkan **Google OAuth** & **Facebook OAuth** di **Supabase → Authentication → Providers**, dan set Redirect URL `https://claw.sgun.name/**` + `http://localhost:5173/**`.
-3. Isi **GitHub Repository Secrets** (`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, dan opsional `VITE_SAWERIA_URL`).
-4. Deploy `supabase/functions/saweria-webhook` ke Supabase Edge Functions & pasang URL-nya di dashboard Webhook Saweria.
-5. *(Opsional)* Ganti artwork sticker di `CollectibleArtwork.tsx` dengan ilustrasi `.webp` custom jika aset gambar sudah siap.
+
+=== REFERENSI TEKNIS (TIDAK PERLU DISALIN KE NOTEPAD) ===
+
+- Instruksi AI saat menerima update rule dari user:
+  1. Baca seluruh ide/catatan baru yang ditulis user pada bagian `[I. IDE BARU / TAMBAHAN]`.
+  2. Implementasikan perubahan tersebut ke dalam kode (dan database/schema bila perlu).
+  3. Pindahkan dan rapikan poin ide baru tersebut ke dalam blok aturan yang sesuai (`[A]` s/d `[H]`) di `rules.md`, lalu kosongkan kembali bagian `[I. IDE BARU / TAMBAHAN]` menjadi `- (tulis ide baru di sini...)`.
+  4. Selalu perbarui `rules.md` setiap kali ada perubahan atau penambahan aturan di kode.
+- Live domain: https://capit.web.id/ (GitHub Pages via .github/workflows/deploy.yml)
+- Stack: Vite + React + TypeScript + Three.js (@react-three/fiber, @react-three/drei) + Rapier (@react-three/rapier) + Tailwind CSS + Supabase
+- File utama:
+  - src/App.tsx — State utama game, HUD CCoin, kontrol D-Pad & keyboard, Auth/Pity/Album/Leaderboard
+  - src/components/ClawMachineScene.tsx, Cabinet.tsx, ClawRig.tsx, CapsuleItem.tsx — Mesin capit 3D bertema series, fisika Rapier, reset posisi capit
+  - src/data/collectibles.ts, gameModes.ts & src/components/CollectibleArtwork.tsx — 90 Collectibles ME, huruf C-A-P-I-T, Zonk, mode scalable
+  - src/components/AlbumModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx
+  - public/privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
+  - supabase/schema.sql & supabase/functions/saweria-webhook/index.ts

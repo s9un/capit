@@ -293,10 +293,6 @@ export function rollCollectibleOutcome(
   else chosenTier = 'C';
 
   if (chosenTier === 'C') {
-    // 35% Zonk, 65% one of C/L/A/W/M/E
-    if (Math.random() < 0.35) {
-      return pool.find((i) => i.id === 'zonk')!;
-    }
     const letters = pool.filter((i) => i.kind === 'letter');
     return letters[Math.floor(Math.random() * letters.length)];
   }

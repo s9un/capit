@@ -97,13 +97,15 @@ create table if not exists public.game_config (
   tier_ssr_chance numeric not null default 0.1,
   daily_free_tokens integer not null default 3,
   clawme_redeem_tokens integer not null default 5,
-  token_price_idr integer not null default 1000,
+  token_price_idr integer not null default 250,
   updated_at timestamptz not null default now()
 );
 
-insert into public.game_config (id, catch_chance_normal)
-values ('default', 30)
-on conflict (id) do update set catch_chance_normal = excluded.catch_chance_normal;
+insert into public.game_config (id, catch_chance_normal, token_price_idr)
+values ('default', 30, 250)
+on conflict (id) do update set
+  catch_chance_normal = excluded.catch_chance_normal,
+  token_price_idr = excluded.token_price_idr;
 
 alter table public.profiles drop constraint if exists username_format;
 alter table public.profiles

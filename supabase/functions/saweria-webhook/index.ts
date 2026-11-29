@@ -5,7 +5,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SAWERIA_STREAM_KEY = (Deno.env.get('SAWERIA_STREAM_KEY') ?? '').trim();
-const TOKEN_PRICE_IDR = Number(Deno.env.get('TOKEN_PRICE_IDR') ?? '1000');
+const TOKEN_PRICE_IDR = Number(Deno.env.get('TOKEN_PRICE_IDR') ?? '250');
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 

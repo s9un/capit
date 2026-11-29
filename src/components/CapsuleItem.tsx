@@ -32,29 +32,25 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
       <BallCollider args={[0.24]} />
 
       <group>
-        {/* Top colored dome */}
+        {/* Top colored dome (lightweight standard material for high mobile FPS) */}
         <mesh castShadow receiveShadow position={[0, 0.01, 0]}>
-          <sphereGeometry args={[0.235, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshPhysicalMaterial
+          <sphereGeometry args={[0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial
             color={capsule.shellColor}
-            roughness={isGolden ? 0.15 : 0.22}
-            metalness={isGolden ? 0.55 : 0.1}
-            clearcoat={0.9}
-            clearcoatRoughness={0.1}
+            roughness={isGolden ? 0.18 : 0.28}
+            metalness={isGolden ? 0.55 : 0.15}
             emissive={isGolden ? capsule.shellColor : '#000000'}
             emissiveIntensity={isGolden ? 0.35 : 0}
           />
         </mesh>
 
-        {/* Bottom frosted white/translucent dome */}
+        {/* Bottom frosted white dome (no transmission render pass) */}
         <mesh castShadow receiveShadow position={[0, -0.01, 0]} rotation={[Math.PI, 0, 0]}>
-          <sphereGeometry args={[0.235, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshPhysicalMaterial
+          <sphereGeometry args={[0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <meshStandardMaterial
             color="#f1f5f9"
-            roughness={0.25}
+            roughness={0.3}
             metalness={0.05}
-            transmission={0.35}
-            thickness={0.2}
             transparent
             opacity={0.92}
           />
@@ -62,7 +58,7 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
 
         {/* Center seam band */}
         <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.234, 0.016, 10, 28]} />
+          <torusGeometry args={[0.234, 0.016, 8, 20]} />
           <meshStandardMaterial
             color={capsule.accentColor}
             roughness={0.25}

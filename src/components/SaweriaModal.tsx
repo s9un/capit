@@ -47,7 +47,7 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
           <h2 className="font-display mt-3 text-2xl font-bold text-white">Token Main Habis!</h2>
           <p className="mt-1 text-xs leading-relaxed text-slate-300">
             Dapatkan token tambahan melalui <strong className="text-amber-300">Saweria.co</strong>.
-            Harga <strong className="text-white">Rp 1.000 = 1 Token Berbayar</strong>.
+            Harga <strong className="text-white">Rp 250 = 1 CCoin Paid</strong> (Rp 1.000 = 4 token).
           </p>
         </div>
 
@@ -55,7 +55,7 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
           <p className="font-semibold text-white">Cara Top-up Otomatis:</p>
           <ol className="list-inside list-decimal space-y-1.5 text-slate-400">
             <li>Salin kode pesan di bawah ini.</li>
-            <li>Buka Saweria, pilih nominal kelipatan Rp 1.000 (misal Rp 5.000 = 5 token).</li>
+            <li>Buka Saweria, pilih nominal (misal Rp 1.000 = 4 token, Rp 5.000 = 20 token).</li>
             <li>
               Tempel kode pada kolom <strong className="text-slate-200">Pesan / Dukungan</strong>.
             </li>
@@ -74,7 +74,25 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
           </div>
         </div>
 
-        <div className="mt-5 flex gap-2.5">
+        <div className="mt-4 rounded-2xl border border-rose-400/20 bg-rose-500/5 p-3.5 text-[11px] leading-relaxed text-slate-300">
+          <p className="font-semibold text-rose-200">Ketentuan Transaksi:</p>
+          <ul className="mt-1 list-inside list-disc space-y-1 text-slate-400">
+            <li>
+              Konversi: <strong className="text-slate-200">Rp 250 = 1 CCoin Paid</strong>.
+            </li>
+            <li>
+              Nominal tidak bulat dibulatkan ke bawah (misal Rp 1.300 = 5 token; sisa Rp 50 dianggap
+              dukungan ekstra).
+            </li>
+            <li>
+              Wajib mencantumkan kode <code className="text-amber-200">{noteCode}</code> agar token
+              otomatis masuk ke akun Anda.
+            </li>
+            <li>CCoin Paid bersifat digital dan tidak dapat diuangkan kembali (non-refundable).</li>
+          </ul>
+        </div>
+
+        <div className="mt-4 flex gap-2.5">
           <a
             href={SAWERIA_URL}
             target="_blank"

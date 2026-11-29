@@ -46,8 +46,9 @@ export function ClawMachineScene({
 
   return (
     <Canvas
-      shadows
-      dpr={[1, 2]}
+      shadows={!isMobile}
+      dpr={isMobile ? [1, 1.25] : [1, 1.75]}
+      gl={{ powerPreference: 'high-performance', antialias: !isMobile }}
       camera={{
         position: isMobile ? [0, 3.2, 8.8] : [0, 3.1, 6.9],
         fov: isMobile ? 48 : 44,
@@ -57,15 +58,16 @@ export function ClawMachineScene({
       className="h-full w-full touch-none"
     >
       <color attach="background" args={['#090714']} />
-      <fog attach="fog" args={['#090714', 11, 26]} />
+      <fog attach="fog" args={['#090714', 12, 28]} />
 
-      <ambientLight intensity={0.55} />
+      <ambientLight intensity={isMobile ? 0.85 : 0.6} />
+      <hemisphereLight args={['#e0f2fe', '#1e1b4b', isMobile ? 0.55 : 0.3]} />
       <directionalLight
         position={[4, 8, 5]}
-        intensity={1.3}
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        intensity={1.25}
+        castShadow={!isMobile}
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
         shadow-camera-near={1}
         shadow-camera-far={20}
         shadow-camera-left={-4}
@@ -73,12 +75,16 @@ export function ClawMachineScene({
         shadow-camera-top={5}
         shadow-camera-bottom={-3}
       />
-      <pointLight position={[0, 3.1, 0]} intensity={2.2} distance={7} color="#e0e7ff" />
-      <pointLight position={[-1.5, 1.5, 0.5]} intensity={1.4} distance={5} color="#22d3ee" />
-      <pointLight position={[1.5, 1.5, 0.5]} intensity={1.4} distance={5} color="#ec4899" />
+      <pointLight position={[0, 3.1, 0]} intensity={2.0} distance={7} color="#e0e7ff" />
+      {!isMobile && (
+        <>
+          <pointLight position={[-1.5, 1.5, 0.5]} intensity={1.2} distance={5} color="#22d3ee" />
+          <pointLight position={[1.5, 1.5, 0.5]} intensity={1.2} distance={5} color="#ec4899" />
+        </>
+      )}
 
       <Suspense fallback={null}>
-        <Environment preset="city" environmentIntensity={0.35} />
+        {!isMobile && <Environment preset="city" environmentIntensity={0.35} />}
 
         <Physics gravity={[0, -9.81, 0]}>
           <Cabinet
@@ -103,18 +109,36 @@ export function ClawMachineScene({
           ))}
         </Physics>
 
-        <ContactShadows position={[0, -2.2, 0]} opacity={0.6} scale={12} blur={2.4} far={4} />
+        {!isMobile && (
+          <>
+            <ContactShadows
+              position={[0, -2.2, 0]}
+              opacity={0.55}
+              scale={12}
+              blur={2.2}
+              far={4}
+              frames={1}
+              resolution={256}
+            />
+            <Sparkles
+              count={32}
+              scale={[7, 5.5, 6]}
+              size={2.2}
+              speed={0.35}
+              color="#a855f7"
+              opacity={0.45}
+            />
+          </>
+        )}
 
-        {/* Subtle Neon Arcade Floor & Ambient Particles */}
         <mesh position={[0, -2.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[6.5, 48]} />
+          <circleGeometry args={[6.5, 36]} />
           <meshStandardMaterial color="#0e0a24" roughness={0.7} metalness={0.3} />
         </mesh>
         <mesh position={[0, -2.21, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[3.4, 3.55, 64]} />
+          <ringGeometry args={[3.4, 3.55, 48]} />
           <meshBasicMaterial color="#ec4899" transparent opacity={0.35} />
         </mesh>
-        <Sparkles count={40} scale={[7, 5.5, 6]} size={2.2} speed={0.35} color="#a855f7" opacity={0.45} />
       </Suspense>
 
       <OrbitControls
