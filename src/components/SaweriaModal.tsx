@@ -15,7 +15,7 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
 
   if (!open) return null;
 
-  const noteCode = `CLAW:${username || 'username_anda'}`;
+  const noteCode = `CAPIT:${username || 'username_anda'}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(noteCode).catch(() => {});

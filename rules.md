@@ -50,7 +50,7 @@ F6. Tie-breaker 2 Leaderboard: jika jumlah dan komposisi tier sama persis, pemen
 [G. TOP-UP TOKEN CAPIT (SAWERIA)]
 G1. Ketika semua token main habis, tampilkan popup rekomendasi pembelian token melalui saweria.co.
 G2. Harga per 1 CCoin Paid adalah Rp 250 (misal Rp 1.000 = 4 CCoin Paid).
-G3. Ketentuan transaksi dicantumkan di popup Saweria: nominal tidak bulat dibulatkan ke bawah, wajib mencantumkan kode CLAW:<username>, dan token bersifat non-refundable.
+G3. Ketentuan transaksi dicantumkan di popup Saweria: nominal tidak bulat dibulatkan ke bawah, wajib mencantumkan kode CAPIT:<username>, dan token bersifat non-refundable.
 
 [H. IDE BARU / TAMBAHAN (TULIS DI SINI SAAT DI JALAN)]
 - (tulis ide baru di sini...)
