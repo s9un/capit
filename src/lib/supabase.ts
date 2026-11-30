@@ -8,3 +8,6 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl!, supabaseAnonKey!)
   : null;
+
+// Isolated schema client for CAPIT game data (`capit.wallets`, `capit.user_collectibles`, etc.)
+export const supabaseCapit = supabase ? supabase.schema('capit') : null;

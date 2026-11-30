@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Crown, X } from 'lucide-react';
 import { SERIES_LIST } from '../data/collectibles';
-import { supabase } from '../lib/supabase';
+import { supabaseCapit } from '../lib/supabase';
 
 interface LeaderboardRow {
   username: string;
@@ -29,9 +29,9 @@ export function LeaderboardModal({
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
 
   useEffect(() => {
-    if (!open || !supabase) return;
+    if (!open || !supabaseCapit) return;
     let active = true;
-    supabase
+    supabaseCapit
       .rpc('get_leaderboard', { target_series: selectedSeries })
       .then(({ data }) => {
         if (!active) return;

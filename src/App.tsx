@@ -40,7 +40,7 @@ import {
   type RarityRatesConfig,
 } from './data/collectibles';
 import { GAME_MODES, type GameModeId } from './data/gameModes';
-import { supabase } from './lib/supabase';
+import { supabase, supabaseCapit } from './lib/supabase';
 import { soundEngine } from './utils/sound';
 import { getTimeUntilWibMidnight, getTodayWibDateString } from './utils/timeWib';
 
@@ -144,10 +144,10 @@ export function App() {
     }
   }, [guestTokens, user]);
 
-  // Load game_config from Supabase database (Rule #5)
+  // Load game_config from CAPIT schema (Rule #5)
   useEffect(() => {
-    if (!supabase) return;
-    supabase
+    if (!supabaseCapit) return;
+    supabaseCapit
       .from('game_config')
       .select(
         'catch_chance_normal, catch_chance_pity, pity_threshold, tier_c_chance, tier_b_chance, tier_a_chance, tier_ss_chance, tier_ssr_chance'
@@ -169,14 +169,14 @@ export function App() {
       });
   }, []);
 
-  // Sync user profile, daily GMT+7 tokens, and collectibles
+  // Sync shared profile (public.profiles), CAPIT wallet (capit.wallets), and collectibles
   const syncUserData = useCallback(async (loggedUser: User) => {
-    if (!supabase) return;
+    if (!supabase || !supabaseCapit) return;
 
-    // 1. Fetch profile first (create if missing, e.g. user registered before trigger existed)
+    // 1. Fetch shared profile in `public.profiles` (create if missing)
     const { data: existingProfile, error: profileError } = await supabase
       .from('profiles')
-      .select('username, free_tokens, paid_tokens, pity_counter, pity_bonus_active')
+      .select('username')
       .eq('id', loggedUser.id)
       .maybeSingle();
 
@@ -189,7 +189,6 @@ export function App() {
     let profile = existingProfile;
 
     if (!profile) {
-      const todayWib = getTodayWibDateString();
       const { data: inserted, error: insertError } = await supabase
         .from('profiles')
         .insert({
@@ -199,11 +198,8 @@ export function App() {
             (loggedUser.user_metadata?.avatar_url as string | undefined) ||
             (loggedUser.user_metadata?.picture as string | undefined) ||
             null,
-          free_tokens: 3,
-          paid_tokens: 0,
-          last_daily_claim_date: todayWib,
         })
-        .select('username, free_tokens, paid_tokens, pity_counter, pity_bonus_active')
+        .select('username')
         .maybeSingle();
 
       if (insertError) {
@@ -214,20 +210,30 @@ export function App() {
       profile = inserted;
     }
 
-    // 2. Claim daily +3 free tokens if new GMT+7 day
-    const { data: claimData } = await supabase.rpc('claim_daily_tokens');
+    // 2. Claim daily +3 CAPIT CCoin Free if new GMT+7 day (creates wallet if first visit)
+    const { data: claimData, error: claimError } = await supabaseCapit.rpc('claim_daily_tokens');
+    if (claimError) {
+      console.error('Failed to claim daily CAPIT tokens:', claimError);
+    }
     const claimedPayload = claimData as {
       claimed?: boolean;
       free_tokens?: number;
       paid_tokens?: number;
     } | null;
 
+    // 3. Fetch CAPIT wallet pity state
+    const { data: wallet } = await supabaseCapit
+      .from('wallets')
+      .select('free_tokens, paid_tokens, pity_counter, pity_bonus_active')
+      .eq('user_id', loggedUser.id)
+      .maybeSingle();
+
     const currentUsername = (profile?.username as string | null) ?? null;
     setUsername(currentUsername);
-    setFreeTokens(claimedPayload?.free_tokens ?? (profile?.free_tokens as number) ?? 3);
-    setPaidTokens(claimedPayload?.paid_tokens ?? (profile?.paid_tokens as number) ?? 0);
-    setPityCounter((profile?.pity_counter as number) ?? 0);
-    setPityBonusActive((profile?.pity_bonus_active as boolean) ?? false);
+    setFreeTokens(claimedPayload?.free_tokens ?? (wallet?.free_tokens as number) ?? 3);
+    setPaidTokens(claimedPayload?.paid_tokens ?? (wallet?.paid_tokens as number) ?? 0);
+    setPityCounter((wallet?.pity_counter as number) ?? 0);
+    setPityBonusActive((wallet?.pity_bonus_active as boolean) ?? false);
 
     // Always force username popup if user hasn't set a username yet (including after refresh)
     if (!currentUsername) {
@@ -247,8 +253,8 @@ export function App() {
       }
     }
 
-    // 3. Fetch user collectibles (with capit vs trade provenance)
-    const { data: rows } = await supabase
+    // 4. Fetch CAPIT collectibles (with capit vs trade provenance)
+    const { data: rows } = await supabaseCapit
       .from('user_collectibles')
       .select(
         'series_id, collectible_id, quantity, capit_quantity, trade_quantity, traded_from_usernames'
@@ -354,15 +360,15 @@ export function App() {
     setPaidTokens(nextPaid);
     usedPityOnCurrentTurnRef.current = pityBonusActive;
 
-    if (supabase) {
-      supabase
-        .from('profiles')
+    if (supabaseCapit) {
+      supabaseCapit
+        .from('wallets')
         .update({
           free_tokens: nextFree,
           paid_tokens: nextPaid,
           updated_at: new Date().toISOString(),
         })
-        .eq('id', user.id)
+        .eq('user_id', user.id)
         .then(() => {});
     }
 
@@ -437,15 +443,15 @@ export function App() {
         if (user) {
           setPityCounter(0);
           setPityBonusActive(false);
-          if (supabase) {
-            supabase
-              .from('profiles')
+          if (supabaseCapit) {
+            supabaseCapit
+              .from('wallets')
               .update({
                 pity_counter: 0,
                 pity_bonus_active: false,
                 updated_at: new Date().toISOString(),
               })
-              .eq('id', user.id)
+              .eq('user_id', user.id)
               .then(() => {});
           }
         }
@@ -465,8 +471,8 @@ export function App() {
               quantity: prevMeta.quantity + 1,
               capitQuantity: prevMeta.capitQuantity + 1,
             };
-            if (supabase) {
-              supabase
+            if (supabaseCapit) {
+              supabaseCapit
                 .from('user_collectibles')
                 .upsert(
                   {
@@ -536,15 +542,15 @@ export function App() {
       setPityCounter(nextPity);
       setPityBonusActive(nextBonus);
 
-      if (supabase) {
-        supabase
-          .from('profiles')
+      if (supabaseCapit) {
+        supabaseCapit
+          .from('wallets')
           .update({
             pity_counter: nextPity,
             pity_bonus_active: nextBonus,
             updated_at: new Date().toISOString(),
           })
-          .eq('id', user.id)
+          .eq('user_id', user.id)
           .then(() => {});
       }
 
@@ -575,8 +581,8 @@ export function App() {
   };
 
   const handleRedeemCapit = async (seriesId: string) => {
-    if (!supabase || !user) return;
-    const { data, error } = await supabase.rpc('redeem_capit', { target_series: seriesId });
+    if (!supabaseCapit || !user) return;
+    const { data, error } = await supabaseCapit.rpc('redeem_capit', { target_series: seriesId });
     if (!error && typeof data === 'number') {
       soundEngine.playCoin();
       setFreeTokens(data);
