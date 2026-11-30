@@ -753,33 +753,13 @@ export function App() {
         </div>
       </header>
 
-      {/* Auto-fading Status Toast above Controls */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-28 z-20 flex flex-col items-center gap-2 px-3 sm:bottom-32">
+      {/* Auto-fading Status Toast at Top-Center below HUD */}
+      <div className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-20">
         {statusText && (
           <div className="max-w-sm rounded-full border border-white/15 bg-slate-950/85 px-4 py-1.5 text-center text-[11px] text-slate-200 shadow-lg backdrop-blur-md">
             {statusText}
           </div>
         )}
-      </div>
-
-      {/* Quick Floating Album & Rank Buttons (bottom corners) */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-28 z-20 flex items-center justify-between px-3 sm:bottom-6 sm:px-5">
-        <button
-          onClick={() => setAlbumOpen(true)}
-          className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-purple-400/35 bg-slate-950/85 px-3 py-2 text-xs font-semibold text-purple-200 shadow-lg backdrop-blur-md transition hover:bg-purple-500/25 active:scale-95"
-        >
-          <Trophy className="h-4 w-4 text-purple-300" />
-          <span>{unlockedAnimalsCount}/90</span>
-        </button>
-
-        <button
-          onClick={() => setLeaderboardOpen(true)}
-          className="pointer-events-auto flex items-center gap-1.5 rounded-2xl border border-amber-400/35 bg-slate-950/85 px-3 py-2 text-xs font-semibold text-amber-200 shadow-lg backdrop-blur-md transition hover:bg-amber-500/25 active:scale-95"
-          title="Leaderboard"
-        >
-          <Crown className="h-4 w-4 text-amber-300" />
-          <span>Rank</span>
-        </button>
       </div>
 
       {/* Slide-out Menu Drawer */}
