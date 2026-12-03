@@ -51,6 +51,20 @@ create table if not exists capit.user_collectibles (
 create index if not exists idx_capit_collectibles_user_series
   on capit.user_collectibles (user_id, series_id);
 
+-- Pastikan seluruh kolom tersedia pada instalasi lama
+alter table capit.wallets add column if not exists free_tokens integer not null default 3;
+alter table capit.wallets add column if not exists paid_tokens integer not null default 0;
+alter table capit.wallets add column if not exists pity_counter integer not null default 0;
+alter table capit.wallets add column if not exists pity_bonus_active boolean not null default false;
+alter table capit.wallets add column if not exists last_daily_claim_date date;
+alter table capit.wallets add column if not exists updated_at timestamptz not null default now();
+
+alter table capit.user_collectibles add column if not exists capit_quantity integer not null default 0;
+alter table capit.user_collectibles add column if not exists trade_quantity integer not null default 0;
+alter table capit.user_collectibles add column if not exists traded_from_usernames text[] not null default '{}';
+alter table capit.user_collectibles add column if not exists first_obtained_at timestamptz not null default now();
+alter table capit.user_collectibles add column if not exists last_obtained_at timestamptz not null default now();
+
 -- 4. Tabel Konfigurasi Game & Drop Rate CAPIT
 create table if not exists capit.game_config (
   id text primary key default 'default',
@@ -73,6 +87,105 @@ values ('default', 30, 250)
 on conflict (id) do update set
   catch_chance_normal = excluded.catch_chance_normal,
   token_price_idr = excluded.token_price_idr;
+
+-- Pastikan kolom baru tersedia pada instalasi lama `capit.game_config`
+alter table capit.game_config add column if not exists daily_free_tokens integer not null default 3;
+alter table capit.game_config add column if not exists capit_redeem_tokens integer not null default 5;
+alter table capit.game_config add column if not exists token_price_idr integer not null default 250;
+alter table capit.game_config add column if not exists updated_at timestamptz not null default now();
+
+-- Migrasi otomatis data lama dari schema `public` ke schema `capit` (aman saat dry run baru
+-- maupun jika tabel `public.*` lama memiliki kolom yang belum lengkap).
+do $$
+begin
+  if to_regclass('public.series') is not null then
+    execute $q$
+      insert into capit.series (id, name, description, is_active, sort_order, created_at)
+      select
+        s.id,
+        s.name,
+        to_jsonb(s) ->> 'description',
+        coalesce((to_jsonb(s) ->> 'is_active')::boolean, true),
+        coalesce((to_jsonb(s) ->> 'sort_order')::integer, 1),
+        coalesce((to_jsonb(s) ->> 'created_at')::timestamptz, now())
+      from public.series s
+      on conflict (id) do nothing
+    $q$;
+  end if;
+
+  if to_regclass('public.wallets') is not null then
+    execute $q$
+      insert into capit.wallets (
+        user_id, free_tokens, paid_tokens, pity_counter, pity_bonus_active, last_daily_claim_date, updated_at
+      )
+      select
+        w.user_id,
+        coalesce((to_jsonb(w) ->> 'free_tokens')::integer, 3),
+        coalesce((to_jsonb(w) ->> 'paid_tokens')::integer, 0),
+        coalesce((to_jsonb(w) ->> 'pity_counter')::integer, 0),
+        coalesce((to_jsonb(w) ->> 'pity_bonus_active')::boolean, false),
+        (to_jsonb(w) ->> 'last_daily_claim_date')::date,
+        coalesce((to_jsonb(w) ->> 'updated_at')::timestamptz, now())
+      from public.wallets w
+      join public.profiles p on p.id = w.user_id
+      on conflict (user_id) do nothing
+    $q$;
+  end if;
+
+  if to_regclass('public.user_collectibles') is not null then
+    execute $q$
+      insert into capit.user_collectibles (
+        user_id, series_id, collectible_id, tier, quantity,
+        capit_quantity, trade_quantity, traded_from_usernames,
+        first_obtained_at, last_obtained_at
+      )
+      select
+        uc.user_id,
+        uc.series_id,
+        uc.collectible_id,
+        uc.tier,
+        coalesce((to_jsonb(uc) ->> 'quantity')::integer, 1),
+        coalesce((to_jsonb(uc) ->> 'capit_quantity')::integer, (to_jsonb(uc) ->> 'quantity')::integer, 1),
+        coalesce((to_jsonb(uc) ->> 'trade_quantity')::integer, 0),
+        coalesce(
+          (select array_agg(elem) from jsonb_array_elements_text(to_jsonb(uc) -> 'traded_from_usernames') as elem),
+          '{}'::text[]
+        ),
+        coalesce((to_jsonb(uc) ->> 'first_obtained_at')::timestamptz, now()),
+        coalesce((to_jsonb(uc) ->> 'last_obtained_at')::timestamptz, now())
+      from public.user_collectibles uc
+      join public.profiles p on p.id = uc.user_id
+      on conflict (user_id, series_id, collectible_id) do nothing
+    $q$;
+  end if;
+
+  if to_regclass('public.game_config') is not null then
+    execute $q$
+      insert into capit.game_config (
+        id, catch_chance_normal, catch_chance_pity, pity_threshold,
+        tier_c_chance, tier_b_chance, tier_a_chance, tier_ss_chance, tier_ssr_chance,
+        daily_free_tokens, capit_redeem_tokens, token_price_idr, updated_at
+      )
+      select
+        gc.id,
+        coalesce((to_jsonb(gc) ->> 'catch_chance_normal')::numeric, 30),
+        coalesce((to_jsonb(gc) ->> 'catch_chance_pity')::numeric, 90),
+        coalesce((to_jsonb(gc) ->> 'pity_threshold')::integer, 10),
+        coalesce((to_jsonb(gc) ->> 'tier_c_chance')::numeric, 58.9),
+        coalesce((to_jsonb(gc) ->> 'tier_b_chance')::numeric, 25),
+        coalesce((to_jsonb(gc) ->> 'tier_a_chance')::numeric, 15),
+        coalesce((to_jsonb(gc) ->> 'tier_ss_chance')::numeric, 1),
+        coalesce((to_jsonb(gc) ->> 'tier_ssr_chance')::numeric, 0.1),
+        coalesce((to_jsonb(gc) ->> 'daily_free_tokens')::integer, 3),
+        coalesce((to_jsonb(gc) ->> 'capit_redeem_tokens')::integer, 5),
+        coalesce((to_jsonb(gc) ->> 'token_price_idr')::integer, 250),
+        coalesce((to_jsonb(gc) ->> 'updated_at')::timestamptz, now())
+      from public.game_config gc
+      on conflict (id) do nothing
+    $q$;
+  end if;
+end;
+$$;
 
 -- 5. Grant & Row Level Security (RLS) pada schema `capit`
 grant usage on schema capit to anon, authenticated, service_role;
@@ -126,6 +239,7 @@ create policy "Users can update own CAPIT collectibles"
   using (auth.uid() = user_id);
 
 -- 6. RPC: Klaim +3 CCoin Free Harian CAPIT (Reset 00:00 AM GMT+7, akumulasi saat login di hari itu)
+drop function if exists capit.claim_daily_tokens();
 create or replace function capit.claim_daily_tokens()
 returns jsonb
 language plpgsql
@@ -182,6 +296,7 @@ end;
 $$;
 
 -- 7. RPC: Tukar Koleksi Lengkap C-A-P-I-T menjadi +5 CCoin Free
+drop function if exists capit.redeem_capit(text);
 create or replace function capit.redeem_capit(target_series text default 'first-edition')
 returns integer
 language plpgsql
@@ -228,6 +343,7 @@ end;
 $$;
 
 -- 8. RPC: Leaderboard CAPIT (Collectibles ME unik terbuka + tie-breaker tier & waktu)
+drop function if exists capit.get_leaderboard(text);
 create or replace function capit.get_leaderboard(target_series text default 'first-edition')
 returns table (
   username text,
