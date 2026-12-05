@@ -361,15 +361,13 @@ export function App() {
     usedPityOnCurrentTurnRef.current = pityBonusActive;
 
     if (supabaseCapit) {
-      supabaseCapit
-        .from('wallets')
-        .update({
-          free_tokens: nextFree,
-          paid_tokens: nextPaid,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('user_id', user.id)
-        .then(() => {});
+      supabaseCapit.rpc('use_token').then(({ data }) => {
+        const res = data as { free_tokens?: number; paid_tokens?: number } | null;
+        if (res && typeof res.free_tokens === 'number' && typeof res.paid_tokens === 'number') {
+          setFreeTokens(res.free_tokens);
+          setPaidTokens(res.paid_tokens);
+        }
+      });
     }
 
     setDropSignal((s) => s + 1);
@@ -436,67 +434,58 @@ export function App() {
         if (!wonCapsule) return prev;
 
         soundEngine.playWin();
-        const rolledPrize = rollCollectibleOutcome(activeSeriesId, rarityRates);
-        setPendingReveal({ capsule: wonCapsule, prize: rolledPrize });
 
-        // Reset pity on successful catch
-        if (user) {
+        if (user && supabaseCapit) {
           setPityCounter(0);
           setPityBonusActive(false);
-          if (supabaseCapit) {
-            supabaseCapit
-              .from('wallets')
-              .update({
-                pity_counter: 0,
-                pity_bonus_active: false,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('user_id', user.id)
-              .then(() => {});
-          }
-        }
-
-        // Save collectible ONLY for logged-in users (Rule #2 & #28: mark as pure capit result)
-        if (user && rolledPrize.kind !== 'zonk') {
-          const key = `${activeSeriesId}:${rolledPrize.id}`;
-          setOwnedItems((curr) => {
-            const prevMeta = curr[key] ?? {
-              quantity: 0,
-              capitQuantity: 0,
-              tradeQuantity: 0,
-              tradedFromUsernames: [],
-            };
-            const nextMeta: OwnedCollectibleMeta = {
-              ...prevMeta,
-              quantity: prevMeta.quantity + 1,
-              capitQuantity: prevMeta.capitQuantity + 1,
-            };
-            if (supabaseCapit) {
-              supabaseCapit
-                .from('user_collectibles')
-                .upsert(
-                  {
-                    user_id: user.id,
-                    series_id: activeSeriesId,
-                    collectible_id: rolledPrize.id,
-                    tier: rolledPrize.tier,
-                    quantity: nextMeta.quantity,
-                    capit_quantity: nextMeta.capitQuantity,
-                    trade_quantity: nextMeta.tradeQuantity,
-                    traded_from_usernames: nextMeta.tradedFromUsernames,
-                    last_obtained_at: new Date().toISOString(),
-                  },
-                  { onConflict: 'user_id,series_id,collectible_id' }
-                )
-                .then(() => {});
-            }
-            return { ...curr, [key]: nextMeta };
-          });
+          const seriesAtWin = activeSeriesId;
+          supabaseCapit
+            .rpc('record_catch', { target_series: seriesAtWin })
+            .then(({ data, error }) => {
+              if (error) {
+                console.error('record_catch failed:', error);
+                setStatusText(`Gagal mencatat hadiah: ${error.message}`);
+                return;
+              }
+              const res = data as { collectible_id?: string } | null;
+              const pool = getCollectiblesBySeries(seriesAtWin);
+              const serverPrize = res?.collectible_id
+                ? pool.find((item) => item.id === res.collectible_id)
+                : undefined;
+              if (!serverPrize) {
+                setStatusText('Hadiah tidak dikenali dari server. Silakan refresh halaman.');
+                return;
+              }
+              setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
+              setStatusText(`Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${serverPrize.tier}.`);
+              if (serverPrize.kind !== 'zonk') {
+                const key = `${seriesAtWin}:${serverPrize.id}`;
+                setOwnedItems((curr) => {
+                  const prevMeta = curr[key] ?? {
+                    quantity: 0,
+                    capitQuantity: 0,
+                    tradeQuantity: 0,
+                    tradedFromUsernames: [],
+                  };
+                  return {
+                    ...curr,
+                    [key]: {
+                      ...prevMeta,
+                      quantity: prevMeta.quantity + 1,
+                      capitQuantity: prevMeta.capitQuantity + 1,
+                    },
+                  };
+                });
+              }
+            });
+        } else {
+          const rolledPrize = rollCollectibleOutcome(activeSeriesId, rarityRates);
+          setPendingReveal({ capsule: wonCapsule, prize: rolledPrize });
         }
 
         setStatusText(
           user
-            ? `Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${rolledPrize.tier}.`
+            ? 'Kapsul masuk Drop Zone! Membuka hadiah...'
             : 'Mode Tamu: kapsul terbuka (hadiah tamu tidak disimpan ke akun).'
         );
 
@@ -543,15 +532,7 @@ export function App() {
       setPityBonusActive(nextBonus);
 
       if (supabaseCapit) {
-        supabaseCapit
-          .from('wallets')
-          .update({
-            pity_counter: nextPity,
-            pity_bonus_active: nextBonus,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('user_id', user.id)
-          .then(() => {});
+        supabaseCapit.rpc('record_miss').then(() => {});
       }
 
       if (freeTokens + paidTokens <= 0 && !nextBonus) {

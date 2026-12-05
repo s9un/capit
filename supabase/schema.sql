@@ -12,6 +12,9 @@ create table if not exists capit.wallets (
   paid_tokens integer not null default 0,
   pity_counter integer not null default 0,
   pity_bonus_active boolean not null default false,
+  ss_pity_counter integer not null default 0,
+  ssr_pity_counter integer not null default 0,
+  pending_plays integer not null default 0,
   last_daily_claim_date date,
   updated_at timestamptz not null default now()
 );
@@ -56,6 +59,9 @@ alter table capit.wallets add column if not exists free_tokens integer not null 
 alter table capit.wallets add column if not exists paid_tokens integer not null default 0;
 alter table capit.wallets add column if not exists pity_counter integer not null default 0;
 alter table capit.wallets add column if not exists pity_bonus_active boolean not null default false;
+alter table capit.wallets add column if not exists ss_pity_counter integer not null default 0;
+alter table capit.wallets add column if not exists ssr_pity_counter integer not null default 0;
+alter table capit.wallets add column if not exists pending_plays integer not null default 0;
 alter table capit.wallets add column if not exists last_daily_claim_date date;
 alter table capit.wallets add column if not exists updated_at timestamptz not null default now();
 
@@ -71,28 +77,44 @@ create table if not exists capit.game_config (
   catch_chance_normal numeric not null default 30,
   catch_chance_pity numeric not null default 90,
   pity_threshold integer not null default 10,
-  tier_c_chance numeric not null default 58.9,
-  tier_b_chance numeric not null default 25,
-  tier_a_chance numeric not null default 15,
-  tier_ss_chance numeric not null default 1,
-  tier_ssr_chance numeric not null default 0.1,
+  ss_pity_threshold integer not null default 25,
+  ssr_pity_threshold integer not null default 125,
+  tier_c_chance numeric not null default 35,
+  tier_b_chance numeric not null default 40,
+  tier_a_chance numeric not null default 20,
+  tier_ss_chance numeric not null default 4.2,
+  tier_ssr_chance numeric not null default 0.8,
   daily_free_tokens integer not null default 3,
   capit_redeem_tokens integer not null default 5,
   token_price_idr integer not null default 250,
   updated_at timestamptz not null default now()
 );
 
-insert into capit.game_config (id, catch_chance_normal, token_price_idr)
-values ('default', 30, 250)
-on conflict (id) do update set
-  catch_chance_normal = excluded.catch_chance_normal,
-  token_price_idr = excluded.token_price_idr;
-
--- Pastikan kolom baru tersedia pada instalasi lama `capit.game_config`
+-- Pastikan kolom baru tersedia pada instalasi lama `capit.game_config` sebelum insert/update
+alter table capit.game_config add column if not exists ss_pity_threshold integer not null default 25;
+alter table capit.game_config add column if not exists ssr_pity_threshold integer not null default 125;
 alter table capit.game_config add column if not exists daily_free_tokens integer not null default 3;
 alter table capit.game_config add column if not exists capit_redeem_tokens integer not null default 5;
 alter table capit.game_config add column if not exists token_price_idr integer not null default 250;
 alter table capit.game_config add column if not exists updated_at timestamptz not null default now();
+
+insert into capit.game_config (
+  id, catch_chance_normal, token_price_idr,
+  ss_pity_threshold, ssr_pity_threshold,
+  tier_c_chance, tier_b_chance, tier_a_chance, tier_ss_chance, tier_ssr_chance
+)
+values ('default', 30, 250, 25, 125, 35, 40, 20, 4.2, 0.8)
+on conflict (id) do update set
+  catch_chance_normal = excluded.catch_chance_normal,
+  token_price_idr = excluded.token_price_idr,
+  ss_pity_threshold = excluded.ss_pity_threshold,
+  ssr_pity_threshold = excluded.ssr_pity_threshold,
+  tier_c_chance = excluded.tier_c_chance,
+  tier_b_chance = excluded.tier_b_chance,
+  tier_a_chance = excluded.tier_a_chance,
+  tier_ss_chance = excluded.tier_ss_chance,
+  tier_ssr_chance = excluded.tier_ssr_chance,
+  updated_at = now();
 
 -- Migrasi otomatis data lama dari schema `public` ke schema `capit` (aman saat dry run baru
 -- maupun jika tabel `public.*` lama memiliki kolom yang belum lengkap).
@@ -238,6 +260,31 @@ create policy "Users can update own CAPIT collectibles"
   on capit.user_collectibles for update
   using (auth.uid() = user_id);
 
+-- Proteksi Anti-Cheat: kunci tulis langsung dari client pada `capit.wallets` & `capit.user_collectibles`
+drop function if exists capit.guard_client_mutation() cascade;
+create or replace function capit.guard_client_mutation()
+returns trigger
+language plpgsql
+security definer set search_path = capit, public
+as $$
+begin
+  if auth.role() = 'service_role' or current_setting('capit.trusted_rpc', true) = '1' then
+    return new;
+  end if;
+  raise exception 'Direct client mutation is forbidden; use CAPIT server RPCs.';
+end;
+$$;
+
+drop trigger if exists trg_capit_guard_wallets on capit.wallets;
+create trigger trg_capit_guard_wallets
+  before insert or update on capit.wallets
+  for each row execute function capit.guard_client_mutation();
+
+drop trigger if exists trg_capit_guard_collectibles on capit.user_collectibles;
+create trigger trg_capit_guard_collectibles
+  before insert or update on capit.user_collectibles
+  for each row execute function capit.guard_client_mutation();
+
 -- 6. RPC: Klaim +3 CCoin Free Harian CAPIT (Reset 00:00 AM GMT+7, akumulasi saat login di hari itu)
 drop function if exists capit.claim_daily_tokens();
 create or replace function capit.claim_daily_tokens()
@@ -257,6 +304,7 @@ begin
   select * into w from capit.wallets where user_id = uid for update;
 
   if not found then
+    perform set_config('capit.trusted_rpc', '1', true);
     insert into capit.wallets (user_id, free_tokens, paid_tokens, last_daily_claim_date)
     values (uid, 3, 0, today_wib)
     returning * into w;
@@ -270,6 +318,7 @@ begin
   end if;
 
   if w.last_daily_claim_date is null or w.last_daily_claim_date < today_wib then
+    perform set_config('capit.trusted_rpc', '1', true);
     update capit.wallets
     set
       free_tokens = free_tokens + 3,
@@ -323,6 +372,8 @@ begin
       raise exception 'Huruf CAPIT belum lengkap!';
     end if;
   end loop;
+
+  perform set_config('capit.trusted_rpc', '1', true);
 
   foreach ltr in array letters loop
     update capit.user_collectibles
@@ -386,3 +437,257 @@ $$;
 grant execute on function capit.claim_daily_tokens() to authenticated;
 grant execute on function capit.redeem_capit(text) to authenticated;
 grant execute on function capit.get_leaderboard(text) to anon, authenticated;
+
+-- 9. RPC Server Resmi: Pakai 1 Token untuk Menurunkan Capit
+drop function if exists capit.use_token();
+create or replace function capit.use_token()
+returns jsonb
+language plpgsql
+security definer set search_path = capit, public
+as $$
+declare
+  uid uuid := auth.uid();
+  w record;
+  next_free integer;
+  next_paid integer;
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into w from capit.wallets where user_id = uid for update;
+  if not found then
+    raise exception 'Wallet tidak ditemukan';
+  end if;
+
+  if coalesce(w.free_tokens, 0) > 0 then
+    next_free := w.free_tokens - 1;
+    next_paid := w.paid_tokens;
+  elsif coalesce(w.paid_tokens, 0) > 0 then
+    next_free := w.free_tokens;
+    next_paid := w.paid_tokens - 1;
+  else
+    raise exception 'Token habis';
+  end if;
+
+  perform set_config('capit.trusted_rpc', '1', true);
+
+  update capit.wallets
+  set
+    free_tokens = next_free,
+    paid_tokens = next_paid,
+    pending_plays = coalesce(pending_plays, 0) + 1,
+    updated_at = now()
+  where user_id = uid
+  returning * into w;
+
+  return jsonb_build_object(
+    'free_tokens', w.free_tokens,
+    'paid_tokens', w.paid_tokens,
+    'pending_plays', w.pending_plays
+  );
+end;
+$$;
+
+-- 10. RPC Server Resmi: Roll & Catat Hasil Tangkapan Berhasil (100% Server-Authoritative RNG)
+drop function if exists capit.record_catch(text, text, text);
+drop function if exists capit.record_catch(text);
+create or replace function capit.record_catch(
+  target_series text default 'first-edition'
+)
+returns jsonb
+language plpgsql
+security definer set search_path = capit, public
+as $$
+declare
+  uid uuid := auth.uid();
+  w record;
+  cfg record;
+  total_rate numeric;
+  roll_val numeric;
+  chosen_tier text;
+  chosen_id text;
+  letters text[] := array['letter-C', 'letter-A', 'letter-P', 'letter-I', 'letter-T'];
+  idx integer;
+  next_ss_pity integer;
+  next_ssr_pity integer;
+  pool_size integer;
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  if target_series <> 'first-edition' then
+    raise exception 'Series belum aktif';
+  end if;
+
+  select * into w from capit.wallets where user_id = uid for update;
+  if not found or coalesce(w.pending_plays, 0) <= 0 then
+    raise exception 'Tidak ada sesi bermain aktif';
+  end if;
+
+  select
+    coalesce(tier_c_chance, 35) as tier_c,
+    coalesce(tier_b_chance, 40) as tier_b,
+    coalesce(tier_a_chance, 20) as tier_a,
+    coalesce(tier_ss_chance, 4.2) as tier_ss,
+    coalesce(tier_ssr_chance, 0.8) as tier_ssr,
+    coalesce(ss_pity_threshold, 25) as ss_threshold,
+    coalesce(ssr_pity_threshold, 125) as ssr_threshold
+  into cfg
+  from capit.game_config
+  where id = 'default';
+
+  total_rate := coalesce(cfg.tier_c, 35) + coalesce(cfg.tier_b, 40) + coalesce(cfg.tier_a, 20)
+              + coalesce(cfg.tier_ss, 4.2) + coalesce(cfg.tier_ssr, 0.8);
+  if total_rate <= 0 then
+    total_rate := 100;
+  end if;
+
+  roll_val := random() * total_rate;
+  if roll_val < cfg.tier_ssr then
+    chosen_tier := 'SSR';
+  elsif roll_val < cfg.tier_ssr + cfg.tier_ss then
+    chosen_tier := 'SS';
+  elsif roll_val < cfg.tier_ssr + cfg.tier_ss + cfg.tier_a then
+    chosen_tier := 'A';
+  elsif roll_val < cfg.tier_ssr + cfg.tier_ss + cfg.tier_a + cfg.tier_b then
+    chosen_tier := 'B';
+  else
+    chosen_tier := 'C';
+  end if;
+
+  -- Rare-tier pity: garansi SS+ dan SSR jika melewati batas tangkapan berturut-turut
+  next_ss_pity := coalesce(w.ss_pity_counter, 0) + 1;
+  next_ssr_pity := coalesce(w.ssr_pity_counter, 0) + 1;
+
+  if chosen_tier <> 'SSR' and next_ssr_pity >= cfg.ssr_threshold then
+    chosen_tier := 'SSR';
+  elsif chosen_tier not in ('SS', 'SSR') and next_ss_pity >= cfg.ss_threshold then
+    chosen_tier := 'SS';
+  end if;
+
+  if chosen_tier = 'SSR' then
+    next_ssr_pity := 0;
+    next_ss_pity := 0;
+  elsif chosen_tier = 'SS' then
+    next_ss_pity := 0;
+  end if;
+
+  -- Anti-duplikat ringan (bobot 3x untuk item yang belum dimiliki pada C, SS, dan SSR)
+  if chosen_tier = 'C' then
+    select c.id into chosen_id
+    from unnest(letters) as c(id)
+    left join capit.user_collectibles uc
+      on uc.user_id = uid and uc.series_id = target_series and uc.collectible_id = c.id
+    order by -ln(greatest(random(), 1e-9)) / (case when coalesce(uc.quantity, 0) = 0 then 3.0 else 1.0 end)
+    limit 1;
+  elsif chosen_tier in ('SS', 'SSR') then
+    pool_size := case when chosen_tier = 'SSR' then 5 else 10 end;
+    select c.id into chosen_id
+    from (
+      select lower(chosen_tier) || '-' || lpad(g::text, 2, '0') as id
+      from generate_series(1, pool_size) as g
+    ) c
+    left join capit.user_collectibles uc
+      on uc.user_id = uid and uc.series_id = target_series and uc.collectible_id = c.id
+    order by -ln(greatest(random(), 1e-9)) / (case when coalesce(uc.quantity, 0) = 0 then 3.0 else 1.0 end)
+    limit 1;
+  elsif chosen_tier = 'A' then
+    idx := 1 + floor(random() * 25)::integer;
+    chosen_id := 'a-' || lpad(idx::text, 2, '0');
+  else
+    idx := 1 + floor(random() * 50)::integer;
+    chosen_id := 'b-' || lpad(idx::text, 2, '0');
+  end if;
+
+  perform set_config('capit.trusted_rpc', '1', true);
+
+  update capit.wallets
+  set
+    pending_plays = greatest(0, coalesce(pending_plays, 1) - 1),
+    pity_counter = 0,
+    pity_bonus_active = false,
+    ss_pity_counter = next_ss_pity,
+    ssr_pity_counter = next_ssr_pity,
+    updated_at = now()
+  where user_id = uid;
+
+  insert into capit.user_collectibles (
+    user_id, series_id, collectible_id, tier,
+    quantity, capit_quantity, trade_quantity, traded_from_usernames,
+    first_obtained_at, last_obtained_at
+  )
+  values (
+    uid, target_series, chosen_id, chosen_tier,
+    1, 1, 0, '{}', now(), now()
+  )
+  on conflict (user_id, series_id, collectible_id) do update set
+    quantity = capit.user_collectibles.quantity + 1,
+    capit_quantity = capit.user_collectibles.capit_quantity + 1,
+    last_obtained_at = now();
+
+  return jsonb_build_object(
+    'ok', true,
+    'collectible_id', chosen_id,
+    'tier', chosen_tier,
+    'ss_pity_counter', next_ss_pity,
+    'ssr_pity_counter', next_ssr_pity
+  );
+end;
+$$;
+
+-- 11. RPC Server Resmi: Catat Capit Lepas & Update Pity
+drop function if exists capit.record_miss();
+create or replace function capit.record_miss()
+returns jsonb
+language plpgsql
+security definer set search_path = capit, public
+as $$
+declare
+  uid uuid := auth.uid();
+  w record;
+  threshold integer := 10;
+  next_pity integer;
+  next_bonus boolean;
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into w from capit.wallets where user_id = uid for update;
+  if not found or coalesce(w.pending_plays, 0) <= 0 then
+    raise exception 'Tidak ada sesi bermain aktif';
+  end if;
+
+  select coalesce(pity_threshold, 10) into threshold
+  from capit.game_config where id = 'default';
+
+  if w.pity_bonus_active then
+    next_pity := 0;
+    next_bonus := false;
+  else
+    next_pity := coalesce(w.pity_counter, 0) + 1;
+    next_bonus := next_pity >= threshold;
+  end if;
+
+  perform set_config('capit.trusted_rpc', '1', true);
+
+  update capit.wallets
+  set
+    pending_plays = greatest(0, coalesce(pending_plays, 1) - 1),
+    pity_counter = next_pity,
+    pity_bonus_active = next_bonus,
+    updated_at = now()
+  where user_id = uid;
+
+  return jsonb_build_object(
+    'pity_counter', next_pity,
+    'pity_bonus_active', next_bonus
+  );
+end;
+$$;
+
+grant execute on function capit.use_token() to authenticated;
+grant execute on function capit.record_catch(text) to authenticated;
+grant execute on function capit.record_miss() to authenticated;

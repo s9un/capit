@@ -267,15 +267,15 @@ export interface RarityRatesConfig {
 }
 
 export const DEFAULT_RARITY_RATES: RarityRatesConfig = {
-  tierC: 58.9,
-  tierB: 25,
-  tierA: 15,
-  tierSS: 1,
-  tierSSR: 0.1,
+  tierC: 35,
+  tierB: 40,
+  tierA: 20,
+  tierSS: 4.2,
+  tierSSR: 0.8,
 };
 
 /**
- * Roll tier based on config database (default: 58.9% C, 25% B, 15% A, 1% SS, 0.1% SSR)
+ * Roll tier based on config database (default: 35% C, 40% B, 20% A, 4.2% SS, 0.8% SSR)
  */
 export function rollCollectibleOutcome(
   seriesId: string,
