@@ -70,7 +70,7 @@ export const TIER_CONFIG: Record<
   C: {
     label: 'Tier C',
     frameName: 'Standard',
-    chancePercent: 58.9,
+    chancePercent: 35,
     color: '#94a3b8',
     glow: 'rgba(148, 163, 184, 0.35)',
     badgeClass: 'bg-slate-500/20 text-slate-300 border-slate-400/40',
@@ -79,7 +79,7 @@ export const TIER_CONFIG: Record<
   B: {
     label: 'Tier B',
     frameName: 'Bronze',
-    chancePercent: 25,
+    chancePercent: 40,
     color: '#d97706',
     glow: 'rgba(217, 119, 6, 0.45)',
     badgeClass: 'bg-amber-700/25 text-amber-300 border-amber-600/50',
@@ -89,7 +89,7 @@ export const TIER_CONFIG: Record<
   A: {
     label: 'Tier A',
     frameName: 'Silver',
-    chancePercent: 15,
+    chancePercent: 20,
     color: '#e2e8f0',
     glow: 'rgba(226, 232, 240, 0.55)',
     badgeClass: 'bg-slate-300/20 text-slate-100 border-slate-300/60',
@@ -99,7 +99,7 @@ export const TIER_CONFIG: Record<
   SS: {
     label: 'Tier SS',
     frameName: 'Gold Futuristic',
-    chancePercent: 1,
+    chancePercent: 4.2,
     color: '#facc15',
     glow: 'rgba(250, 204, 21, 0.7)',
     badgeClass: 'bg-yellow-500/25 text-yellow-200 border-yellow-400/70',
@@ -109,7 +109,7 @@ export const TIER_CONFIG: Record<
   SSR: {
     label: 'Tier SSR',
     frameName: 'Sparkling Diamond',
-    chancePercent: 0.1,
+    chancePercent: 0.8,
     color: '#38bdf8',
     glow: 'rgba(56, 189, 248, 0.85)',
     badgeClass: 'bg-cyan-400/25 text-cyan-100 border-cyan-300/80',
@@ -128,7 +128,7 @@ const TIER_B_ANIMALS: [string, string][] = [
   ['Cozy Owl', '🦉'], ['Acorn Squirrel', '🐿️'], ['Spiky Hedgehog', '🦔'], ['Mint Duckling', '🦆'],
   ['Strawberry Mouse', '🐭'], ['Velvet Bat', '🦇'], ['Pebble Turtle', '🐢'], ['Coral Seal', '🦭'],
   ['Cloud Alpaca', '🦙'], ['Berry Sloth', '🦥'], ['Cinnamon Otter', '🦦'], ['Marshmallow Lamb', '🐑'],
-  ['clover Deer', '🦌'], ['Caramel Pony', '🐴'], ['Peach Flamingo', '🦩'], ['Tangerine Crab', '🦀'],
+  ['Clover Deer', '🦌'], ['Caramel Pony', '🐴'], ['Peach Flamingo', '🦩'], ['Tangerine Crab', '🦀'],
   ['Sky Dolphin', '🐬'], ['Splash Whale', '🐳'], ['Starry Octopus', '🐙'], ['Lemon Puffer', '🐡'],
   ['Cotton Swan', '🦢'], ['Biscuit Beaver', '🦫'], ['Hazel Badger', '🦡'], ['Mini Kangaroo', '🦘'],
   ['Kiwi Parrot', '🦜'], ['Muffin Dove', '🕊️'], ['Sesame Raccoon', '🦝'], ['Peanut Skunk', '🦨'],
@@ -160,7 +160,7 @@ const TIER_SSR_ANIMALS: [string, string][] = [
 function buildFirstEditionCollectibles(): CollectibleItem[] {
   const items: CollectibleItem[] = [];
 
-  // Tier C: Zonk + 6 CLAWME letters
+  // Tier C: Zonk (legacy def) + 5 CAPIT letters
   items.push({
     id: 'zonk',
     seriesId: 'first-edition',

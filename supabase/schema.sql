@@ -15,6 +15,8 @@ create table if not exists capit.wallets (
   ss_pity_counter integer not null default 0,
   ssr_pity_counter integer not null default 0,
   pending_plays integer not null default 0,
+  pending_catch boolean not null default false,
+  pending_used_pity boolean not null default false,
   last_daily_claim_date date,
   updated_at timestamptz not null default now()
 );
@@ -62,6 +64,8 @@ alter table capit.wallets add column if not exists pity_bonus_active boolean not
 alter table capit.wallets add column if not exists ss_pity_counter integer not null default 0;
 alter table capit.wallets add column if not exists ssr_pity_counter integer not null default 0;
 alter table capit.wallets add column if not exists pending_plays integer not null default 0;
+alter table capit.wallets add column if not exists pending_catch boolean not null default false;
+alter table capit.wallets add column if not exists pending_used_pity boolean not null default false;
 alter table capit.wallets add column if not exists last_daily_claim_date date;
 alter table capit.wallets add column if not exists updated_at timestamptz not null default now();
 
@@ -120,6 +124,7 @@ on conflict (id) do update set
 -- maupun jika tabel `public.*` lama memiliki kolom yang belum lengkap).
 do $$
 begin
+  perform set_config('capit.trusted_rpc', '1', true);
   if to_regclass('public.series') is not null then
     execute $q$
       insert into capit.series (id, name, description, is_active, sort_order, created_at)
@@ -169,10 +174,14 @@ begin
         coalesce((to_jsonb(uc) ->> 'quantity')::integer, 1),
         coalesce((to_jsonb(uc) ->> 'capit_quantity')::integer, (to_jsonb(uc) ->> 'quantity')::integer, 1),
         coalesce((to_jsonb(uc) ->> 'trade_quantity')::integer, 0),
-        coalesce(
-          (select array_agg(elem) from jsonb_array_elements_text(to_jsonb(uc) -> 'traded_from_usernames') as elem),
-          '{}'::text[]
-        ),
+        case
+          when jsonb_typeof(to_jsonb(uc) -> 'traded_from_usernames') = 'array' then
+            coalesce(
+              (select array_agg(elem) from jsonb_array_elements_text(to_jsonb(uc) -> 'traded_from_usernames') as elem),
+              '{}'::text[]
+            )
+          else '{}'::text[]
+        end,
         coalesce((to_jsonb(uc) ->> 'first_obtained_at')::timestamptz, now()),
         coalesce((to_jsonb(uc) ->> 'last_obtained_at')::timestamptz, now())
       from public.user_collectibles uc
@@ -193,11 +202,11 @@ begin
         coalesce((to_jsonb(gc) ->> 'catch_chance_normal')::numeric, 30),
         coalesce((to_jsonb(gc) ->> 'catch_chance_pity')::numeric, 90),
         coalesce((to_jsonb(gc) ->> 'pity_threshold')::integer, 10),
-        coalesce((to_jsonb(gc) ->> 'tier_c_chance')::numeric, 58.9),
-        coalesce((to_jsonb(gc) ->> 'tier_b_chance')::numeric, 25),
-        coalesce((to_jsonb(gc) ->> 'tier_a_chance')::numeric, 15),
-        coalesce((to_jsonb(gc) ->> 'tier_ss_chance')::numeric, 1),
-        coalesce((to_jsonb(gc) ->> 'tier_ssr_chance')::numeric, 0.1),
+        coalesce((to_jsonb(gc) ->> 'tier_c_chance')::numeric, 35),
+        coalesce((to_jsonb(gc) ->> 'tier_b_chance')::numeric, 40),
+        coalesce((to_jsonb(gc) ->> 'tier_a_chance')::numeric, 20),
+        coalesce((to_jsonb(gc) ->> 'tier_ss_chance')::numeric, 4.2),
+        coalesce((to_jsonb(gc) ->> 'tier_ssr_chance')::numeric, 0.8),
         coalesce((to_jsonb(gc) ->> 'daily_free_tokens')::integer, 3),
         coalesce((to_jsonb(gc) ->> 'capit_redeem_tokens')::integer, 5),
         coalesce((to_jsonb(gc) ->> 'token_price_idr')::integer, 250),
@@ -206,6 +215,7 @@ begin
       on conflict (id) do nothing
     $q$;
   end if;
+  perform set_config('capit.trusted_rpc', '0', true);
 end;
 $$;
 
@@ -268,7 +278,9 @@ language plpgsql
 security definer set search_path = capit, public
 as $$
 begin
-  if auth.role() = 'service_role' or current_setting('capit.trusted_rpc', true) = '1' then
+  if auth.role() = 'service_role'
+     or session_user in ('postgres', 'supabase_admin')
+     or current_setting('capit.trusted_rpc', true) = '1' then
     return new;
   end if;
   raise exception 'Direct client mutation is forbidden; use CAPIT server RPCs.';
@@ -296,18 +308,31 @@ declare
   uid uuid := auth.uid();
   today_wib date := (now() at time zone 'Asia/Jakarta')::date;
   w record;
+  daily_amt integer := 3;
 begin
   if uid is null then
     raise exception 'Not authenticated';
   end if;
+
+  select coalesce(daily_free_tokens, 3) into daily_amt
+  from capit.game_config where id = 'default';
 
   select * into w from capit.wallets where user_id = uid for update;
 
   if not found then
     perform set_config('capit.trusted_rpc', '1', true);
     insert into capit.wallets (user_id, free_tokens, paid_tokens, last_daily_claim_date)
-    values (uid, 3, 0, today_wib)
+    values (uid, daily_amt, 0, today_wib)
+    on conflict (user_id) do update set
+      free_tokens = case
+        when capit.wallets.last_daily_claim_date is null or capit.wallets.last_daily_claim_date < today_wib
+          then capit.wallets.free_tokens + daily_amt
+        else capit.wallets.free_tokens
+      end,
+      last_daily_claim_date = today_wib,
+      updated_at = now()
     returning * into w;
+    perform set_config('capit.trusted_rpc', '0', true);
 
     return jsonb_build_object(
       'claimed', true,
@@ -321,11 +346,12 @@ begin
     perform set_config('capit.trusted_rpc', '1', true);
     update capit.wallets
     set
-      free_tokens = free_tokens + 3,
+      free_tokens = free_tokens + daily_amt,
       last_daily_claim_date = today_wib,
       updated_at = now()
     where user_id = uid
     returning * into w;
+    perform set_config('capit.trusted_rpc', '0', true);
 
     return jsonb_build_object(
       'claimed', true,
@@ -357,10 +383,24 @@ declare
   ltr text;
   qty integer;
   new_free integer;
+  redeem_amt integer := 5;
+  daily_amt integer := 3;
 begin
   if uid is null then
     raise exception 'Not authenticated';
   end if;
+
+  if not exists (
+    select 1 from capit.series where id = target_series and is_active = true
+  ) then
+    raise exception 'Series belum aktif';
+  end if;
+
+  select
+    coalesce(capit_redeem_tokens, 5),
+    coalesce(daily_free_tokens, 3)
+  into redeem_amt, daily_amt
+  from capit.game_config where id = 'default';
 
   foreach ltr in array letters loop
     select quantity into qty
@@ -380,14 +420,19 @@ begin
     set
       quantity = quantity - 1,
       capit_quantity = greatest(0, capit_quantity - 1),
+      trade_quantity = case when capit_quantity > 0 then trade_quantity else greatest(0, trade_quantity - 1) end,
       last_obtained_at = now()
     where user_id = uid and series_id = target_series and collectible_id = ltr;
   end loop;
 
-  update capit.wallets
-  set free_tokens = free_tokens + 5, updated_at = now()
-  where user_id = uid
+  insert into capit.wallets (user_id, free_tokens, paid_tokens, last_daily_claim_date, updated_at)
+  values (uid, daily_amt + redeem_amt, 0, (now() at time zone 'Asia/Jakarta')::date, now())
+  on conflict (user_id) do update set
+    free_tokens = capit.wallets.free_tokens + redeem_amt,
+    updated_at = now()
   returning free_tokens into new_free;
+
+  perform set_config('capit.trusted_rpc', '0', true);
 
   return new_free;
 end;
@@ -448,6 +493,10 @@ as $$
 declare
   uid uuid := auth.uid();
   w record;
+  cfg_normal numeric := 30;
+  cfg_pity numeric := 90;
+  effective_chance numeric;
+  will_catch boolean;
   next_free integer;
   next_paid integer;
 begin
@@ -458,6 +507,9 @@ begin
   select * into w from capit.wallets where user_id = uid for update;
   if not found then
     raise exception 'Wallet tidak ditemukan';
+  end if;
+  if coalesce(w.pending_plays, 0) > 0 then
+    raise exception 'Sesi bermain sebelumnya belum selesai';
   end if;
 
   if coalesce(w.free_tokens, 0) > 0 then
@@ -470,21 +522,37 @@ begin
     raise exception 'Token habis';
   end if;
 
+  select
+    coalesce(catch_chance_normal, 30),
+    coalesce(catch_chance_pity, 90)
+  into cfg_normal, cfg_pity
+  from capit.game_config where id = 'default';
+
+  effective_chance := case when coalesce(w.pity_bonus_active, false) then cfg_pity else cfg_normal end;
+  will_catch := (random() * 100) < effective_chance;
+
   perform set_config('capit.trusted_rpc', '1', true);
 
   update capit.wallets
   set
     free_tokens = next_free,
     paid_tokens = next_paid,
-    pending_plays = coalesce(pending_plays, 0) + 1,
+    pending_plays = 1,
+    pending_catch = will_catch,
+    pending_used_pity = coalesce(w.pity_bonus_active, false),
+    pity_counter = case when coalesce(w.pity_bonus_active, false) then 0 else w.pity_counter end,
+    pity_bonus_active = false,
     updated_at = now()
   where user_id = uid
   returning * into w;
 
+  perform set_config('capit.trusted_rpc', '0', true);
+
   return jsonb_build_object(
     'free_tokens', w.free_tokens,
     'paid_tokens', w.paid_tokens,
-    'pending_plays', w.pending_plays
+    'pending_plays', w.pending_plays,
+    'will_catch', will_catch
   );
 end;
 $$;
@@ -517,13 +585,18 @@ begin
     raise exception 'Not authenticated';
   end if;
 
-  if target_series <> 'first-edition' then
+  if not exists (
+    select 1 from capit.series where id = target_series and is_active = true
+  ) then
     raise exception 'Series belum aktif';
   end if;
 
   select * into w from capit.wallets where user_id = uid for update;
   if not found or coalesce(w.pending_plays, 0) <= 0 then
     raise exception 'Tidak ada sesi bermain aktif';
+  end if;
+  if not coalesce(w.pending_catch, false) then
+    raise exception 'Tangkapan gagal pada sesi ini';
   end if;
 
   select
@@ -605,7 +678,9 @@ begin
 
   update capit.wallets
   set
-    pending_plays = greatest(0, coalesce(pending_plays, 1) - 1),
+    pending_plays = 0,
+    pending_catch = false,
+    pending_used_pity = false,
     pity_counter = 0,
     pity_bonus_active = false,
     ss_pity_counter = next_ss_pity,
@@ -626,6 +701,8 @@ begin
     quantity = capit.user_collectibles.quantity + 1,
     capit_quantity = capit.user_collectibles.capit_quantity + 1,
     last_obtained_at = now();
+
+  perform set_config('capit.trusted_rpc', '0', true);
 
   return jsonb_build_object(
     'ok', true,
@@ -663,7 +740,7 @@ begin
   select coalesce(pity_threshold, 10) into threshold
   from capit.game_config where id = 'default';
 
-  if w.pity_bonus_active then
+  if coalesce(w.pending_used_pity, false) or coalesce(w.pity_bonus_active, false) then
     next_pity := 0;
     next_bonus := false;
   else
@@ -675,11 +752,14 @@ begin
 
   update capit.wallets
   set
-    pending_plays = greatest(0, coalesce(pending_plays, 1) - 1),
+    pending_plays = 0,
+    pending_catch = false,
+    pending_used_pity = false,
     pity_counter = next_pity,
     pity_bonus_active = next_bonus,
     updated_at = now()
   where user_id = uid;
+  perform set_config('capit.trusted_rpc', '0', true);
 
   return jsonb_build_object(
     'pity_counter', next_pity,

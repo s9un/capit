@@ -66,7 +66,10 @@ export function App() {
         return 3;
       }
       const raw = localStorage.getItem(GUEST_TOKENS_KEY);
-      if (raw !== null) return Math.min(3, Math.max(0, Number(raw)));
+      if (raw !== null) {
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) ? Math.min(3, Math.max(0, Math.floor(parsed))) : 3;
+      }
     } catch {
       // ignore
     }
@@ -101,6 +104,18 @@ export function App() {
 
   const [clawPhase, setClawPhase] = useState<ClawPhase>('idle');
   const [dropSignal, setDropSignal] = useState(0);
+  const [serverWillCatch, setServerWillCatch] = useState<boolean | null>(null);
+  const [resolvingTurn, setResolvingTurn] = useState(false);
+  const dropInFlightRef = useRef(false);
+  const turnCatchClaimedRef = useRef(true);
+  const serverWillCatchRef = useRef<boolean | null>(null);
+  const authEpochRef = useRef(0);
+  const redeemingRef = useRef(false);
+  const syncedUserIdRef = useRef<string | null>(null);
+  const capsulesRef = useRef<CapsuleEntity[]>(capsules);
+  useEffect(() => {
+    capsulesRef.current = capsules;
+  }, [capsules]);
   const [pendingReveal, setPendingReveal] = useState<{
     capsule: CapsuleEntity;
     prize: CollectibleItem;
@@ -172,6 +187,9 @@ export function App() {
   // Sync shared profile (public.profiles), CAPIT wallet (capit.wallets), and collectibles
   const syncUserData = useCallback(async (loggedUser: User) => {
     if (!supabase || !supabaseCapit) return;
+    if (syncedUserIdRef.current === loggedUser.id) return;
+    syncedUserIdRef.current = loggedUser.id;
+    const epoch = authEpochRef.current;
 
     // 1. Fetch shared profile in `public.profiles` (create if missing)
     const { data: existingProfile, error: profileError } = await supabase
@@ -180,7 +198,9 @@ export function App() {
       .eq('id', loggedUser.id)
       .maybeSingle();
 
+    if (epoch !== authEpochRef.current) return;
     if (profileError) {
+      syncedUserIdRef.current = null;
       console.error('Failed to fetch profile:', profileError);
       setStatusText(`Gagal memuat profil: ${profileError.message}`);
       return;
@@ -224,9 +244,11 @@ export function App() {
     // 3. Fetch CAPIT wallet pity state
     const { data: wallet } = await supabaseCapit
       .from('wallets')
-      .select('free_tokens, paid_tokens, pity_counter, pity_bonus_active')
+      .select('free_tokens, paid_tokens, pity_counter, pity_bonus_active, pending_plays, pending_catch')
       .eq('user_id', loggedUser.id)
       .maybeSingle();
+
+    if (epoch !== authEpochRef.current) return;
 
     const currentUsername = (profile?.username as string | null) ?? null;
     setUsername(currentUsername);
@@ -235,13 +257,43 @@ export function App() {
     setPityCounter((wallet?.pity_counter as number) ?? 0);
     setPityBonusActive((wallet?.pity_bonus_active as boolean) ?? false);
 
+    // Recover interrupted turn if browser closed mid-drop
+    let recoveredCatch = false;
+    if ((wallet?.pending_plays as number) > 0) {
+      if (wallet?.pending_catch) {
+        const { data: recData } = await supabaseCapit.rpc('record_catch', {
+          target_series: 'first-edition',
+        });
+        if (epoch !== authEpochRef.current) return;
+        const recRes = recData as { collectible_id?: string } | null;
+        if (recRes?.collectible_id) {
+          recoveredCatch = true;
+          setPityCounter(0);
+          setPityBonusActive(false);
+          setStatusText('Hadiah tertunda dari sesi sebelumnya telah dipulihkan ke Album!');
+        }
+      } else {
+        const { data: missData } = await supabaseCapit.rpc('record_miss');
+        if (epoch !== authEpochRef.current) return;
+        const missRes = missData as { pity_counter?: number; pity_bonus_active?: boolean } | null;
+        if (missRes && typeof missRes.pity_counter === 'number') {
+          setPityCounter(missRes.pity_counter);
+        }
+        if (missRes && typeof missRes.pity_bonus_active === 'boolean') {
+          setPityBonusActive(missRes.pity_bonus_active);
+        }
+      }
+    }
+
     // Always force username popup if user hasn't set a username yet (including after refresh)
     if (!currentUsername) {
       setUsernameModalOpen(true);
       setStatusText('Silakan buat username permanen terlebih dahulu.');
     } else {
       setUsernameModalOpen(false);
-      if (claimedPayload?.claimed) {
+      if (recoveredCatch) {
+        // Keep recovery statusText
+      } else if (claimedPayload?.claimed) {
         soundEngine.playCoin();
         setStatusText(
           `Selamat datang @${currentUsername}! +3 CCoin Free harian (GMT+7) telah ditambahkan!`
@@ -260,6 +312,8 @@ export function App() {
         'series_id, collectible_id, quantity, capit_quantity, trade_quantity, traded_from_usernames'
       )
       .eq('user_id', loggedUser.id);
+
+    if (epoch !== authEpochRef.current) return;
 
     if (rows) {
       const map: Record<string, OwnedCollectibleMeta> = {};
@@ -290,6 +344,20 @@ export function App() {
       if (next) {
         setAuthModalOpen(false);
         syncUserData(next);
+      } else {
+        authEpochRef.current += 1;
+        syncedUserIdRef.current = null;
+        setUsername(null);
+        setFreeTokens(0);
+        setPaidTokens(0);
+        setPityCounter(0);
+        setPityBonusActive(false);
+        setOwnedItems({});
+        setServerWillCatch(null);
+        serverWillCatchRef.current = null;
+        setResolvingTurn(false);
+        dropInFlightRef.current = false;
+        turnCatchClaimedRef.current = true;
       }
     });
 
@@ -317,6 +385,7 @@ export function App() {
   const triggerDrop = useCallback(() => {
     if (
       clawPhase !== 'idle' ||
+      resolvingTurn ||
       pendingReveal ||
       albumOpen ||
       authModalOpen ||
@@ -335,11 +404,16 @@ export function App() {
         return;
       }
       setGuestTokens((t) => Math.max(0, t - 1));
+      setServerWillCatch(null);
+      serverWillCatchRef.current = null;
+      turnCatchClaimedRef.current = false;
       usedPityOnCurrentTurnRef.current = false;
       setDropSignal((s) => s + 1);
       setStatusText('Menurunkan capit...');
       return;
     }
+
+    if (dropInFlightRef.current || resolvingTurn) return;
 
     // Logged-in user: prioritize free_tokens first, then paid_tokens
     if (freeTokens + paidTokens <= 0) {
@@ -348,26 +422,45 @@ export function App() {
       return;
     }
 
-    let nextFree = freeTokens;
-    let nextPaid = paidTokens;
-    if (nextFree > 0) {
-      nextFree -= 1;
-    } else {
-      nextPaid -= 1;
-    }
-
-    setFreeTokens(nextFree);
-    setPaidTokens(nextPaid);
     usedPityOnCurrentTurnRef.current = pityBonusActive;
 
     if (supabaseCapit) {
-      supabaseCapit.rpc('use_token').then(({ data }) => {
-        const res = data as { free_tokens?: number; paid_tokens?: number } | null;
-        if (res && typeof res.free_tokens === 'number' && typeof res.paid_tokens === 'number') {
-          setFreeTokens(res.free_tokens);
-          setPaidTokens(res.paid_tokens);
-        }
-      });
+      const epoch = authEpochRef.current;
+      dropInFlightRef.current = true;
+      supabaseCapit
+        .rpc('use_token')
+        .then(({ data, error }) => {
+          if (epoch !== authEpochRef.current) {
+            dropInFlightRef.current = false;
+            return;
+          }
+          if (error) {
+            dropInFlightRef.current = false;
+            console.error('use_token failed:', error);
+            setStatusText(`Gagal memakai token: ${error.message}`);
+            return;
+          }
+          const res = data as {
+            free_tokens?: number;
+            paid_tokens?: number;
+            will_catch?: boolean;
+          } | null;
+          if (res && typeof res.free_tokens === 'number' && typeof res.paid_tokens === 'number') {
+            setFreeTokens(res.free_tokens);
+            setPaidTokens(res.paid_tokens);
+          }
+          const wc = typeof res?.will_catch === 'boolean' ? res.will_catch : false;
+          setServerWillCatch(wc);
+          serverWillCatchRef.current = wc;
+          turnCatchClaimedRef.current = false;
+          setDropSignal((s) => s + 1);
+          setStatusText(
+            pityBonusActive
+              ? 'PITY BONUS 90% AKTIF! Menurunkan capit...'
+              : 'Menurunkan capit...'
+          );
+        });
+      return;
     }
 
     setDropSignal((s) => s + 1);
@@ -387,6 +480,7 @@ export function App() {
     pendingReveal,
     pityBonusActive,
     pityModalOpen,
+    resolvingTurn,
     saweriaModalOpen,
     user,
     usernameModalOpen,
@@ -420,6 +514,9 @@ export function App() {
   }, [recomputeInput, triggerDrop, usernameModalOpen]);
 
   const handlePhaseChange = useCallback((phase: ClawPhase) => {
+    if (phase !== 'idle') {
+      dropInFlightRef.current = false;
+    }
     setClawPhase(phase);
     if (phase === 'closing') setStatusText('Mencengkeram kapsul...');
     else if (phase === 'lifting') setStatusText('Mengangkat ke atas...');
@@ -429,66 +526,15 @@ export function App() {
 
   const handleCapsuleWon = useCallback(
     (uid: string) => {
+      if (turnCatchClaimedRef.current) return;
+      if (user && !serverWillCatchRef.current) return;
+      const wonCapsule = capsulesRef.current.find((c) => c.uid === uid);
+      if (!wonCapsule) return;
+
+      turnCatchClaimedRef.current = true;
+      soundEngine.playWin();
+
       setCapsules((prev) => {
-        const wonCapsule = prev.find((c) => c.uid === uid);
-        if (!wonCapsule) return prev;
-
-        soundEngine.playWin();
-
-        if (user && supabaseCapit) {
-          setPityCounter(0);
-          setPityBonusActive(false);
-          const seriesAtWin = activeSeriesId;
-          supabaseCapit
-            .rpc('record_catch', { target_series: seriesAtWin })
-            .then(({ data, error }) => {
-              if (error) {
-                console.error('record_catch failed:', error);
-                setStatusText(`Gagal mencatat hadiah: ${error.message}`);
-                return;
-              }
-              const res = data as { collectible_id?: string } | null;
-              const pool = getCollectiblesBySeries(seriesAtWin);
-              const serverPrize = res?.collectible_id
-                ? pool.find((item) => item.id === res.collectible_id)
-                : undefined;
-              if (!serverPrize) {
-                setStatusText('Hadiah tidak dikenali dari server. Silakan refresh halaman.');
-                return;
-              }
-              setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
-              setStatusText(`Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${serverPrize.tier}.`);
-              if (serverPrize.kind !== 'zonk') {
-                const key = `${seriesAtWin}:${serverPrize.id}`;
-                setOwnedItems((curr) => {
-                  const prevMeta = curr[key] ?? {
-                    quantity: 0,
-                    capitQuantity: 0,
-                    tradeQuantity: 0,
-                    tradedFromUsernames: [],
-                  };
-                  return {
-                    ...curr,
-                    [key]: {
-                      ...prevMeta,
-                      quantity: prevMeta.quantity + 1,
-                      capitQuantity: prevMeta.capitQuantity + 1,
-                    },
-                  };
-                });
-              }
-            });
-        } else {
-          const rolledPrize = rollCollectibleOutcome(activeSeriesId, rarityRates);
-          setPendingReveal({ capsule: wonCapsule, prize: rolledPrize });
-        }
-
-        setStatusText(
-          user
-            ? 'Kapsul masuk Drop Zone! Membuka hadiah...'
-            : 'Mode Tamu: kapsul terbuka (hadiah tamu tidak disimpan ke akun).'
-        );
-
         const remaining = prev.filter((c) => c.uid !== uid);
         if (remaining.length < 8) {
           const refill = Array.from({ length: 6 }, (_, i) =>
@@ -498,13 +544,82 @@ export function App() {
         }
         return remaining;
       });
+
+      if (user && supabaseCapit) {
+        const epoch = authEpochRef.current;
+        const seriesAtWin = activeSeriesId;
+        setStatusText('Kapsul masuk Drop Zone! Membuka hadiah...');
+        setResolvingTurn(true);
+        supabaseCapit
+          .rpc('record_catch', { target_series: seriesAtWin })
+          .then(({ data, error }) => {
+            if (epoch !== authEpochRef.current) return;
+            setResolvingTurn(false);
+            if (error) {
+              console.error('record_catch failed:', error);
+              setStatusText(`Gagal mencatat hadiah: ${error.message}`);
+              return;
+            }
+            const res = data as { collectible_id?: string } | null;
+            const pool = getCollectiblesBySeries(seriesAtWin);
+            const serverPrize = res?.collectible_id
+              ? pool.find((item) => item.id === res.collectible_id)
+              : undefined;
+            if (!serverPrize) {
+              setStatusText('Hadiah tidak dikenali dari server. Silakan refresh halaman.');
+              return;
+            }
+            setPityCounter(0);
+            setPityBonusActive(false);
+            setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
+            setStatusText(`Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${serverPrize.tier}.`);
+            if (serverPrize.kind !== 'zonk') {
+              const key = `${seriesAtWin}:${serverPrize.id}`;
+              setOwnedItems((curr) => {
+                const prevMeta = curr[key] ?? {
+                  quantity: 0,
+                  capitQuantity: 0,
+                  tradeQuantity: 0,
+                  tradedFromUsernames: [],
+                };
+                return {
+                  ...curr,
+                  [key]: {
+                    ...prevMeta,
+                    quantity: prevMeta.quantity + 1,
+                    capitQuantity: prevMeta.capitQuantity + 1,
+                  },
+                };
+              });
+            }
+          });
+      } else {
+        const rolledPrize = rollCollectibleOutcome(activeSeriesId, rarityRates);
+        setResolvingTurn(false);
+        setPendingReveal({ capsule: wonCapsule, prize: rolledPrize });
+        setStatusText('Mode Tamu: kapsul terbuka (hadiah tamu tidak disimpan ke akun).');
+      }
     },
     [activeSeriesId, rarityRates, user]
   );
 
   const handleAttemptFinished = useCallback(
     (grabbedSomething: boolean) => {
-      if (grabbedSomething) return;
+      if (grabbedSomething) {
+        if (!user || !supabaseCapit) return;
+        if (!serverWillCatchRef.current) return;
+        setResolvingTurn(true);
+        setTimeout(() => {
+          if (!turnCatchClaimedRef.current) {
+            if (capsulesRef.current[0]) {
+              handleCapsuleWon(capsulesRef.current[0].uid);
+            } else {
+              setResolvingTurn(false);
+            }
+          }
+        }, 1200);
+        return;
+      }
 
       if (!user) {
         if (guestTokens <= 0) {
@@ -525,24 +640,44 @@ export function App() {
         nextBonus = false;
       } else if (nextPity >= pityThreshold) {
         nextBonus = true;
-        setPityModalOpen(true);
       }
 
       setPityCounter(nextPity);
       setPityBonusActive(nextBonus);
 
       if (supabaseCapit) {
-        supabaseCapit.rpc('record_miss').then(() => {});
+        const epoch = authEpochRef.current;
+        setResolvingTurn(true);
+        supabaseCapit.rpc('record_miss').then(({ data, error }) => {
+          if (epoch !== authEpochRef.current) return;
+          setResolvingTurn(false);
+          if (error) {
+            console.error('record_miss failed:', error);
+            return;
+          }
+          const res = data as { pity_counter?: number; pity_bonus_active?: boolean } | null;
+          if (res && typeof res.pity_counter === 'number') {
+            setPityCounter(res.pity_counter);
+          }
+          if (res && typeof res.pity_bonus_active === 'boolean') {
+            setPityBonusActive(res.pity_bonus_active);
+            if (res.pity_bonus_active) {
+              setPityModalOpen(true);
+            }
+          }
+        });
+      } else if (nextBonus) {
+        setPityModalOpen(true);
       }
 
       if (freeTokens + paidTokens <= 0 && !nextBonus) {
         setSaweriaModalOpen(true);
         setStatusText('Token habis! Top-up di Saweria.co untuk lanjut.');
       } else {
-        setStatusText(`Capit lepas! Pity counter: ${nextPity}/10`);
+        setStatusText(`Capit lepas! Pity counter: ${nextPity}/${pityThreshold}`);
       }
     },
-    [freeTokens, guestTokens, paidTokens, pityCounter, pityThreshold, user]
+    [freeTokens, guestTokens, handleCapsuleWon, paidTokens, pityCounter, pityThreshold, user]
   );
 
   const handleSaveUsername = async (newUsername: string): Promise<string | null> => {
@@ -562,27 +697,42 @@ export function App() {
   };
 
   const handleRedeemCapit = async (seriesId: string) => {
-    if (!supabaseCapit || !user) return;
-    const { data, error } = await supabaseCapit.rpc('redeem_capit', { target_series: seriesId });
-    if (!error && typeof data === 'number') {
-      soundEngine.playCoin();
-      setFreeTokens(data);
-      setOwnedItems((curr) => {
-        const copy = { ...curr };
-        (['C', 'A', 'P', 'I', 'T'] as const).forEach((ltr) => {
-          const k = `${seriesId}:letter-${ltr}`;
-          const prevMeta = copy[k];
-          if (prevMeta) {
-            copy[k] = {
-              ...prevMeta,
-              quantity: Math.max(0, prevMeta.quantity - 1),
-              capitQuantity: Math.max(0, prevMeta.capitQuantity - 1),
-            };
-          }
+    if (!supabaseCapit || !user || redeemingRef.current) return;
+    const epoch = authEpochRef.current;
+    redeemingRef.current = true;
+    try {
+      const { data, error } = await supabaseCapit.rpc('redeem_capit', { target_series: seriesId });
+      if (epoch !== authEpochRef.current) return;
+      if (error) {
+        setStatusText(`Gagal menukar CAPIT: ${error.message}`);
+        return;
+      }
+      if (typeof data === 'number') {
+        soundEngine.playCoin();
+        setFreeTokens(data);
+        setOwnedItems((curr) => {
+          const copy = { ...curr };
+          (['C', 'A', 'P', 'I', 'T'] as const).forEach((ltr) => {
+            const k = `${seriesId}:letter-${ltr}`;
+            const prevMeta = copy[k];
+            if (prevMeta) {
+              copy[k] = {
+                ...prevMeta,
+                quantity: Math.max(0, prevMeta.quantity - 1),
+                capitQuantity: Math.max(0, prevMeta.capitQuantity - 1),
+                tradeQuantity:
+                  prevMeta.capitQuantity > 0
+                    ? prevMeta.tradeQuantity
+                    : Math.max(0, prevMeta.tradeQuantity - 1),
+              };
+            }
+          });
+          return copy;
         });
-        return copy;
-      });
-      setStatusText('Berhasil menukar CAPIT dengan +5 CCoin Free!');
+        setStatusText('Berhasil menukar CAPIT dengan CCoin Free!');
+      }
+    } finally {
+      redeemingRef.current = false;
     }
   };
 
@@ -598,6 +748,8 @@ export function App() {
 
   const handleLogout = async () => {
     if (!supabase) return;
+    authEpochRef.current += 1;
+    syncedUserIdRef.current = null;
     await supabase.auth.signOut();
     setUser(null);
     setUsername(null);
@@ -605,11 +757,18 @@ export function App() {
     setPaidTokens(0);
     setPityCounter(0);
     setPityBonusActive(false);
+    setOwnedItems({});
+    setServerWillCatch(null);
+    serverWillCatchRef.current = null;
+    setResolvingTurn(false);
+    dropInFlightRef.current = false;
+    turnCatchClaimedRef.current = true;
     setStatusText('Keluar berhasil. Kembali ke mode tamu.');
   };
 
   // Allow claw movement/drop whenever no modal is open; token checks happen in triggerDrop()
   const canPlay =
+    !resolvingTurn &&
     !pendingReveal &&
     !albumOpen &&
     !authModalOpen &&
@@ -628,6 +787,7 @@ export function App() {
         canPlay={canPlay}
         isDropping={clawPhase === 'dropping' || clawPhase === 'closing'}
         catchChance={catchChance}
+        serverWillCatch={user ? serverWillCatch : null}
         onPhaseChange={handlePhaseChange}
         onCapsuleWon={handleCapsuleWon}
         onAttemptFinished={handleAttemptFinished}

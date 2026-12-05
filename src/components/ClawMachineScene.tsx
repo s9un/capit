@@ -15,6 +15,7 @@ interface ClawMachineSceneProps {
   canPlay: boolean;
   isDropping: boolean;
   catchChance: number;
+  serverWillCatch?: boolean | null;
   onPhaseChange: (phase: ClawPhase) => void;
   onCapsuleWon: (uid: string) => void;
   onAttemptFinished: (grabbedSomething: boolean) => void;
@@ -28,6 +29,7 @@ export function ClawMachineScene({
   canPlay,
   isDropping,
   catchChance,
+  serverWillCatch = null,
   onPhaseChange,
   onCapsuleWon,
   onAttemptFinished,
@@ -99,6 +101,7 @@ export function ClawMachineScene({
             dropSignal={dropSignal}
             canPlay={canPlay}
             catchChance={catchChance}
+            serverWillCatch={serverWillCatch}
             capsuleBodies={capsuleBodies}
             onPhaseChange={onPhaseChange}
             onAttemptFinished={onAttemptFinished}

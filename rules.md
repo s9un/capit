@@ -26,18 +26,18 @@ C6. Sistem dibuat scalable agar mudah ditambah mode permainan baru di masa depan
 [D. MEKANIK CAPIT, PELUANG & PITY]
 D1. Rarity dan peluang hadiah user login dapat diatur di config database (tabel capit.game_config).
 D2. Setiap kali user login mencapit, peluang dibagi 2: 30% dapat / 70% tidak dapat (capit slip/lepas).
-D3. Saat berhasil dapat kapsul, isi di-roll ke 5 tier: Tier C 58,9%, Tier B 25%, Tier A 15%, Tier SS 1%, Tier SSR 0,1%.
+D3. Saat berhasil dapat kapsul, isi di-roll ke 5 tier: Tier C 35%, Tier B 40%, Tier A 20%, Tier SS 4,2% (pity SS+ tiap 25 tangkapan), Tier SSR 0,8% (pity SSR tiap 125 tangkapan).
 D4. Pity system: jika user gagal mencapit (capit gagal/lepas) 10x berturut-turut, muncul popup Bonus Drop Rate untuk 1x main berikutnya dengan peluang berbalik menjadi 90% dapat / 10% tidak dapat.
 D5. Posisi awal capit berada di atas Drop Zone, dan setiap kali selesai mencapit (dapat maupun tidak dapat), capitan otomatis kembali ke posisi Drop Zone.
 
 [E. TIER HADIAH (COLLECTIBLES ME)]
 E1. Jangan gunakan kata "HEWAN" pada hadiah, gunakan sebutan "Collectibles ME".
-E2. Tier C (58,9%): 1 sticker huruf C / A / P / I / T (Zonk dihilangkan untuk saat ini).
+E2. Tier C (35%): 1 sticker huruf C / A / P / I / T (Zonk dihilangkan untuk saat ini).
 E3. Jika user mengumpulkan lengkap huruf C-A-P-I-T, dapat ditukar dengan +5 CCoin Free melalui menu Album/Inventori.
-E4. Tier B (25%): 50 gambar Collectibles ME lucu berbeda dengan frame Bronze.
-E5. Tier A (15%): 25 gambar Collectibles ME lucu berbeda dengan frame Silver.
-E6. Tier SS (1%): 10 gambar Collectibles ME keren futuristik berbeda dengan frame Gold.
-E7. Tier SSR (0,1%): 5 gambar Collectibles ME sangar garang keren berbeda dengan frame Diamond berkilau.
+E4. Tier B (40%): 50 gambar Collectibles ME lucu berbeda dengan frame Bronze.
+E5. Tier A (20%): 25 gambar Collectibles ME lucu berbeda dengan frame Silver.
+E6. Tier SS (4,2%): 10 gambar Collectibles ME keren futuristik berbeda dengan frame Gold.
+E7. Tier SSR (0,8%): 5 gambar Collectibles ME sangar garang keren berbeda dengan frame Diamond berkilau.
 
 [F. ALBUM, LEADERBOARD & TRADE]
 F1. Album koleksi menampilkan sticker yang sudah didapat (ter-reveal sesuai frame tier-nya) dan yang belum didapat hanya berupa siluet.

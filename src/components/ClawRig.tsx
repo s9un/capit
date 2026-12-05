@@ -18,6 +18,7 @@ interface ClawRigProps {
   dropSignal: number;
   canPlay: boolean;
   catchChance: number; // e.g., 30 for guest, 10 for normal, 90 for pity
+  serverWillCatch?: boolean | null;
   capsuleBodies: React.MutableRefObject<Map<string, RapierRigidBody>>;
   onPhaseChange: (phase: ClawPhase) => void;
   onAttemptFinished: (grabbedSomething: boolean) => void;
@@ -40,6 +41,7 @@ export function ClawRig({
   dropSignal,
   canPlay,
   catchChance,
+  serverWillCatch = null,
   capsuleBodies,
   onPhaseChange,
   onAttemptFinished,
@@ -80,7 +82,7 @@ export function ClawRig({
 
     if (dropSignal !== lastDropSignalRef.current) {
       lastDropSignalRef.current = dropSignal;
-      if (phase === 'idle' && canPlay) {
+      if (phase === 'idle') {
         attemptedGrabRef.current = false;
         willSlipRef.current = false;
         setPhase('dropping');
@@ -144,8 +146,11 @@ export function ClawRig({
         if (bestUid) {
           const body = capsuleBodies.current.get(bestUid);
           if (body) {
-            // Roll catch chance (30% guest, 10% normal, 90% pity)
-            const success = Math.random() * 100 < catchChance;
+            // Gunakan hasil roll server untuk user login; fallback Math.random hanya untuk mode tamu
+            const success =
+              serverWillCatch !== null && serverWillCatch !== undefined
+                ? serverWillCatch
+                : Math.random() * 100 < catchChance;
             willSlipRef.current = !success;
             attemptedGrabRef.current = success;
 
