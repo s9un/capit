@@ -595,6 +595,9 @@ begin
   if not found or coalesce(w.pending_plays, 0) <= 0 then
     raise exception 'Tidak ada sesi bermain aktif';
   end if;
+  if coalesce(w.pending_catch, false) then
+    raise exception 'Sesi ini adalah tangkapan berhasil; gunakan record_catch';
+  end if;
   if not coalesce(w.pending_catch, false) then
     raise exception 'Tangkapan gagal pada sesi ini';
   end if;
@@ -736,6 +739,9 @@ begin
   if not found or coalesce(w.pending_plays, 0) <= 0 then
     raise exception 'Tidak ada sesi bermain aktif';
   end if;
+  if coalesce(w.pending_catch, false) then
+    raise exception 'Sesi ini adalah tangkapan berhasil; gunakan record_catch';
+  end if;
 
   select coalesce(pity_threshold, 10) into threshold
   from capit.game_config where id = 'default';
@@ -767,6 +773,12 @@ begin
   );
 end;
 $$;
+
+revoke all on function capit.use_token() from public;
+revoke all on function capit.record_catch(text) from public;
+revoke all on function capit.record_miss() from public;
+revoke all on function capit.claim_daily_tokens() from public;
+revoke all on function capit.redeem_capit(text) from public;
 
 grant execute on function capit.use_token() to authenticated;
 grant execute on function capit.record_catch(text) to authenticated;

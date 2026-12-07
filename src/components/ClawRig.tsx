@@ -17,7 +17,7 @@ interface ClawRigProps {
   inputVector: { x: number; z: number };
   dropSignal: number;
   canPlay: boolean;
-  catchChance: number; // e.g., 30 for guest, 10 for normal, 90 for pity
+  catchChance: number; // e.g., 30 for guest/normal, 90 for pity
   serverWillCatch?: boolean | null;
   capsuleBodies: React.MutableRefObject<Map<string, RapierRigidBody>>;
   onPhaseChange: (phase: ClawPhase) => void;
@@ -31,7 +31,7 @@ const BOUNDS = {
   maxZ: 1.2,
   topY: 2.55,
   bottomY: 0.56,
-  slipY: 1.55,
+  slipY: 1.85,
   chuteX: -1.42,
   chuteZ: 1.08,
 };

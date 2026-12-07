@@ -487,8 +487,21 @@ export function App() {
   ]);
 
   useEffect(() => {
+    const anyModalOpen =
+      albumOpen ||
+      authModalOpen ||
+      usernameModalOpen ||
+      saweriaModalOpen ||
+      pityModalOpen ||
+      leaderboardOpen;
+
+    if (anyModalOpen) {
+      keysRef.current.clear();
+      recomputeInput();
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (usernameModalOpen) return;
+      if (anyModalOpen) return;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         e.preventDefault();
       }
@@ -505,13 +518,29 @@ export function App() {
       recomputeInput();
     };
 
+    const onBlur = () => {
+      keysRef.current.clear();
+      recomputeInput();
+    };
+
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', onBlur);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', onBlur);
     };
-  }, [recomputeInput, triggerDrop, usernameModalOpen]);
+  }, [
+    albumOpen,
+    authModalOpen,
+    leaderboardOpen,
+    pityModalOpen,
+    recomputeInput,
+    saweriaModalOpen,
+    triggerDrop,
+    usernameModalOpen,
+  ]);
 
   const handlePhaseChange = useCallback((phase: ClawPhase) => {
     if (phase !== 'idle') {
@@ -534,16 +563,18 @@ export function App() {
       turnCatchClaimedRef.current = true;
       soundEngine.playWin();
 
-      setCapsules((prev) => {
-        const remaining = prev.filter((c) => c.uid !== uid);
-        if (remaining.length < 8) {
-          const refill = Array.from({ length: 6 }, (_, i) =>
-            createRandomCapsule(i, activeSeriesId)
-          );
-          return [...remaining, ...refill];
-        }
-        return remaining;
-      });
+      const removeWonCapsule = () => {
+        setCapsules((prev) => {
+          const remaining = prev.filter((c) => c.uid !== uid);
+          if (remaining.length < 8) {
+            const refill = Array.from({ length: 6 }, (_, i) =>
+              createRandomCapsule(i, activeSeriesId)
+            );
+            return [...remaining, ...refill];
+          }
+          return remaining;
+        });
+      };
 
       if (user && supabaseCapit) {
         const epoch = authEpochRef.current;
@@ -556,10 +587,12 @@ export function App() {
             if (epoch !== authEpochRef.current) return;
             setResolvingTurn(false);
             if (error) {
+              turnCatchClaimedRef.current = false;
               console.error('record_catch failed:', error);
               setStatusText(`Gagal mencatat hadiah: ${error.message}`);
               return;
             }
+            removeWonCapsule();
             const res = data as { collectible_id?: string } | null;
             const pool = getCollectiblesBySeries(seriesAtWin);
             const serverPrize = res?.collectible_id
@@ -594,6 +627,7 @@ export function App() {
             }
           });
       } else {
+        removeWonCapsule();
         const rolledPrize = rollCollectibleOutcome(activeSeriesId, rarityRates);
         setResolvingTurn(false);
         setPendingReveal({ capsule: wonCapsule, prize: rolledPrize });
@@ -606,9 +640,8 @@ export function App() {
   const handleAttemptFinished = useCallback(
     (grabbedSomething: boolean) => {
       if (grabbedSomething) {
-        if (!user || !supabaseCapit) return;
-        if (!serverWillCatchRef.current) return;
-        setResolvingTurn(true);
+        if (user && !serverWillCatchRef.current) return;
+        if (user && supabaseCapit) setResolvingTurn(true);
         setTimeout(() => {
           if (!turnCatchClaimedRef.current) {
             if (capsulesRef.current[0]) {
@@ -618,6 +651,13 @@ export function App() {
             }
           }
         }, 1200);
+        return;
+      }
+
+      if (user && supabaseCapit && serverWillCatchRef.current) {
+        if (!turnCatchClaimedRef.current && capsulesRef.current[0]) {
+          handleCapsuleWon(capsulesRef.current[0].uid);
+        }
         return;
       }
 
