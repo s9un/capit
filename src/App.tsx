@@ -223,6 +223,7 @@ export function App() {
         .maybeSingle();
 
       if (insertError) {
+        syncedUserIdRef.current = null;
         console.error('Failed to create profile:', insertError);
         setStatusText(`Gagal membuat profil: ${insertError.message}`);
         return;

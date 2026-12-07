@@ -595,9 +595,6 @@ begin
   if not found or coalesce(w.pending_plays, 0) <= 0 then
     raise exception 'Tidak ada sesi bermain aktif';
   end if;
-  if coalesce(w.pending_catch, false) then
-    raise exception 'Sesi ini adalah tangkapan berhasil; gunakan record_catch';
-  end if;
   if not coalesce(w.pending_catch, false) then
     raise exception 'Tangkapan gagal pada sesi ini';
   end if;
