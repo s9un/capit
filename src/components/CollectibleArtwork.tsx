@@ -145,9 +145,8 @@ export function CollectibleArtwork({
       >
         {/* SISI DEPAN KOIN */}
         <div
-          className={`absolute inset-0 overflow-hidden rounded-full shadow-xl ${OUTER_RIM_BY_TIER[item.tier]}`}
+          className={`absolute inset-0 overflow-hidden rounded-full shadow-xl ${OUTER_RIM_BY_TIER[item.tier]} p-[2.5px] sm:p-[4px]`}
           style={{
-            padding: '4px',
             backfaceVisibility: 'hidden',
             WebkitBackfaceVisibility: 'hidden',
             transformStyle: 'preserve-3d',
@@ -175,21 +174,37 @@ export function CollectibleArtwork({
                   decoding="async"
                 />
               ) : item.kind === 'letter' ? (
-                <span
-                  className={`font-display bg-gradient-to-b from-cyan-200 to-sky-400 bg-clip-text font-extrabold text-transparent drop-shadow ${s.letter}`}
-                >
-                  {item.letterValue}
-                </span>
+                <svg viewBox="0 0 100 100" className="h-[78%] w-[78%] drop-shadow">
+                  <defs>
+                    <linearGradient id={`ltr-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stopColor="#a5f3fc" />
+                      <stop offset="100%" stopColor="#38bdf8" />
+                    </linearGradient>
+                  </defs>
+                  <text
+                    x="50"
+                    y="53"
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill={`url(#ltr-${uid})`}
+                    fontFamily="var(--font-display)"
+                    fontSize="74"
+                    fontWeight="800"
+                  >
+                    {item.letterValue}
+                  </text>
+                </svg>
               ) : (
                 <span className={`drop-shadow-md ${s.emoji}`}>{item.emoji}</span>
               )}
             </div>
 
-            {/* Layer 2: Teks Melingkar Center di Ring Border (Atas = Nama, Bawah = [Seri] - [Tier]-[No]) */}
+            {/* Layer 2: Teks Melingkar Center di Ring Border (disembunyikan pada koin md mobile agar tidak buram) */}
             <svg
               viewBox="0 0 200 200"
-              className="pointer-events-none absolute inset-0 z-10 h-full w-full"
-              style={{ transform: `translateZ(${s.textDepth}px)` }}
+              className={`pointer-events-none absolute inset-0 z-20 h-full w-full ${
+                size === 'md' && fluid ? 'hidden sm:block' : ''
+              }`}
             >
               <defs>
                 <path id={topArcId} d="M 15.5,100 A 84.5,84.5 0 1,1 184.5,100" />

@@ -313,7 +313,6 @@ export function AlbumModal({
                                     }
                                   : undefined
                               }
-                              style={{ contentVisibility: 'auto', containIntrinsicSize: '260px' }}
                               className={`flex flex-col items-center rounded-2xl border p-2 text-center transition sm:p-3 ${
                                 unlocked
                                   ? 'cursor-pointer border-white/15 bg-white/5 hover:border-cyan-400/50 hover:bg-white/10'
