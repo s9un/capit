@@ -25,7 +25,7 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-4 sm:bg-black/80 sm:backdrop-blur-md"
       onClick={onClose}
     >
       <div

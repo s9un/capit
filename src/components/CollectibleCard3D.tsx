@@ -4,6 +4,7 @@ import { Float, OrbitControls, Sparkles, Text, useTexture } from '@react-three/d
 import * as THREE from 'three';
 import {
   formatCoinSerialLabel,
+  getAssetUrl,
   getSeriesDisplayName,
   type CollectibleItem,
   type Tier,
@@ -300,7 +301,7 @@ function CoinMesh({
         {/* Layer 4: 3D Floating Sparkles */}
         {(item.tier === 'SSR' || item.tier === 'SS') && (
           <Sparkles
-            count={26}
+            count={typeof window !== 'undefined' && window.innerWidth < 640 ? 12 : 26}
             scale={[2.9, 2.9, 0.8]}
             size={2.4}
             speed={0.45}
@@ -315,13 +316,18 @@ function CoinMesh({
 export function CollectibleCard3D({
   item,
   heightClass = 'h-[420px]',
-  backImageUrl = '/cards/coin-back.jpg',
+  backImageUrl = getAssetUrl('/prizes/coin-back.jpg'),
 }: CollectibleCard3DProps) {
   const [autoRotate, setAutoRotate] = useState(true);
+  const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
 
   return (
     <div className={`relative ${heightClass} w-full overflow-hidden rounded-2xl border border-cyan-400/25 bg-[radial-gradient(circle_at_center,#0f172a_0%,#020617_100%)]`}>
-      <Canvas camera={{ position: [0, 0, 4.1], fov: 42 }} dpr={[1, 2]}>
+      <Canvas
+        camera={{ position: [0, 0, 4.1], fov: 42 }}
+        dpr={isMobile ? [1, 1.25] : [1, 2]}
+        gl={{ antialias: !isMobile, powerPreference: 'default' }}
+      >
         <ambientLight intensity={1.15} />
         <directionalLight position={[4, 5, 5]} intensity={1.9} />
         <pointLight position={[-4, -3, 4]} intensity={1.2} color="#38bdf8" />

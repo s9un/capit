@@ -27,6 +27,8 @@ export function CapsuleRevealModal({
   if (!capsule || !prize) return null;
 
   const cfg = TIER_CONFIG[prize.tier];
+  const isArcheanEgg = capsule.seriesId === 'archean-genesis';
+  const spotColor = capsule.isGolden ? '#eab308' : capsule.shellColor;
 
   const handleOpen = () => {
     if (opened) return;
@@ -40,7 +42,7 @@ export function CapsuleRevealModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 sm:bg-black/75 sm:backdrop-blur-md">
       <div
         className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-slate-900/95 p-6 text-center shadow-2xl"
         style={{ boxShadow: `0 0 60px ${cfg.glow}` }}
@@ -56,60 +58,101 @@ export function CapsuleRevealModal({
         {!opened ? (
           <div className="flex flex-col items-center py-4">
             <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-300">
-              <Sparkles className="h-3.5 w-3.5" /> Kapsul Berhasil Didapat!
+              <Sparkles className="h-3.5 w-3.5" />{' '}
+              {isArcheanEgg ? 'Telur Berhasil Didapat!' : 'Kapsul Berhasil Didapat!'}
             </span>
 
             <h2 className="font-display mt-2 text-2xl font-bold text-white">
               Siap Membuka Hadiah?
             </h2>
             <p className="mt-1 text-sm text-slate-400">
-              Klik kapsul di bawah untuk melihat isi di dalamnya.
+              {isArcheanEgg
+                ? 'Klik telur di bawah untuk menetaskannya.'
+                : 'Klik kapsul di bawah untuk melihat isi di dalamnya.'}
             </p>
 
             <button
               onClick={handleOpen}
-              className="animate-capsule-wobble group relative my-8 flex h-36 w-36 cursor-pointer flex-col items-center justify-center focus:outline-none"
+              className="animate-capsule-wobble group relative my-8 flex h-40 w-36 cursor-pointer flex-col items-center justify-center focus:outline-none"
             >
               <div
                 className="absolute inset-0 rounded-full blur-2xl transition-opacity group-hover:opacity-100"
                 style={{ backgroundColor: cfg.glow, opacity: 0.7 }}
               />
-              <div
-                className="relative h-16 w-32 rounded-t-full border-2 border-white/30 shadow-inner"
-                style={{
-                  background: `radial-gradient(circle at 35% 30%, #ffffff88, ${capsule.shellColor})`,
-                }}
-              />
-              <div className="relative z-10 h-2.5 w-34 rounded-full border border-white/40 bg-white/90 shadow-md" />
-              <div
-                className="relative h-16 w-32 rounded-b-full border-2 border-white/30"
-                style={{
-                  background: 'radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1)',
-                }}
-              />
+              {isArcheanEgg ? (
+                <div
+                  className="relative h-36 w-28 overflow-hidden rounded-[50%_50%_46%_46%/62%_62%_38%_38%] shadow-[inset_-12px_-16px_26px_rgba(92,70,45,0.22),inset_10px_12px_22px_rgba(255,255,255,0.75)]"
+                  style={{ backgroundColor: '#f5efe2' }}
+                >
+                  {/* Varied prehistoric egg speckles (no seam line) */}
+                  <span
+                    className="absolute left-4 top-6 h-5 w-4 rotate-12 rounded-full opacity-70"
+                    style={{ backgroundColor: spotColor }}
+                  />
+                  <span
+                    className="absolute right-5 top-10 h-6 w-5 -rotate-12 rounded-full opacity-60"
+                    style={{ backgroundColor: spotColor }}
+                  />
+                  <span
+                    className="absolute left-9 top-16 h-4 w-6 rotate-6 rounded-full opacity-55"
+                    style={{ backgroundColor: spotColor }}
+                  />
+                  <span
+                    className="absolute bottom-7 left-5 h-7 w-5 -rotate-6 rounded-full opacity-65"
+                    style={{ backgroundColor: spotColor }}
+                  />
+                  <span
+                    className="absolute bottom-5 right-6 h-5 w-6 rotate-12 rounded-full opacity-70"
+                    style={{ backgroundColor: spotColor }}
+                  />
+                  <span
+                    className="absolute left-1/2 top-4 h-3 w-4 -translate-x-1/2 rounded-full opacity-50"
+                    style={{ backgroundColor: spotColor }}
+                  />
+                  {capsule.isGolden && (
+                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_35%_25%,rgba(254,240,138,0.55),transparent_60%)]" />
+                  )}
+                </div>
+              ) : (
+                <>
+                  <div
+                    className="relative h-16 w-32 rounded-t-full border-2 border-white/30 shadow-inner"
+                    style={{
+                      background: `radial-gradient(circle at 35% 30%, #ffffff88, ${capsule.shellColor})`,
+                    }}
+                  />
+                  <div className="relative z-10 h-2.5 w-34 rounded-full border border-white/40 bg-white/90 shadow-md" />
+                  <div
+                    className="relative h-16 w-32 rounded-b-full border-2 border-white/30"
+                    style={{
+                      background: 'radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1)',
+                    }}
+                  />
+                </>
+              )}
             </button>
 
             <button
               onClick={handleOpen}
               className="font-display w-full rounded-2xl bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 px-6 py-3.5 text-lg font-bold text-white shadow-lg shadow-purple-500/30 transition hover:brightness-110 active:scale-95"
             >
-              BUKA KAPSUL!
+              {isArcheanEgg ? 'TETASKAN TELUR!' : 'BUKA KAPSUL!'}
             </button>
           </div>
         ) : (
-          <div className="animate-pop-in flex flex-col items-center py-3">
+          <div className="flex flex-col items-center py-3">
             <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${cfg.badgeClass}`}
+              className={`animate-pop-in inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${cfg.badgeClass}`}
             >
               <Sparkles className="h-3.5 w-3.5" /> {cfg.label} •{' '}
               {getSeriesDisplayName(prize.seriesId)}
             </span>
 
-            <div className="animate-pop-in my-4 w-full">
+            <div className="my-4 w-full">
               <CollectibleCard3D item={prize} heightClass="h-[340px]" />
             </div>
 
-            <h2 className="font-display text-2xl font-bold text-white">{prize.name}</h2>
+            <h2 className="animate-pop-in font-display text-2xl font-bold text-white">{prize.name}</h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">{prize.description}</p>
 
             {isGuest && prize.kind !== 'zonk' && (

@@ -1,6 +1,15 @@
 export type Tier = 'C' | 'B' | 'A' | 'SS' | 'SSR';
 export type CollectibleKind = 'zonk' | 'letter' | 'animal';
 
+export const ASSET_BASE_URL = (
+  (import.meta.env.VITE_ASSET_BASE_URL as string | undefined) ?? ''
+).replace(/\/+$/, '');
+
+export function getAssetUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return ASSET_BASE_URL ? `${ASSET_BASE_URL}${normalized}` : normalized;
+}
+
 export interface SeriesInfo {
   id: string;
   name: string;
@@ -324,7 +333,7 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
       tier: 'SSR',
       kind: 'animal',
       emoji,
-      imageUrl: `/cards/archean-genesis/${id}.jpg`,
+      imageUrl: getAssetUrl(`/prizes/archean-genesis/${id}.jpg`),
       accentColor: '#38bdf8',
       description,
       points: 2500,
@@ -333,13 +342,15 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
 
   // Tier SS: 10 Apex Archean Collectibles ME (Gold) — #006-#015
   TIER_SS_ANIMALS.forEach(([name, emoji, description], idx) => {
+    const id = `ss-${String(idx + 1).padStart(2, '0')}`;
     items.push({
-      id: `ss-${String(idx + 1).padStart(2, '0')}`,
+      id,
       seriesId: 'archean-genesis',
       name,
       tier: 'SS',
       kind: 'animal',
       emoji,
+      imageUrl: getAssetUrl(`/prizes/archean-genesis/${id}.jpg`),
       accentColor: '#facc15',
       description,
       points: 750,
@@ -348,13 +359,15 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
 
   // Tier A: 25 Ancient Archean Collectibles ME (Silver) — #016-#040
   TIER_A_ANIMALS.forEach(([name, emoji, description], idx) => {
+    const id = `a-${String(idx + 1).padStart(2, '0')}`;
     items.push({
-      id: `a-${String(idx + 1).padStart(2, '0')}`,
+      id,
       seriesId: 'archean-genesis',
       name,
       tier: 'A',
       kind: 'animal',
       emoji,
+      imageUrl: getAssetUrl(`/prizes/archean-genesis/${id}.jpg`),
       accentColor: '#e2e8f0',
       description,
       points: 250,
@@ -363,13 +376,15 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
 
   // Tier B: 50 Cute Archean Collectibles ME (Bronze) — #041-#090
   TIER_B_ANIMALS.forEach(([name, emoji, description], idx) => {
+    const id = `b-${String(idx + 1).padStart(2, '0')}`;
     items.push({
-      id: `b-${String(idx + 1).padStart(2, '0')}`,
+      id,
       seriesId: 'archean-genesis',
       name,
       tier: 'B',
       kind: 'animal',
       emoji,
+      imageUrl: getAssetUrl(`/prizes/archean-genesis/${id}.jpg`),
       accentColor: '#d97706',
       description,
       points: 100,
@@ -455,6 +470,7 @@ export function rollCollectibleOutcome(
 }
 
 const CAPSULE_COLORS = ['#38bdf8', '#fb7185', '#a855f7', '#4ade80', '#facc15', '#f97316'];
+const ARCHEAN_EGG_COLORS = ['#e6d5b8', '#6b8e4e', '#c07a52', '#708090', '#8c6d46', '#4f807d'];
 
 export function createRandomCapsule(index: number, seriesId = 'archean-genesis'): CapsuleEntity {
   let x = 0;
@@ -466,16 +482,17 @@ export function createRandomCapsule(index: number, seriesId = 'archean-genesis')
   }
 
   const isGolden = Math.random() < 0.12;
+  const palette = seriesId === 'archean-genesis' ? ARCHEAN_EGG_COLORS : CAPSULE_COLORS;
   const shellColor = isGolden
-    ? '#eab308'
-    : CAPSULE_COLORS[Math.floor(Math.random() * CAPSULE_COLORS.length)];
+    ? '#f59e0b'
+    : palette[Math.floor(Math.random() * palette.length)];
 
   return {
     uid: `cap-${Date.now()}-${index}-${Math.random().toString(36).slice(2, 7)}`,
     seriesId,
     position: [x, 0.65 + (index % 4) * 0.42 + Math.random() * 0.25, z],
     shellColor,
-    accentColor: isGolden ? '#fef08a' : '#ffffff',
+    accentColor: isGolden ? '#fef08a' : seriesId === 'archean-genesis' ? '#b45309' : '#ffffff',
     isGolden,
   };
 }

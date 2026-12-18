@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
   ArrowDown,
@@ -18,15 +18,25 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { AlbumModal } from './components/AlbumModal';
-import { AuthModal } from './components/AuthModal';
 import { CapsuleRevealModal } from './components/CapsuleRevealModal';
 import { ClawMachineScene } from './components/ClawMachineScene';
 import type { ClawPhase } from './components/ClawRig';
-import { LeaderboardModal } from './components/LeaderboardModal';
 import { PityBonusModal } from './components/PityBonusModal';
-import { SaweriaModal } from './components/SaweriaModal';
 import { UsernameModal } from './components/UsernameModal';
+import { VirtualJoystick } from './components/VirtualJoystick';
+
+const AlbumModal = lazy(() =>
+  import('./components/AlbumModal').then((m) => ({ default: m.AlbumModal }))
+);
+const AuthModal = lazy(() =>
+  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
+);
+const LeaderboardModal = lazy(() =>
+  import('./components/LeaderboardModal').then((m) => ({ default: m.LeaderboardModal }))
+);
+const SaweriaModal = lazy(() =>
+  import('./components/SaweriaModal').then((m) => ({ default: m.SaweriaModal }))
+);
 import {
   CAPIT_LETTER_COLLECTIBLES,
   createRandomCapsule,
@@ -836,6 +846,16 @@ export function App() {
         isDropping={clawPhase === 'dropping' || clawPhase === 'closing'}
         catchChance={catchChance}
         serverWillCatch={user ? serverWillCatch : null}
+        paused={
+          albumOpen ||
+          Boolean(pendingReveal) ||
+          leaderboardOpen ||
+          saweriaModalOpen ||
+          menuOpen ||
+          authModalOpen ||
+          usernameModalOpen ||
+          pityModalOpen
+        }
         onPhaseChange={handlePhaseChange}
         onCapsuleWon={handleCapsuleWon}
         onAttemptFinished={handleAttemptFinished}
@@ -1042,7 +1062,7 @@ export function App() {
 
                 <div>
                   <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-                    <Layers className="h-3 w-3 text-cyan-300" /> Series Hadiah
+                    <Layers className="h-3 w-3 text-cyan-300" /> Seri Koleksi
                   </label>
                   <select
                     value={activeSeriesId}
@@ -1120,8 +1140,20 @@ export function App() {
 
       {/* Bottom Arcade Controls (Mobile Touch Optimized) */}
       <div className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex items-end justify-center px-3 sm:bottom-4 sm:px-4">
-        <div className="pointer-events-auto touch-none flex items-center gap-4 rounded-3xl border border-purple-400/30 bg-gradient-to-b from-slate-900/90 to-slate-950/95 px-4 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.65),0_0_25px_rgba(168,85,247,0.2)] backdrop-blur-md sm:gap-6 sm:px-6 sm:py-3.5">
-          <div className="grid grid-cols-3 gap-1.5">
+        <div className="pointer-events-auto touch-none flex items-center gap-8 rounded-3xl border border-purple-400/30 bg-gradient-to-b from-slate-900/90 to-slate-950/95 px-5 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.65),0_0_25px_rgba(168,85,247,0.2)] backdrop-blur-md sm:gap-7 sm:px-6 sm:py-3.5">
+          {/* Mobile: Virtual Analog Joystick 360° */}
+          <div className="sm:hidden">
+            <VirtualJoystick
+              disabled={clawPhase !== 'idle'}
+              onChange={(vec) => {
+                padRef.current = vec;
+                recomputeInput();
+              }}
+            />
+          </div>
+
+          {/* Desktop: Classic D-Pad + Keyboard */}
+          <div className="hidden grid-cols-3 gap-1.5 sm:grid">
             <div />
             <button
               onPointerDown={() => {
@@ -1136,7 +1168,7 @@ export function App() {
                 padRef.current = { x: 0, z: 0 };
                 recomputeInput();
               }}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/30 border-b-4 border-b-slate-950 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/35 border-b-4 border-b-cyan-900/90 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
               aria-label="Maju"
             >
               <ArrowUp className="h-4 w-4" />
@@ -1156,7 +1188,7 @@ export function App() {
                 padRef.current = { x: 0, z: 0 };
                 recomputeInput();
               }}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/30 border-b-4 border-b-slate-950 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/35 border-b-4 border-b-cyan-900/90 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
               aria-label="Kiri"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -1174,7 +1206,7 @@ export function App() {
                 padRef.current = { x: 0, z: 0 };
                 recomputeInput();
               }}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/30 border-b-4 border-b-slate-950 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/35 border-b-4 border-b-cyan-900/90 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
               aria-label="Mundur"
             >
               <ArrowDown className="h-4 w-4" />
@@ -1192,7 +1224,7 @@ export function App() {
                 padRef.current = { x: 0, z: 0 };
                 recomputeInput();
               }}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/30 border-b-4 border-b-slate-950 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/35 border-b-4 border-b-cyan-900/90 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
               aria-label="Kanan"
             >
               <ArrowRight className="h-4 w-4" />
@@ -1217,31 +1249,41 @@ export function App() {
         onClose={() => setPendingReveal(null)}
       />
 
-      <AlbumModal
-        open={albumOpen}
-        activeSeriesId={activeSeriesId}
-        ownedItems={ownedItems}
-        isLoggedIn={Boolean(user)}
-        onRedeemCapit={handleRedeemCapit}
-        onClose={() => setAlbumOpen(false)}
-      />
+      <Suspense fallback={null}>
+        {albumOpen && (
+          <AlbumModal
+            open={albumOpen}
+            activeSeriesId={activeSeriesId}
+            ownedItems={ownedItems}
+            isLoggedIn={Boolean(user)}
+            onRedeemCapit={handleRedeemCapit}
+            onClose={() => setAlbumOpen(false)}
+          />
+        )}
 
-      <LeaderboardModal
-        open={leaderboardOpen}
-        activeSeriesId={activeSeriesId}
-        currentUsername={username}
-        onClose={() => setLeaderboardOpen(false)}
-      />
+        {leaderboardOpen && (
+          <LeaderboardModal
+            open={leaderboardOpen}
+            activeSeriesId={activeSeriesId}
+            currentUsername={username}
+            onClose={() => setLeaderboardOpen(false)}
+          />
+        )}
 
-      <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+        {authModalOpen && (
+          <AuthModal open={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+        )}
+
+        {saweriaModalOpen && (
+          <SaweriaModal
+            open={saweriaModalOpen}
+            username={username}
+            onClose={() => setSaweriaModalOpen(false)}
+          />
+        )}
+      </Suspense>
 
       <UsernameModal open={usernameModalOpen} onSave={handleSaveUsername} />
-
-      <SaweriaModal
-        open={saweriaModalOpen}
-        username={username}
-        onClose={() => setSaweriaModalOpen(false)}
-      />
 
       <PityBonusModal open={pityModalOpen} onClose={() => setPityModalOpen(false)} />
     </div>

@@ -16,6 +16,7 @@ interface ClawMachineSceneProps {
   isDropping: boolean;
   catchChance: number;
   serverWillCatch?: boolean | null;
+  paused?: boolean;
   onPhaseChange: (phase: ClawPhase) => void;
   onCapsuleWon: (uid: string) => void;
   onAttemptFinished: (grabbedSomething: boolean) => void;
@@ -30,6 +31,7 @@ export function ClawMachineScene({
   isDropping,
   catchChance,
   serverWillCatch = null,
+  paused = false,
   onPhaseChange,
   onCapsuleWon,
   onAttemptFinished,
@@ -48,6 +50,7 @@ export function ClawMachineScene({
 
   return (
     <Canvas
+      frameloop={paused ? 'demand' : 'always'}
       shadows={!isMobile}
       dpr={isMobile ? [1, 1.25] : [1, 1.75]}
       gl={{ powerPreference: 'high-performance', antialias: !isMobile }}
@@ -88,7 +91,7 @@ export function ClawMachineScene({
       <Suspense fallback={null}>
         {!isMobile && <Environment preset="city" environmentIntensity={0.35} />}
 
-        <Physics gravity={[0, -9.81, 0]}>
+        <Physics gravity={[0, -9.81, 0]} paused={paused}>
           <Cabinet
             seriesId={seriesId}
             inputVector={inputVector}

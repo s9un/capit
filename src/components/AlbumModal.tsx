@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Gift, Sparkles, Trophy, X } from 'lucide-react';
+import { ChevronDown, Gift, Sparkles, Trophy, X } from 'lucide-react';
 import {
   CAPIT_LETTER_COLLECTIBLES,
   CAPIT_LETTERS,
@@ -42,8 +42,13 @@ export function AlbumModal({
 }: AlbumModalProps) {
   const [selectedSeries, setSelectedSeries] = useState<'ALL' | string>('ALL');
   const [tierFilter, setTierFilter] = useState<'ALL' | 'SSR' | 'SS' | 'A' | 'B'>('ALL');
+  const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [redeeming, setRedeeming] = useState(false);
   const [inspectedItem, setInspectedItem] = useState<CollectibleItem | null>(null);
+
+  const toggleSeries = (seriesId: string) => {
+    setExpandedSeries((prev) => ({ ...prev, [seriesId]: !prev[seriesId] }));
+  };
 
   const visibleSeries = useMemo(() => {
     if (selectedSeries === 'ALL') return SERIES_LIST;
@@ -78,34 +83,46 @@ export function AlbumModal({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-2 sm:bg-black/75 sm:p-4 sm:backdrop-blur-md"
       onClick={onClose}
     >
       <div
-        className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-slate-950/95 shadow-2xl"
+        className="flex h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-slate-950/95 shadow-2xl sm:h-[88vh] sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-6 py-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300">
-              <Trophy className="h-5 w-5" />
+        <div className="space-y-2.5 border-b border-white/10 px-4 py-3 sm:flex sm:items-center sm:justify-between sm:space-y-0 sm:px-6 sm:py-4">
+          <div className="flex items-start justify-between gap-2.5 sm:items-center sm:gap-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-purple-500/20 text-purple-300 sm:h-10 sm:w-10">
+                <Trophy className="h-4 w-4 sm:h-5 sm:w-5" />
+              </div>
+              <div>
+                <h2 className="font-display text-base font-bold leading-tight text-white sm:text-xl">
+                  Album Koleksi &amp; Inventori
+                </h2>
+                <p className="text-[11px] text-slate-400 sm:text-xs">
+                  Terbuka ({getSeriesDisplayName(activeSeriesId)}):{' '}
+                  <strong className="text-white">{unlockedActiveCount}</strong> /{' '}
+                  {activeSeriesAnimals.length} Collectibles ME
+                </p>
+              </div>
             </div>
-            <div>
-              <h2 className="font-display text-xl font-bold text-white">Album Koleksi &amp; Inventori</h2>
-              <p className="text-xs text-slate-400">
-                Terbuka ({getSeriesDisplayName(activeSeriesId)}):{' '}
-                <strong className="text-white">{unlockedActiveCount}</strong> /{' '}
-                {activeSeriesAnimals.length} Collectibles ME
-              </p>
-            </div>
+
+            <button
+              onClick={onClose}
+              className="shrink-0 rounded-full bg-white/10 p-2 text-slate-300 transition hover:bg-white/20 hover:text-white sm:hidden"
+              aria-label="Tutup album"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
           <div className="flex items-center gap-2">
             <select
               value={selectedSeries}
               onChange={(e) => setSelectedSeries(e.target.value)}
-              className="rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white focus:outline-none sm:w-auto"
             >
               <option value="ALL">Semua Seri</option>
               {SERIES_LIST.map((s) => (
@@ -117,7 +134,7 @@ export function AlbumModal({
 
             <button
               onClick={onClose}
-              className="rounded-full bg-white/10 p-2 text-slate-300 transition hover:bg-white/20 hover:text-white"
+              className="hidden shrink-0 rounded-full bg-white/10 p-2 text-slate-300 transition hover:bg-white/20 hover:text-white sm:flex"
               aria-label="Tutup album"
             >
               <X className="h-4 w-4" />
@@ -125,21 +142,18 @@ export function AlbumModal({
           </div>
         </div>
 
-        {/* Tier Filter Tabs (Urut SSR -> SS -> A -> B) */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-6 py-3">
+        {/* Tier Filter Tabs (Compact 1-row scrollable on mobile, Urut SSR -> SS -> A -> B) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto border-b border-white/10 px-4 py-2.5 sm:flex-wrap sm:gap-2 sm:px-6 sm:py-3">
           {(['ALL', 'SSR', 'SS', 'A', 'B'] as const).map((tier) => {
-            const label =
-              tier === 'ALL'
-                ? 'Semua Tier'
-                : `${TIER_CONFIG[tier].label} • ${TIER_CONFIG[tier].frameName}`;
+            const label = tier === 'ALL' ? 'Semua' : `Tier ${tier}`;
             const active = tierFilter === tier;
             return (
               <button
                 key={tier}
                 onClick={() => setTierFilter(tier)}
-                className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? 'bg-white text-slate-950'
+                    ? 'bg-white text-slate-950 shadow'
                     : 'bg-white/5 text-slate-300 hover:bg-white/15'
                 }`}
               >
@@ -150,30 +164,30 @@ export function AlbumModal({
         </div>
 
         {/* Scrollable Content: Paling Atas = Koin CAPIT, Bawahnya = Segment Tiap Seri (SSR -> SS -> A -> B) */}
-        <div className="flex-1 space-y-6 overflow-y-auto p-3 sm:p-6">
+        <div className="flex-1 space-y-5 overflow-y-auto p-3 sm:space-y-6 sm:p-6">
           {/* Segment Paling Atas: Koin CAPIT Universal */}
-          <section className="rounded-2xl border border-cyan-400/20 bg-slate-900/70 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
+          <section className="rounded-2xl border border-cyan-400/20 bg-slate-900/70 p-3 sm:p-4">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <div>
-                <p className="flex items-center gap-1.5 text-sm font-bold text-cyan-300">
-                  <Sparkles className="h-4 w-4" /> Koin Huruf CAPIT (Universal) → +5 CCoin Free
+                <p className="flex items-center gap-1.5 text-xs font-bold text-cyan-300 sm:text-sm">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Koin Huruf CAPIT → +5 CCoin Free
                 </p>
-                <p className="text-xs text-slate-400">
-                  Kumpulkan minimal 1x untuk setiap huruf C-A-P-I-T (berlaku lintas semua seri).
+                <p className="text-[11px] text-slate-400 sm:text-xs">
+                  Kumpulkan C-A-P-I-T (berlaku lintas semua seri).
                 </p>
               </div>
 
               <button
                 onClick={handleRedeem}
                 disabled={!canRedeemCapit || redeeming || !isLoggedIn}
-                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
               >
                 <Gift className="h-3.5 w-3.5" />
                 {redeeming ? 'Menukar...' : 'Tukar 5 CCoin'}
               </button>
             </div>
 
-            <div className="mt-4 grid grid-cols-5 gap-2 sm:gap-3">
+            <div className="mt-3 grid grid-cols-5 gap-1.5 sm:mt-4 sm:gap-3">
               {CAPIT_LETTER_COLLECTIBLES.map((letterItem) => {
                 const qty = ownedItems[`${GLOBAL_SERIES_ID}:${letterItem.id}`]?.quantity ?? 0;
                 const unlocked = qty > 0;
@@ -183,7 +197,7 @@ export function AlbumModal({
                     type="button"
                     disabled={!unlocked}
                     onClick={unlocked ? () => setInspectedItem(letterItem) : undefined}
-                    className={`relative flex flex-col items-center rounded-xl border p-1.5 transition sm:p-2 ${
+                    className={`relative flex flex-col items-center rounded-xl border p-1 transition sm:p-2 ${
                       unlocked
                         ? 'cursor-pointer border-cyan-400/40 bg-cyan-500/10 hover:border-cyan-300 hover:bg-cyan-500/20'
                         : 'cursor-default border-white/5 bg-slate-950/60 opacity-65'
@@ -222,102 +236,128 @@ export function AlbumModal({
               (i) => (ownedItems[`${series.id}:${i.id}`]?.quantity ?? 0) > 0
             ).length;
 
+            // Default semua seri tertutup agar tidak download aset sebelum dibuka user
+            const isExpanded = Boolean(expandedSeries[series.id]);
+
             return (
-              <section key={series.id} className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-display text-base font-bold text-white sm:text-lg">
+              <section
+                key={series.id}
+                className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/40"
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSeries(series.id)}
+                  aria-expanded={isExpanded}
+                  className="flex w-full cursor-pointer items-center justify-between gap-2 px-4 py-3.5 text-left transition hover:bg-white/5"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display text-sm font-bold text-white sm:text-base">
                       {series.name}
                     </h3>
                     <span
                       className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                         series.isActive
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
-                          : 'bg-slate-700/60 text-slate-300 border border-white/10'
+                          ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
+                          : 'border border-white/10 bg-slate-700/60 text-slate-300'
                       }`}
                     >
                       {series.badge}
                     </span>
                   </div>
-                  {seriesAnimals.length > 0 && (
-                    <span className="text-xs text-slate-400">
-                      Terbuka: <strong className="text-white">{seriesUnlocked}</strong> /{' '}
-                      {seriesAnimals.length}
-                    </span>
-                  )}
-                </div>
 
-                {seriesAnimals.length === 0 ? (
-                  <div className="rounded-2xl border border-white/10 bg-slate-900/50 p-6 text-center text-slate-400">
-                    <p className="text-sm font-semibold text-white">{series.name} — Segera Hadir</p>
-                    <p className="mt-1 text-xs">{series.description}</p>
+                  <div className="flex shrink-0 items-center gap-2.5">
+                    {seriesAnimals.length > 0 && (
+                      <span className="text-xs text-slate-400">
+                        <strong className="text-white">{seriesUnlocked}</strong> /{' '}
+                        {seriesAnimals.length}
+                      </span>
+                    )}
+                    <ChevronDown
+                      className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                        isExpanded ? 'rotate-180 text-cyan-300' : ''
+                      }`}
+                    />
                   </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-                    {filteredAnimals.map((item) => {
-                      const meta = ownedItems[`${series.id}:${item.id}`];
-                      const qty = meta?.quantity ?? 0;
-                      const unlocked = qty > 0;
-                      const cfg = TIER_CONFIG[item.tier];
+                </button>
 
-                      return (
-                        <div
-                          key={`${series.id}:${item.id}`}
-                          onClick={unlocked ? () => setInspectedItem(item) : undefined}
-                          role={unlocked ? 'button' : undefined}
-                          tabIndex={unlocked ? 0 : undefined}
-                          onKeyDown={
-                            unlocked
-                              ? (e) => {
-                                  if (e.key === 'Enter' || e.key === ' ') {
-                                    e.preventDefault();
-                                    setInspectedItem(item);
-                                  }
-                                }
-                              : undefined
-                          }
-                          className={`flex flex-col items-center rounded-2xl border p-2 text-center transition sm:p-3 ${
-                            unlocked
-                              ? 'cursor-pointer border-white/15 bg-white/5 hover:border-cyan-400/50 hover:bg-white/10'
-                              : 'border-white/5 bg-slate-900/50 opacity-75'
-                          }`}
-                        >
-                          <div className="relative flex w-full justify-center">
-                            <CollectibleArtwork
-                              item={item}
-                              silhouette={!unlocked}
-                              size="lg"
-                              fluid
-                              flippable={false}
-                            />
-                            {unlocked && qty > 1 && (
-                              <span className="absolute -right-1 -top-1 z-30 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow">
-                                x{qty}
+                {isExpanded && (
+                  <div className="border-t border-white/10 p-3 sm:p-4">
+                    {seriesAnimals.length === 0 ? (
+                      <div className="rounded-xl border border-white/10 bg-slate-900/50 p-5 text-center text-slate-400">
+                        <p className="text-sm font-semibold text-white">
+                          {series.name} — Segera Hadir
+                        </p>
+                        <p className="mt-1 text-xs">{series.description}</p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+                        {filteredAnimals.map((item) => {
+                          const meta = ownedItems[`${series.id}:${item.id}`];
+                          const qty = meta?.quantity ?? 0;
+                          const unlocked = qty > 0;
+                          const cfg = TIER_CONFIG[item.tier];
+
+                          return (
+                            <div
+                              key={`${series.id}:${item.id}`}
+                              onClick={unlocked ? () => setInspectedItem(item) : undefined}
+                              role={unlocked ? 'button' : undefined}
+                              tabIndex={unlocked ? 0 : undefined}
+                              onKeyDown={
+                                unlocked
+                                  ? (e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setInspectedItem(item);
+                                      }
+                                    }
+                                  : undefined
+                              }
+                              style={{ contentVisibility: 'auto', containIntrinsicSize: '260px' }}
+                              className={`flex flex-col items-center rounded-2xl border p-2 text-center transition sm:p-3 ${
+                                unlocked
+                                  ? 'cursor-pointer border-white/15 bg-white/5 hover:border-cyan-400/50 hover:bg-white/10'
+                                  : 'border-white/5 bg-slate-900/50 opacity-75'
+                              }`}
+                            >
+                              <div className="relative flex w-full justify-center">
+                                <CollectibleArtwork
+                                  item={item}
+                                  silhouette={!unlocked}
+                                  size="lg"
+                                  fluid
+                                  flippable={false}
+                                />
+                                {unlocked && qty > 1 && (
+                                  <span className="absolute -right-1 -top-1 z-30 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow">
+                                    x{qty}
+                                  </span>
+                                )}
+                              </div>
+
+                              <span
+                                className={`mt-2.5 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badgeClass}`}
+                              >
+                                {item.tier}
                               </span>
-                            )}
-                          </div>
+                              <p className="mt-1 line-clamp-1 text-xs font-semibold text-white">
+                                {unlocked ? item.name : '???'}
+                              </p>
 
-                          <span
-                            className={`mt-2.5 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badgeClass}`}
-                          >
-                            {item.tier}
-                          </span>
-                          <p className="mt-1 line-clamp-1 text-xs font-semibold text-white">
-                            {unlocked ? item.name : '???'}
-                          </p>
-
-                          {unlocked && (
-                            <p className="mt-1 text-[10px] text-slate-400">
-                              {meta.tradeQuantity > 0 && meta.capitQuantity === 0
-                                ? `Trade${meta.tradedFromUsernames[0] ? ` @${meta.tradedFromUsernames[0]}` : ''}`
-                                : meta.tradeQuantity > 0
-                                  ? `Capit ${meta.capitQuantity} • Trade ${meta.tradeQuantity}`
-                                  : 'Hasil Capit'}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
+                              {unlocked && (
+                                <p className="mt-1 text-[10px] text-slate-400">
+                                  {meta.tradeQuantity > 0 && meta.capitQuantity === 0
+                                    ? `Trade${meta.tradedFromUsernames[0] ? ` @${meta.tradedFromUsernames[0]}` : ''}`
+                                    : meta.tradeQuantity > 0
+                                      ? `Capit ${meta.capitQuantity} • Trade ${meta.tradeQuantity}`
+                                      : 'Hasil Capit'}
+                                </p>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </section>
@@ -329,8 +369,11 @@ export function AlbumModal({
       {/* Popup Modal 3D Inspect (Opsi 2) */}
       {inspectedItem && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
-          onClick={() => setInspectedItem(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-4 sm:bg-black/80 sm:backdrop-blur-md"
+          onClick={(e) => {
+            e.stopPropagation();
+            setInspectedItem(null);
+          }}
         >
           <div
             className="relative w-full max-w-md rounded-3xl border border-white/15 bg-slate-900/95 p-5 text-center shadow-2xl"

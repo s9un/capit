@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { BallCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
+import * as THREE from 'three';
 import type { CapsuleEntity } from '../data/collectibles';
 
 interface CapsuleItemProps {
@@ -7,9 +8,58 @@ interface CapsuleItemProps {
   registerBody: (uid: string, body: RapierRigidBody | null) => void;
 }
 
+// Cached lightweight procedural egg textures: same ivory base, varied speckle pattern color
+const IVORY_EGG_BASE = '#f5efe2';
+const eggTextureCache = new Map<string, THREE.CanvasTexture>();
+
+function getEggPatternTexture(spotColor: string, isGolden: boolean): THREE.CanvasTexture {
+  const key = `${spotColor}:${isGolden ? 'g' : 'n'}`;
+  const cached = eggTextureCache.get(key);
+  if (cached) return cached;
+
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    // Uniform ivory egg base
+    ctx.fillStyle = IVORY_EGG_BASE;
+    ctx.fillRect(0, 0, size, size);
+
+    // Deterministic organic dino-egg spots/speckles using spotColor
+    let seed = 0;
+    for (let i = 0; i < spotColor.length; i++) seed = seed * 31 + spotColor.charCodeAt(i);
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    const count = isGolden ? 48 : 56;
+    for (let i = 0; i < count; i++) {
+      const x = rand() * size;
+      const y = rand() * size;
+      const r = 4 + rand() * 14;
+      const alpha = isGolden ? 0.55 + rand() * 0.35 : 0.45 + rand() * 0.4;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = isGolden ? '#eab308' : spotColor;
+      ctx.beginPath();
+      ctx.ellipse(x, y, r, r * (0.65 + rand() * 0.5), rand() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  eggTextureCache.set(key, tex);
+  return tex;
+}
+
 export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
   const bodyRef = useRef<RapierRigidBody | null>(null);
   const isGolden = Boolean(capsule.isGolden);
+  const isArcheanEgg = capsule.seriesId === 'archean-genesis';
 
   useEffect(() => {
     registerBody(capsule.uid, bodyRef.current);
@@ -31,54 +81,81 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
     >
       <BallCollider args={[0.24]} />
 
-      <group>
-        {/* Top colored dome (lightweight standard material for high mobile FPS) */}
-        <mesh castShadow receiveShadow position={[0, 0.01, 0]}>
-          <sphereGeometry args={[0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial
-            color={capsule.shellColor}
-            roughness={isGolden ? 0.18 : 0.28}
-            metalness={isGolden ? 0.55 : 0.15}
-            emissive={isGolden ? capsule.shellColor : '#000000'}
-            emissiveIntensity={isGolden ? 0.35 : 0}
-          />
-        </mesh>
+      {isArcheanEgg ? (
+        /* Archean Genesis: 3D Prehistoric Dinosaur / Amber Fossil Egg */
+        <group scale={[0.92, 1.15, 0.92]}>
+          <mesh castShadow receiveShadow>
+            <sphereGeometry args={[0.225, 18, 14]} />
+            <meshStandardMaterial
+              color="#ffffff"
+              map={getEggPatternTexture(capsule.shellColor, isGolden)}
+              roughness={isGolden ? 0.25 : 0.62}
+              metalness={isGolden ? 0.35 : 0.06}
+              emissive={isGolden ? '#d97706' : '#000000'}
+              emissiveIntensity={isGolden ? 0.18 : 0}
+            />
+          </mesh>
 
-        {/* Bottom frosted white dome (no transmission render pass) */}
-        <mesh castShadow receiveShadow position={[0, -0.01, 0]} rotation={[Math.PI, 0, 0]}>
-          <sphereGeometry args={[0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-          <meshStandardMaterial
-            color="#f1f5f9"
-            roughness={0.3}
-            metalness={0.05}
-            transparent
-            opacity={0.92}
-          />
-        </mesh>
+          {/* Golden relic sparkle gem at top pole for rare eggs */}
+          {isGolden && (
+            <mesh position={[0, 0.215, 0]}>
+              <octahedronGeometry args={[0.045, 0]} />
+              <meshStandardMaterial
+                color="#67e8f9"
+                emissive="#22d3ee"
+                emissiveIntensity={0.9}
+                roughness={0.15}
+              />
+            </mesh>
+          )}
+        </group>
+      ) : (
+        /* Default / Neon Cyber: Classic Gacha Sphere */
+        <group>
+          <mesh castShadow receiveShadow position={[0, 0.01, 0]}>
+            <sphereGeometry args={[0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial
+              color={capsule.shellColor}
+              roughness={isGolden ? 0.18 : 0.28}
+              metalness={isGolden ? 0.55 : 0.15}
+              emissive={isGolden ? capsule.shellColor : '#000000'}
+              emissiveIntensity={isGolden ? 0.35 : 0}
+            />
+          </mesh>
 
-        {/* Center seam band */}
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.234, 0.016, 8, 20]} />
-          <meshStandardMaterial
-            color={capsule.accentColor}
-            roughness={0.25}
-            metalness={0.5}
-            emissive={isGolden ? '#fde047' : '#000000'}
-            emissiveIntensity={isGolden ? 0.5 : 0}
-          />
-        </mesh>
+          <mesh castShadow receiveShadow position={[0, -0.01, 0]} rotation={[Math.PI, 0, 0]}>
+            <sphereGeometry args={[0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshStandardMaterial
+              color="#f1f5f9"
+              roughness={0.3}
+              metalness={0.05}
+              transparent
+              opacity={0.92}
+            />
+          </mesh>
 
-        {/* Inner mystery core silhouette */}
-        <mesh>
-          <octahedronGeometry args={[0.1, 0]} />
-          <meshStandardMaterial
-            color={capsule.shellColor}
-            emissive={capsule.shellColor}
-            emissiveIntensity={0.4}
-            roughness={0.3}
-          />
-        </mesh>
-      </group>
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.234, 0.016, 8, 20]} />
+            <meshStandardMaterial
+              color={capsule.accentColor}
+              roughness={0.25}
+              metalness={0.5}
+              emissive={isGolden ? '#fde047' : '#000000'}
+              emissiveIntensity={isGolden ? 0.5 : 0}
+            />
+          </mesh>
+
+          <mesh>
+            <octahedronGeometry args={[0.1, 0]} />
+            <meshStandardMaterial
+              color={capsule.shellColor}
+              emissive={capsule.shellColor}
+              emissiveIntensity={0.4}
+              roughness={0.3}
+            />
+          </mesh>
+        </group>
+      )}
     </RigidBody>
   );
 }

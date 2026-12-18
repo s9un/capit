@@ -1,6 +1,7 @@
 import { useId, useState, type PointerEvent } from 'react';
 import {
   formatCoinSerialLabel,
+  getAssetUrl,
   getSeriesDisplayName,
   TIER_CONFIG,
   type CollectibleItem,
@@ -105,6 +106,7 @@ export function CollectibleArtwork({
               alt="Terkunci"
               className="h-full w-full rounded-full object-cover brightness-0 contrast-200 opacity-15"
               loading="lazy"
+              decoding="async"
             />
           ) : (
             <span className={`brightness-0 contrast-200 opacity-20 ${s.emoji}`}>
@@ -112,7 +114,7 @@ export function CollectibleArtwork({
             </span>
           )}
           <span className="font-display absolute text-2xl font-extrabold text-slate-500">?</span>
-          <span className="absolute bottom-2 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[8px] font-bold text-slate-400">
+          <span className="absolute bottom-3 rounded-full bg-black/60 px-2 py-0.5 font-mono text-[7px] font-bold text-slate-400 sm:text-[8px]">
             {bottomLabel}
           </span>
         </div>
@@ -170,6 +172,7 @@ export function CollectibleArtwork({
                   alt={item.name}
                   className="h-full w-full object-cover"
                   loading="lazy"
+                  decoding="async"
                 />
               ) : item.kind === 'letter' ? (
                 <span
@@ -263,10 +266,11 @@ export function CollectibleArtwork({
           >
             <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-full border border-amber-200/35 bg-slate-950 p-4 text-center">
               <img
-                src="/cards/coin-back.jpg"
+                src={getAssetUrl('/prizes/coin-back.jpg')}
                 alt="CAPIT Collectible Coin"
                 className="pointer-events-none absolute inset-0 h-full w-full rounded-full object-cover"
                 loading="lazy"
+                decoding="async"
               />
               <div className="relative z-10 flex flex-col items-center gap-0.5 rounded-full bg-slate-950/55 px-4 py-3 backdrop-blur-[2px]">
                 <span className="font-display bg-gradient-to-r from-yellow-200 via-pink-300 to-cyan-300 bg-clip-text text-2xl font-bold tracking-wide text-transparent drop-shadow">
