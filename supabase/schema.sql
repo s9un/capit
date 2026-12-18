@@ -736,9 +736,6 @@ begin
   if not found or coalesce(w.pending_plays, 0) <= 0 then
     raise exception 'Tidak ada sesi bermain aktif';
   end if;
-  if coalesce(w.pending_catch, false) then
-    raise exception 'Sesi ini adalah tangkapan berhasil; gunakan record_catch';
-  end if;
 
   select coalesce(pity_threshold, 10) into threshold
   from capit.game_config where id = 'default';

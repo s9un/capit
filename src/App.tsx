@@ -655,13 +655,6 @@ export function App() {
         return;
       }
 
-      if (user && supabaseCapit && serverWillCatchRef.current) {
-        if (!turnCatchClaimedRef.current && capsulesRef.current[0]) {
-          handleCapsuleWon(capsulesRef.current[0].uid);
-        }
-        return;
-      }
-
       if (!user) {
         if (guestTokens <= 0) {
           setStatusText('Kesempatan tamu habis! Login untuk dapat 3 token gratis tiap hari.');

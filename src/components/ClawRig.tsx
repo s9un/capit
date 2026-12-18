@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -68,7 +68,6 @@ export function ClawRig({
   const prongRefs = useRef<(THREE.Group | null)[]>([null, null, null]);
   const clawBodyRef = useRef<RapierRigidBody | null>(null);
 
-  const [isGrabbingLight, setIsGrabbingLight] = useState(false);
 
   const setPhase = (next: ClawPhase) => {
     phaseRef.current = next;
@@ -162,7 +161,6 @@ export function ClawRig({
               THREE.MathUtils.clamp(t.z - pos.z, -0.08, 0.08)
             );
             grabbedUidRef.current = bestUid;
-            setIsGrabbingLight(true);
           }
         }
         setPhase('lifting');
@@ -183,7 +181,6 @@ export function ClawRig({
         }
         grabbedUidRef.current = null;
         willSlipRef.current = false;
-        setIsGrabbingLight(false);
         prongAngleRef.current = 0.45;
         soundEngine.playEmpty();
       }
@@ -227,7 +224,6 @@ export function ClawRig({
           body.wakeUp();
         }
         grabbedUidRef.current = null;
-        setIsGrabbingLight(false);
       }
 
       if (timerRef.current >= 0.45) {
@@ -315,13 +311,7 @@ export function ClawRig({
       <group ref={clawHeadRef} position={[0, BOUNDS.topY, 0]}>
         <mesh castShadow>
           <cylinderGeometry args={[0.14, 0.18, 0.2, 16]} />
-          <meshStandardMaterial
-            color="#e2e8f0"
-            metalness={0.8}
-            roughness={0.2}
-            emissive={isGrabbingLight ? '#22d3ee' : '#000000'}
-            emissiveIntensity={isGrabbingLight ? 0.6 : 0}
-          />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.8} roughness={0.2} />
         </mesh>
         <mesh position={[0, -0.1, 0]}>
           <sphereGeometry args={[0.09, 12, 12]} />
