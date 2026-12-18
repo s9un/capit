@@ -228,21 +228,31 @@ function wrapTextLines(
   ctx: CanvasRenderingContext2D,
   text: string,
   maxWidth: number,
-  maxLines = 2
+  maxLines = 3
 ): string[] {
   const words = text.split(/\s+/);
   const lines: string[] = [];
   let current = '';
-  for (const word of words) {
+
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
     const test = current ? `${current} ${word}` : word;
     if (ctx.measureText(test).width > maxWidth && current) {
       lines.push(current);
+      if (lines.length === maxLines) {
+        const prev = lines[lines.length - 1];
+        lines[lines.length - 1] =
+          ctx.measureText(`${prev}…`).width <= maxWidth
+            ? `${prev}…`
+            : `${prev.replace(/\s+\S*$/, '')}…`;
+        return lines;
+      }
       current = word;
-      if (lines.length === maxLines - 1) break;
     } else {
       current = test;
     }
   }
+
   if (current) lines.push(current);
   return lines.slice(0, maxLines);
 }
@@ -427,11 +437,12 @@ export async function shareMedallionPoster(opts: {
   ctx.fillStyle = '#ffffff';
   ctx.fillText(item.name, cx, 1345);
 
-  ctx.font = '500 30px "Plus Jakarta Sans", system-ui, sans-serif';
+  ctx.font = '500 28px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillStyle = '#cbd5e1';
-  const lines = wrapTextLines(ctx, item.description, 840, 2);
+  const lines = wrapTextLines(ctx, item.description, 900, 3);
+  const descStartY = lines.length === 3 ? 1402 : 1418;
   lines.forEach((line, idx) => {
-    ctx.fillText(line, cx, 1418 + idx * 42);
+    ctx.fillText(line, cx, descStartY + idx * 38);
   });
   ctx.restore();
 
