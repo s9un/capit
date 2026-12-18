@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { Sparkles, X } from 'lucide-react';
-import { TIER_CONFIG, type CapsuleEntity, type CollectibleItem } from '../data/collectibles';
+import {
+  getSeriesDisplayName,
+  TIER_CONFIG,
+  type CapsuleEntity,
+  type CollectibleItem,
+} from '../data/collectibles';
 import { soundEngine } from '../utils/sound';
-import { CollectibleArtwork } from './CollectibleArtwork';
+import { CollectibleCard3D } from './CollectibleCard3D';
 
 interface CapsuleRevealModalProps {
   capsule: CapsuleEntity | null;
@@ -37,7 +42,7 @@ export function CapsuleRevealModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
       <div
-        className="relative w-full max-w-sm overflow-hidden rounded-3xl border border-white/15 bg-slate-900/95 p-6 text-center shadow-2xl"
+        className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-slate-900/95 p-6 text-center shadow-2xl"
         style={{ boxShadow: `0 0 60px ${cfg.glow}` }}
       >
         <button
@@ -96,11 +101,12 @@ export function CapsuleRevealModal({
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1 text-xs font-bold uppercase tracking-wider ${cfg.badgeClass}`}
             >
-              <Sparkles className="h-3.5 w-3.5" /> {cfg.label} • {cfg.frameName}
+              <Sparkles className="h-3.5 w-3.5" /> {cfg.label} •{' '}
+              {getSeriesDisplayName(prize.seriesId)}
             </span>
 
-            <div className="animate-float-slow my-6">
-              <CollectibleArtwork item={prize} size="lg" />
+            <div className="animate-pop-in my-4 w-full">
+              <CollectibleCard3D item={prize} heightClass="h-[340px]" />
             </div>
 
             <h2 className="font-display text-2xl font-bold text-white">{prize.name}</h2>

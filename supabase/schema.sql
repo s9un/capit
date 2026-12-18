@@ -33,7 +33,8 @@ create table if not exists capit.series (
 
 insert into capit.series (id, name, description, is_active, sort_order)
 values
-  ('first-edition', 'First Edition', 'Seri perdana 90+ Collectibles ME & huruf CAPIT!', true, 1),
+  ('global', 'CAPIT Universal', 'Koin huruf CAPIT lintas semua seri.', false, 0),
+  ('archean-genesis', 'Archean Genesis', 'Seri perdana bertema Arkean: 90+ Collectibles ME purba & huruf CAPIT!', true, 1),
   ('neon-cyber', 'Neon Cyber (Coming Soon)', 'Seri bulan depan — segera hadir!', false, 2)
 on conflict (id) do nothing;
 
@@ -370,9 +371,9 @@ begin
 end;
 $$;
 
--- 7. RPC: Tukar Koleksi Lengkap C-A-P-I-T menjadi +5 CCoin Free
+-- 7. RPC: Tukar Koleksi Lengkap C-A-P-I-T (lintas semua seri) menjadi +5 CCoin Free
 drop function if exists capit.redeem_capit(text);
-create or replace function capit.redeem_capit(target_series text default 'first-edition')
+create or replace function capit.redeem_capit(target_series text default 'global')
 returns integer
 language plpgsql
 security definer set search_path = capit, public
@@ -390,12 +391,6 @@ begin
     raise exception 'Not authenticated';
   end if;
 
-  if not exists (
-    select 1 from capit.series where id = target_series and is_active = true
-  ) then
-    raise exception 'Series belum aktif';
-  end if;
-
   select
     coalesce(capit_redeem_tokens, 5),
     coalesce(daily_free_tokens, 3)
@@ -405,7 +400,7 @@ begin
   foreach ltr in array letters loop
     select quantity into qty
     from capit.user_collectibles
-    where user_id = uid and series_id = target_series and collectible_id = ltr
+    where user_id = uid and series_id = 'global' and collectible_id = ltr
     for update;
 
     if qty is null or qty < 1 then
@@ -422,7 +417,7 @@ begin
       capit_quantity = greatest(0, capit_quantity - 1),
       trade_quantity = case when capit_quantity > 0 then trade_quantity else greatest(0, trade_quantity - 1) end,
       last_obtained_at = now()
-    where user_id = uid and series_id = target_series and collectible_id = ltr;
+    where user_id = uid and series_id = 'global' and collectible_id = ltr;
   end loop;
 
   insert into capit.wallets (user_id, free_tokens, paid_tokens, last_daily_claim_date, updated_at)
@@ -440,7 +435,7 @@ $$;
 
 -- 8. RPC: Leaderboard CAPIT (Collectibles ME unik terbuka + tie-breaker tier & waktu)
 drop function if exists capit.get_leaderboard(text);
-create or replace function capit.get_leaderboard(target_series text default 'first-edition')
+create or replace function capit.get_leaderboard(target_series text default 'archean-genesis')
 returns table (
   username text,
   unlocked_count bigint,
@@ -561,7 +556,7 @@ $$;
 drop function if exists capit.record_catch(text, text, text);
 drop function if exists capit.record_catch(text);
 create or replace function capit.record_catch(
-  target_series text default 'first-edition'
+  target_series text default 'archean-genesis'
 )
 returns jsonb
 language plpgsql
@@ -652,7 +647,7 @@ begin
     select c.id into chosen_id
     from unnest(letters) as c(id)
     left join capit.user_collectibles uc
-      on uc.user_id = uid and uc.series_id = target_series and uc.collectible_id = c.id
+      on uc.user_id = uid and uc.series_id = 'global' and uc.collectible_id = c.id
     order by -ln(greatest(random(), 1e-9)) / (case when coalesce(uc.quantity, 0) = 0 then 3.0 else 1.0 end)
     limit 1;
   elsif chosen_tier in ('SS', 'SSR') then
@@ -694,7 +689,10 @@ begin
     first_obtained_at, last_obtained_at
   )
   values (
-    uid, target_series, chosen_id, chosen_tier,
+    uid,
+    case when chosen_tier = 'C' then 'global' else target_series end,
+    chosen_id,
+    chosen_tier,
     1, 1, 0, '{}', now(), now()
   )
   on conflict (user_id, series_id, collectible_id) do update set

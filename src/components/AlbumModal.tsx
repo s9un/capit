@@ -1,14 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Gift, Sparkles, Trophy, X } from 'lucide-react';
 import {
+  CAPIT_LETTER_COLLECTIBLES,
   CAPIT_LETTERS,
   getCollectiblesBySeries,
+  getSeriesDisplayName,
+  GLOBAL_SERIES_ID,
   SERIES_LIST,
   TIER_CONFIG,
+  type CollectibleItem,
   type OwnedCollectibleMeta,
   type Tier,
 } from '../data/collectibles';
 import { CollectibleArtwork } from './CollectibleArtwork';
+import { CollectibleCard3D } from './CollectibleCard3D';
 
 interface AlbumModalProps {
   open: boolean;
@@ -19,6 +24,14 @@ interface AlbumModalProps {
   onClose: () => void;
 }
 
+const TIER_SORT_ORDER: Record<Tier, number> = {
+  SSR: 0,
+  SS: 1,
+  A: 2,
+  B: 3,
+  C: 4,
+};
+
 export function AlbumModal({
   open,
   activeSeriesId,
@@ -27,27 +40,31 @@ export function AlbumModal({
   onRedeemCapit,
   onClose,
 }: AlbumModalProps) {
-  const [selectedSeries, setSelectedSeries] = useState(activeSeriesId);
-  const [tierFilter, setTierFilter] = useState<'ALL' | 'B' | 'A' | 'SS' | 'SSR'>('ALL');
+  const [selectedSeries, setSelectedSeries] = useState<'ALL' | string>('ALL');
+  const [tierFilter, setTierFilter] = useState<'ALL' | 'SSR' | 'SS' | 'A' | 'B'>('ALL');
   const [redeeming, setRedeeming] = useState(false);
+  const [inspectedItem, setInspectedItem] = useState<CollectibleItem | null>(null);
 
-  const allItems = useMemo(() => getCollectiblesBySeries(selectedSeries), [selectedSeries]);
-  const animalItems = useMemo(() => allItems.filter((i) => i.kind === 'animal'), [allItems]);
+  const visibleSeries = useMemo(() => {
+    if (selectedSeries === 'ALL') return SERIES_LIST;
+    return SERIES_LIST.filter((s) => s.id === selectedSeries);
+  }, [selectedSeries]);
 
-  const filteredAnimals = useMemo(() => {
-    if (tierFilter === 'ALL') return animalItems;
-    return animalItems.filter((i) => i.tier === tierFilter);
-  }, [animalItems, tierFilter]);
+  const activeSeriesAnimals = useMemo(
+    () => getCollectiblesBySeries(activeSeriesId).filter((i) => i.kind === 'animal'),
+    [activeSeriesId]
+  );
 
-  const unlockedCount = useMemo(
+  const unlockedActiveCount = useMemo(
     () =>
-      animalItems.filter((i) => (ownedItems[`${selectedSeries}:${i.id}`]?.quantity ?? 0) > 0)
-        .length,
-    [animalItems, ownedItems, selectedSeries]
+      activeSeriesAnimals.filter(
+        (i) => (ownedItems[`${activeSeriesId}:${i.id}`]?.quantity ?? 0) > 0
+      ).length,
+    [activeSeriesAnimals, ownedItems, activeSeriesId]
   );
 
   const canRedeemCapit = CAPIT_LETTERS.every(
-    (ltr) => (ownedItems[`${selectedSeries}:letter-${ltr}`]?.quantity ?? 0) >= 1
+    (ltr) => (ownedItems[`${GLOBAL_SERIES_ID}:letter-${ltr}`]?.quantity ?? 0) >= 1
   );
 
   if (!open) return null;
@@ -55,7 +72,7 @@ export function AlbumModal({
   const handleRedeem = async () => {
     if (!canRedeemCapit || redeeming) return;
     setRedeeming(true);
-    await onRedeemCapit(selectedSeries);
+    await onRedeemCapit(GLOBAL_SERIES_ID);
     setRedeeming(false);
   };
 
@@ -65,7 +82,7 @@ export function AlbumModal({
       onClick={onClose}
     >
       <div
-        className="flex h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-slate-950/95 shadow-2xl"
+        className="flex h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-slate-950/95 shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -75,9 +92,11 @@ export function AlbumModal({
               <Trophy className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-xl font-bold text-white">Album Koleksi & Inventori</h2>
+              <h2 className="font-display text-xl font-bold text-white">Album Koleksi &amp; Inventori</h2>
               <p className="text-xs text-slate-400">
-                Terbuka: <strong className="text-white">{unlockedCount}</strong> / {animalItems.length} Collectibles ME
+                Terbuka ({getSeriesDisplayName(activeSeriesId)}):{' '}
+                <strong className="text-white">{unlockedActiveCount}</strong> /{' '}
+                {activeSeriesAnimals.length} Collectibles ME
               </p>
             </div>
           </div>
@@ -88,6 +107,7 @@ export function AlbumModal({
               onChange={(e) => setSelectedSeries(e.target.value)}
               className="rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white focus:outline-none"
             >
+              <option value="ALL">Semua Seri</option>
               {SERIES_LIST.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.badge})
@@ -105,59 +125,13 @@ export function AlbumModal({
           </div>
         </div>
 
-        {/* CAPIT Letter Redemption Bar */}
-        <div className="border-b border-white/10 bg-slate-900/60 px-6 py-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
-                <Sparkles className="h-3.5 w-3.5" /> Tukar Huruf CAPIT → +5 CCoin Free
-              </p>
-              <p className="text-[11px] text-slate-400">
-                Kumpulkan minimal 1x untuk setiap huruf C-A-P-I-T dari Tier C.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {CAPIT_LETTERS.map((ltr) => {
-                const qty = ownedItems[`${selectedSeries}:letter-${ltr}`]?.quantity ?? 0;
-                return (
-                  <div
-                    key={ltr}
-                    className={`relative flex h-10 w-10 items-center justify-center rounded-xl border text-base font-extrabold ${
-                      qty > 0
-                        ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.3)]'
-                        : 'border-white/10 bg-slate-950 text-slate-600'
-                    }`}
-                  >
-                    {ltr}
-                    {qty > 0 && (
-                      <span className="absolute -right-1.5 -top-1.5 rounded-full bg-cyan-400 px-1.5 text-[10px] font-bold text-slate-950">
-                        {qty}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-
-              <button
-                onClick={handleRedeem}
-                disabled={!canRedeemCapit || redeeming || !isLoggedIn}
-                className="ml-2 flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Gift className="h-3.5 w-3.5" />
-                {redeeming ? 'Menukar...' : 'Tukar 5 CCoin'}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Tier Filter Tabs */}
+        {/* Tier Filter Tabs (Urut SSR -> SS -> A -> B) */}
         <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-6 py-3">
-          {(['ALL', 'B', 'A', 'SS', 'SSR'] as const).map((tier) => {
+          {(['ALL', 'SSR', 'SS', 'A', 'B'] as const).map((tier) => {
             const label =
               tier === 'ALL'
-                ? `Semua (${animalItems.length})`
-                : `${TIER_CONFIG[tier as Tier].label} • ${TIER_CONFIG[tier as Tier].frameName}`;
+                ? 'Semua Tier'
+                : `${TIER_CONFIG[tier].label} • ${TIER_CONFIG[tier].frameName}`;
             const active = tierFilter === tier;
             return (
               <button
@@ -175,64 +149,219 @@ export function AlbumModal({
           })}
         </div>
 
-        {/* Grid of Collectibles ME (Revealed vs Silhouette) */}
-        <div className="flex-1 overflow-y-auto p-6">
-          {animalItems.length === 0 ? (
-            <div className="flex h-full flex-col items-center justify-center text-center text-slate-400">
-              <p className="text-lg font-semibold text-white">Seri Ini Akan Hadir Bulan Depan!</p>
-              <p className="mt-1 text-xs">Pilih seri "First Edition" untuk melihat koleksi saat ini.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5">
-              {filteredAnimals.map((item) => {
-                const meta = ownedItems[`${selectedSeries}:${item.id}`];
-                const qty = meta?.quantity ?? 0;
-                const unlocked = qty > 0;
-                const cfg = TIER_CONFIG[item.tier];
+        {/* Scrollable Content: Paling Atas = Koin CAPIT, Bawahnya = Segment Tiap Seri (SSR -> SS -> A -> B) */}
+        <div className="flex-1 space-y-6 overflow-y-auto p-3 sm:p-6">
+          {/* Segment Paling Atas: Koin CAPIT Universal */}
+          <section className="rounded-2xl border border-cyan-400/20 bg-slate-900/70 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="flex items-center gap-1.5 text-sm font-bold text-cyan-300">
+                  <Sparkles className="h-4 w-4" /> Koin Huruf CAPIT (Universal) → +5 CCoin Free
+                </p>
+                <p className="text-xs text-slate-400">
+                  Kumpulkan minimal 1x untuk setiap huruf C-A-P-I-T (berlaku lintas semua seri).
+                </p>
+              </div>
 
+              <button
+                onClick={handleRedeem}
+                disabled={!canRedeemCapit || redeeming || !isLoggedIn}
+                className="flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Gift className="h-3.5 w-3.5" />
+                {redeeming ? 'Menukar...' : 'Tukar 5 CCoin'}
+              </button>
+            </div>
+
+            <div className="mt-4 grid grid-cols-5 gap-2 sm:gap-3">
+              {CAPIT_LETTER_COLLECTIBLES.map((letterItem) => {
+                const qty = ownedItems[`${GLOBAL_SERIES_ID}:${letterItem.id}`]?.quantity ?? 0;
+                const unlocked = qty > 0;
                 return (
-                  <div
-                    key={item.id}
-                    className={`flex flex-col items-center rounded-2xl border p-3 text-center transition ${
+                  <button
+                    key={letterItem.id}
+                    type="button"
+                    disabled={!unlocked}
+                    onClick={unlocked ? () => setInspectedItem(letterItem) : undefined}
+                    className={`relative flex flex-col items-center rounded-xl border p-1.5 transition sm:p-2 ${
                       unlocked
-                        ? 'border-white/15 bg-white/5'
-                        : 'border-white/5 bg-slate-900/50 opacity-75'
+                        ? 'cursor-pointer border-cyan-400/40 bg-cyan-500/10 hover:border-cyan-300 hover:bg-cyan-500/20'
+                        : 'cursor-default border-white/5 bg-slate-950/60 opacity-65'
                     }`}
                   >
-                    <div className="relative">
-                      <CollectibleArtwork item={item} silhouette={!unlocked} size="md" />
-                      {unlocked && qty > 1 && (
-                        <span className="absolute -right-2 -top-2 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow">
-                          x{qty}
-                        </span>
-                      )}
-                    </div>
-
-                    <span
-                      className={`mt-2.5 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badgeClass}`}
-                    >
-                      {item.tier}
-                    </span>
-                    <p className="mt-1 line-clamp-1 text-xs font-semibold text-white">
-                      {unlocked ? item.name : '???'}
-                    </p>
-
-                    {unlocked && (
-                      <p className="mt-1 text-[10px] text-slate-400">
-                        {meta.tradeQuantity > 0 && meta.capitQuantity === 0
-                          ? `Trade${meta.tradedFromUsernames[0] ? ` @${meta.tradedFromUsernames[0]}` : ''}`
-                          : meta.tradeQuantity > 0
-                            ? `Capit ${meta.capitQuantity} • Trade ${meta.tradeQuantity}`
-                            : 'Hasil Capit'}
-                      </p>
+                    <CollectibleArtwork
+                      item={letterItem}
+                      silhouette={!unlocked}
+                      size="md"
+                      fluid
+                      flippable={false}
+                    />
+                    {qty > 0 && (
+                      <span className="absolute -right-1 -top-1 z-20 rounded-full bg-cyan-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow">
+                        x{qty}
+                      </span>
                     )}
-                  </div>
+                  </button>
                 );
               })}
             </div>
-          )}
+          </section>
+
+          {/* Segment Tiap Seri Tema (Urut SSR -> SS -> A -> B) */}
+          {visibleSeries.map((series) => {
+            const seriesAnimals = getCollectiblesBySeries(series.id)
+              .filter((i) => i.kind === 'animal')
+              .sort((a, b) => TIER_SORT_ORDER[a.tier] - TIER_SORT_ORDER[b.tier]);
+
+            const filteredAnimals =
+              tierFilter === 'ALL'
+                ? seriesAnimals
+                : seriesAnimals.filter((i) => i.tier === tierFilter);
+
+            const seriesUnlocked = seriesAnimals.filter(
+              (i) => (ownedItems[`${series.id}:${i.id}`]?.quantity ?? 0) > 0
+            ).length;
+
+            return (
+              <section key={series.id} className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-display text-base font-bold text-white sm:text-lg">
+                      {series.name}
+                    </h3>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                        series.isActive
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/30'
+                          : 'bg-slate-700/60 text-slate-300 border border-white/10'
+                      }`}
+                    >
+                      {series.badge}
+                    </span>
+                  </div>
+                  {seriesAnimals.length > 0 && (
+                    <span className="text-xs text-slate-400">
+                      Terbuka: <strong className="text-white">{seriesUnlocked}</strong> /{' '}
+                      {seriesAnimals.length}
+                    </span>
+                  )}
+                </div>
+
+                {seriesAnimals.length === 0 ? (
+                  <div className="rounded-2xl border border-white/10 bg-slate-900/50 p-6 text-center text-slate-400">
+                    <p className="text-sm font-semibold text-white">{series.name} — Segera Hadir</p>
+                    <p className="mt-1 text-xs">{series.description}</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+                    {filteredAnimals.map((item) => {
+                      const meta = ownedItems[`${series.id}:${item.id}`];
+                      const qty = meta?.quantity ?? 0;
+                      const unlocked = qty > 0;
+                      const cfg = TIER_CONFIG[item.tier];
+
+                      return (
+                        <div
+                          key={`${series.id}:${item.id}`}
+                          onClick={unlocked ? () => setInspectedItem(item) : undefined}
+                          role={unlocked ? 'button' : undefined}
+                          tabIndex={unlocked ? 0 : undefined}
+                          onKeyDown={
+                            unlocked
+                              ? (e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    setInspectedItem(item);
+                                  }
+                                }
+                              : undefined
+                          }
+                          className={`flex flex-col items-center rounded-2xl border p-2 text-center transition sm:p-3 ${
+                            unlocked
+                              ? 'cursor-pointer border-white/15 bg-white/5 hover:border-cyan-400/50 hover:bg-white/10'
+                              : 'border-white/5 bg-slate-900/50 opacity-75'
+                          }`}
+                        >
+                          <div className="relative flex w-full justify-center">
+                            <CollectibleArtwork
+                              item={item}
+                              silhouette={!unlocked}
+                              size="lg"
+                              fluid
+                              flippable={false}
+                            />
+                            {unlocked && qty > 1 && (
+                              <span className="absolute -right-1 -top-1 z-30 rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow">
+                                x{qty}
+                              </span>
+                            )}
+                          </div>
+
+                          <span
+                            className={`mt-2.5 rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase ${cfg.badgeClass}`}
+                          >
+                            {item.tier}
+                          </span>
+                          <p className="mt-1 line-clamp-1 text-xs font-semibold text-white">
+                            {unlocked ? item.name : '???'}
+                          </p>
+
+                          {unlocked && (
+                            <p className="mt-1 text-[10px] text-slate-400">
+                              {meta.tradeQuantity > 0 && meta.capitQuantity === 0
+                                ? `Trade${meta.tradedFromUsernames[0] ? ` @${meta.tradedFromUsernames[0]}` : ''}`
+                                : meta.tradeQuantity > 0
+                                  ? `Capit ${meta.capitQuantity} • Trade ${meta.tradeQuantity}`
+                                  : 'Hasil Capit'}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })}
         </div>
       </div>
+
+      {/* Popup Modal 3D Inspect (Opsi 2) */}
+      {inspectedItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          onClick={() => setInspectedItem(null)}
+        >
+          <div
+            className="relative w-full max-w-md rounded-3xl border border-white/15 bg-slate-900/95 p-5 text-center shadow-2xl"
+            style={{ boxShadow: `0 0 60px ${TIER_CONFIG[inspectedItem.tier].glow}` }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              onClick={() => setInspectedItem(null)}
+              className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-1.5 text-slate-300 transition hover:bg-white/20 hover:text-white"
+              aria-label="Tutup inspect 3D"
+            >
+              <X className="h-4 w-4" />
+            </button>
+
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider ${TIER_CONFIG[inspectedItem.tier].badgeClass}`}
+            >
+              <Sparkles className="h-3.5 w-3.5" /> {TIER_CONFIG[inspectedItem.tier].label} •{' '}
+              {getSeriesDisplayName(inspectedItem.seriesId)}
+            </span>
+
+            <div className="my-4">
+              <CollectibleCard3D item={inspectedItem} heightClass="h-[360px]" />
+            </div>
+
+            <h3 className="font-display text-xl font-bold text-white">{inspectedItem.name}</h3>
+            <p className="mt-1 text-sm text-slate-300">{inspectedItem.description}</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

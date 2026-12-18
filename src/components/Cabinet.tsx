@@ -47,7 +47,7 @@ export function Cabinet({
   isDropping,
   onCapsuleEnteredChute,
 }: CabinetProps) {
-  const isAnimalTheme = seriesId === 'first-edition';
+  const isAnimalTheme = seriesId === 'archean-genesis';
 
   const theme = isAnimalTheme
     ? {
@@ -61,7 +61,7 @@ export function Cabinet({
         marqueeText: '#fffbeb',
         trimA: '#f59e0b',
         trimB: '#38bdf8',
-        subtitle: 'FIRST EDITION',
+        subtitle: 'ARCHEAN GENESIS',
       }
     : {
         body: '#110d26',

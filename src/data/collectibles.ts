@@ -17,6 +17,7 @@ export interface CollectibleItem {
   kind: CollectibleKind;
   letterValue?: 'C' | 'A' | 'P' | 'I' | 'T';
   emoji: string;
+  imageUrl?: string;
   accentColor: string;
   description: string;
   points: number;
@@ -40,9 +41,9 @@ export interface CapsuleEntity {
 
 export const SERIES_LIST: SeriesInfo[] = [
   {
-    id: 'first-edition',
-    name: 'First Edition',
-    description: 'Seri perdana: 90 Collectibles ME unik + huruf CAPIT!',
+    id: 'archean-genesis',
+    name: 'Archean Genesis',
+    description: 'Seri perdana bertema Arkean: 90 Collectibles ME purba + huruf CAPIT!',
     isActive: true,
     badge: 'AKTIF',
   },
@@ -120,50 +121,190 @@ export const TIER_CONFIG: Record<
 
 export const CAPIT_LETTERS: ('C' | 'A' | 'P' | 'I' | 'T')[] = ['C', 'A', 'P', 'I', 'T'];
 
-const TIER_B_ANIMALS: [string, string][] = [
-  ['Mochi Cat', '🐱'], ['Pudding Shiba', '🐶'], ['Boba Bunny', '🐰'], ['Honey Hamster', '🐹'],
-  ['Sleepy Bear', '🐻'], ['Bamboo Panda', '🐼'], ['Caramel Fox', '🦊'], ['Chubby Koala', '🐨'],
-  ['Baby Tiger', '🐯'], ['Fluffy Lion', '🦁'], ['Milky Cow', '🐮'], ['Pinky Piggy', '🐷'],
-  ['Bubble Frog', '🐸'], ['Noodle Monkey', '🐵'], ['Sunny Chick', '🐥'], ['Waddle Penguin', '🐧'],
-  ['Cozy Owl', '🦉'], ['Acorn Squirrel', '🐿️'], ['Spiky Hedgehog', '🦔'], ['Mint Duckling', '🦆'],
-  ['Strawberry Mouse', '🐭'], ['Velvet Bat', '🦇'], ['Pebble Turtle', '🐢'], ['Coral Seal', '🦭'],
-  ['Cloud Alpaca', '🦙'], ['Berry Sloth', '🦥'], ['Cinnamon Otter', '🦦'], ['Marshmallow Lamb', '🐑'],
-  ['Clover Deer', '🦌'], ['Caramel Pony', '🐴'], ['Peach Flamingo', '🦩'], ['Tangerine Crab', '🦀'],
-  ['Sky Dolphin', '🐬'], ['Splash Whale', '🐳'], ['Starry Octopus', '🐙'], ['Lemon Puffer', '🐡'],
-  ['Cotton Swan', '🦢'], ['Biscuit Beaver', '🦫'], ['Hazel Badger', '🦡'], ['Mini Kangaroo', '🦘'],
-  ['Kiwi Parrot', '🦜'], ['Muffin Dove', '🕊️'], ['Sesame Raccoon', '🦝'], ['Peanut Skunk', '🦨'],
-  ['Cupcake Chickadee', '🐤'], ['Jellyfish Puff', '🪼'], ['Cactus Snail', '🐌'], ['Honey Bee', '🐝'],
-  ['Ladybug Dot', '🐞'], ['Buttercream Moth', '🦋'],
+const TIER_B_ANIMALS: [string, string, string][] = [
+  ['Pebble Trilobite', '🪲', 'Trilobita mungil penjelajah dasar laut purba berbatu.'],
+  ['Amber Ammonite', '🐚', 'Siput cangkang spiral keemasan dari samudra Arkean.'],
+  ['Mossy Hatchling', '🦕', 'Bayi dinosaurus berleher panjang yang suka tidur di lumut.'],
+  ['Sprout Stego', '🦖', 'Bayi stegosaurus dengan lempeng punggung mirip tunas pakis.'],
+  ['Puddle Plesio', '🐳', 'Bayi plesiosaurus ceria yang bermain di laguna hangat.'],
+  ['Volcanic Newt', '🦎', 'Kadal amfibi kecil penghuni mata air panas vulkanik.'],
+  ['Fern Tortoise', '🐢', 'Kura-kura purba bercangkang hijau penuh pakis mini.'],
+  ['Cinder Salamander', '🦎', 'Salamander mungil yang menghangatkan diri di bara abu.'],
+  ['Breeze Ptero', '🦅', 'Anak pterodactyl yang belajar terbang di angin tebing.'],
+  ['Flint Raptor', '🦖', 'Anak raptor gesit yang gemar berburu kerikil berkilau.'],
+  ['Dewdrop Frog', '🐸', 'Katak purba raksasa versi mini yang hidup di daun teratai.'],
+  ['Silt Crab', '🦀', 'Kepiting purba bercapit batu dari pantai berpasir hitam.'],
+  ['Coral Sponge', '🪸', 'Makhluk terumbu awal yang memancarkan cahaya lembut malam.'],
+  ['Lagoon Nautilus', '🐚', 'Nautilus kecil penyimpan gema gelombang laut pertama.'],
+  ['Basalt Beetle', '🪲', 'Kumbang lapis batu basal yang kuat mendorong kerikil.'],
+  ['Stardust Jelly', '🪼', 'Ubur-ubur purba transparan yang berpendar di laut dalam.'],
+  ['Tundra Cub', '🐻', 'Anak beruang gua berbulu tebal dari lembah bersalju.'],
+  ['Pebble Mammoth', '🦣', 'Bayi mamut mungil dengan belalai pendek yang menggemaskan.'],
+  ['Geyser Crab', '🦀', 'Kepiting kecil yang menari di sekitar semburan geyser.'],
+  ['Shale Shrimp', '🦐', 'Udang purba berlapis cangkang tipis dari teluk tenang.'],
+  ['Cloud Dodo', '🦤', 'Burung dodo purba gembul yang suka melompat di awan kabut.'],
+  ['Acorn Mammoth', '🐘', 'Anak gajah purba yang selalu membawa biji pinus raksasa.'],
+  ['Bog Croc', '🐊', 'Bayi buaya rawa purba yang hobi berjemur di batang kayu.'],
+  ['Misty Owl', '🦉', 'Burung hantu purba bermata bulat di hutan pakis berkabut.'],
+  ['Ember Firefly', '🐝', 'Serangga bercahaya bara yang menerangi gua batu tua.'],
+  ['Shell Urchin', '🦔', 'Landak laut purba berduri tumpul penghuni karang dangkal.'],
+  ['Quartz Snail', '🐌', 'Siput darat purba bercangkang kristal kuarsa bening.'],
+  ['Willow Moth', '🦋', 'Ngengat raksasa purba bersayap lembut sewarna senja.'],
+  ['Creek Otter', '🦦', 'Berang-berang sungai purba yang mengoleksi batu halus.'],
+  ['Clay Badger', '🦡', 'Luwak penggali tanah liat di kaki gunung berapi.'],
+  ['Frost Hare', '🐇', 'Kelinci purba bertelinga lebar dari padang rumput dingin.'],
+  ['Ash Fox', '🦊', 'Anak rubah abu vulkanik yang lincah di bebatuan panas.'],
+  ['Driftwood Beaver', '🦫', 'Berang-berang purba pembangun bendungan dari kayu fosil.'],
+  ['Reef Seahorse', '🐠', 'Kuda laut purba yang bersembunyi di antara alga purba.'],
+  ['Dune Scorpion', '🦂', 'Kalajengking gurun batu dengan capit kecil mengilat.'],
+  ['Rainforest Toad', '🐸', 'Kodok hutan hujan purba bersuara nyaring saat gerimis.'],
+  ['Pumice Pup', '🐺', 'Anak serigala batu apung yang ringan dan suka berlari.'],
+  ['Glacier Seal', '🦭', 'Anjing laut purba gembul yang meluncur di bongkahan es.'],
+  ['Canopy Lemur', '🐵', 'Primata awal bermata besar di pucuk pohon purba.'],
+  ['Dawn Chick', '🐥', 'Anak burung purba berbulu emas penyambut matahari pagi.'],
+  ['Sunken Starfish', '⭐', 'Bintang laut purba berlengan lima di dasar palung tenang.'],
+  ['Fossil Gecko', '🦎', 'Tokek batu bercorak fosil daun di punggungnya.'],
+  ['Tidepool Squid', '🦑', 'Cumi-cumi mungil penghuni kolam pasang surut karang.'],
+  ['Bramble Boar', '🐗', 'Bayi babi hutan purba bertaring kecil dari semak pakis.'],
+  ['Steppe Gazelle', '🦌', 'Rusa purba bertanduk tunas dari sabana awal bumi.'],
+  ['Cavern Bat', '🦇', 'Kelelawar gua kristal yang tidur menggantung di stalaktit.'],
+  ['Lichen Moth', '🦋', 'Kupu-kupu lumut purba yang hinggap di batu basah.'],
+  ['Pebble Duck', '🦆', 'Bebek purba berparuh lebar pencari kerang di rawa.'],
+  ['Spore Puff', '🍄', 'Roh spora hutan purba berbentuk jamur mungil bercahaya.'],
+  ['Magma Slug', '🐌', 'Siput tahan panas yang merayap di tepi aliran lava dingin.'],
 ];
 
-const TIER_A_ANIMALS: [string, string][] = [
-  ['Sakura Kitsune', '🦊'], ['Royal Corgi', '🐕'], ['Astronaut Bunny', '🐇'], ['Matcha Red Panda', '🦝'],
-  ['Moonlight Cat', '🐈‍⬛'], ['Glacier Polar Bear', '🐻‍❄️'], ['Golden Duck', '🦆'], ['Truffle Piglet', '🐖'],
-  ['Emerald Tree Frog', '🐸'], ['Cloud Samoyed', '🐩'], ['Starlight Penguin', '🐧'], ['Maple Owl', '🦉'],
-  ['Pearl Otter', '🦦'], ['Crystal Seal', '🦭'], ['Velvet Koala', '🐨'], ['Berry Hedgehog', '🦔'],
-  ['Rainbow Parrot', '🦜'], ['Mint Alpaca', '🦙'], ['Aurora Narwhal', '🐳'], ['Coral Seahorse', '🐠'],
-  ['Pastel Flamingo', '🦩'], ['Snowy Deer', '🦌'], ['Comet Squirrel', '🐿️'], ['Mochi Swan', '🦢'],
-  ['Boba Axolotl', '🦎'],
+const TIER_A_ANIMALS: [string, string, string][] = [
+  ['Amber Velociraptor', '🦖', 'Velociraptor gesit bermahkota bulu amber dari hutan purba.'],
+  ['Boulder Stegosaurus', '🦕', 'Stegosaurus berlempeng batu besar pemecah kabut lembah.'],
+  ['Coral Trilobite', '🪲', 'Trilobita langka bercangkang karang merah-perak berkilau.'],
+  ['Moss Brachiosaurus', '🦕', 'Brachiosaurus tinggi penjelajah pucuk hutan pakis raksasa.'],
+  ['Flint Smilodon', '🐯', 'Harimau bertaring batu api pemburu ulung di padang rumput.'],
+  ['Mist Dimetrodon', '🦎', 'Dimetrodon berlayar punggung penyerap sinar fajar berkabut.'],
+  ['Lagoon Ichthyosaur', '🐬', 'Reptil laut cepat pemecah ombak di samudra Arkean.'],
+  ['Tundra Megatherium', '🦥', 'Kungkang raksasa berbulu perak penjaga gua es kuno.'],
+  ['Dune Protoceratops', '🦖', 'Protoceratops berjumbai keras penjelajah ngarai berpasir.'],
+  ['Fern Parasaurolophus', '🦕', 'Dinosaurus berjambul suara merdu yang menggema di lembah.'],
+  ['Quartz Ammonite', '🐚', 'Ammonite bercangkang kristal kuarsa pemantul cahaya bulan.'],
+  ['Abyssal Coelacanth', '🐟', 'Ikan purba berlapis sisik baja perak dari palung laut dalam.'],
+  ['Bramble Glyptodon', '🐢', 'Armadillo raksasa bercangkang kubah berduri batu.'],
+  ['Cloud Microraptor', '🦅', 'Dinosaurus bersayap empat yang meluncur di antara awan.'],
+  ['Shell Archelon', '🐢', 'Penyu laut raksasa purba penjelajah arus samudra hangat.'],
+  ['Ash Compsognathus', '🦎', 'Dinosaurus mungil lincah penghuni lereng gunung berapi.'],
+  ['Dew Diplodocus', '🦕', 'Diplodocus berekor cambuk peminum embun pagi di danau.'],
+  ['Brook Baryonyx', '🐊', 'Pemburu sungai purba bercakar kait penangkap ikan besar.'],
+  ['Slate Carnotaurus', '🦖', 'Carnotaurus bertanduk batu tulis pelari tercepat di lembah.'],
+  ['Gale Argentavis', '🦅', 'Burung raksasa penguasa angin gunung tertinggi di Arkean.'],
+  ['Pearl Nautilus', '🐚', 'Nautilus mutiara penyimpan energi pasang surut lautan awal.'],
+  ['Root Therizinosaurus', '🦖', 'Dinosaurus bercakar panjang penjaga hutan akar purba.'],
+  ['Spore Titanoboa', '🐍', 'Ular raksasa hutan hujan yang bermahkota lumut bercahaya.'],
+  ['Frost Woolly Rhino', '🦏', 'Badak berbulu tebal bertanduk es dari dataran beku.'],
+  ['Starlight Crinoid', '🪸', 'Lili laut purba bercahaya bintang di dasar samudra sunyi.'],
 ];
 
-const TIER_SS_ANIMALS: [string, string][] = [
-  ['Cyber Mecha Wolf', '🐺'], ['Neon Plasma Tiger', '🐯'], ['Holo Visor Panther', '🐆'], ['Quantum Falcon', '🦅'],
-  ['Laser Mantis', '🦗'], ['Chrome Cobra', '🐍'], ['Hyperion Fox', '🦊'], ['Orbital Bear', '🐻'],
-  ['Pulse Shark', '🦈'], ['Volt Griffin', '🦅'],
+const TIER_SS_ANIMALS: [string, string, string][] = [
+  [
+    'Magma Triceratops',
+    '🦖',
+    'Triceratops bertanduk lava pijar; penjaga lembah vulkanik Arkean.',
+  ],
+  [
+    'Tempest Pterodactyl',
+    '🦅',
+    'Pterodactyl penguasa langit badai; kepakannya membelah awan petir.',
+  ],
+  [
+    'Glacier Mammoth',
+    '🦣',
+    'Mamut purba berlapis es abadi; gading kristalnya membekukan kabut.',
+  ],
+  [
+    'Basalt Ankylosaurus',
+    '🦎',
+    'Ankylosaurus berperisai batu basal; ekor palunya menggetarkan bumi.',
+  ],
+  [
+    'Aether Quetzalcoatl',
+    '🐍',
+    'Naga berbulu zaman awal; meluncur anggun di antara aurora purba.',
+  ],
+  [
+    'Cinder Spinosaurus',
+    '🐊',
+    'Spinosaurus bersirip bara api; berenang di lautan magma dangkal.',
+  ],
+  [
+    'Jade Plesiosaurus',
+    '🦕',
+    'Plesiosaurus sisik giok; penjelajah samudra purba yang tenang.',
+  ],
+  [
+    'Storm Dire Wolf',
+    '🐺',
+    'Serigala purba bermata kilat; pemimpin kawanan di dataran berkabut.',
+  ],
+  [
+    'Granite Mastodon',
+    '🐘',
+    'Mastodon kokoh sekeras granit; langkahnya membentuk jejak lembah.',
+  ],
+  [
+    'Solar Archaeopteryx',
+    '🦜',
+    'Burung purba bersayap cahaya fajar; pembawa sinar pertama bumi.',
+  ],
 ];
 
-const TIER_SSR_ANIMALS: [string, string][] = [
-  ['Abyssal Inferno Dragon', '🐉'], ['Apex Thunder Rex', '🦖'], ['Celestial Void Phoenix', '🐦‍🔥'],
-  ['Obsidian Saber Lion', '🦁'], ['Galactic Leviathan', '🐋'],
+const TIER_SSR_ANIMALS: [string, string, string][] = [
+  [
+    'Abyssal Inferno Dragon',
+    '🐉',
+    'Naga api kawah senja; sayapnya menebar bara merah-biru.',
+  ],
+  [
+    'Apex Thunder Rex',
+    '🦖',
+    'T-Rex penguasa badai; langkahnya menyalakan kilat emas.',
+  ],
+  [
+    'Celestial Void Phoenix',
+    '🐦‍🔥',
+    'Phoenix angkasa dengan bulu cahaya kosmik dan bintang.',
+  ],
+  [
+    'Obsidian Saber Lion',
+    '🦁',
+    'Singa taring obsidian penjaga hutan purba berkabut.',
+  ],
+  [
+    'Galactic Leviathan',
+    '🐋',
+    'Leviathan samudra bintang pemancar aurora malam.',
+  ],
 ];
+
+export const GLOBAL_SERIES_ID = 'global';
+
+export const CAPIT_LETTER_COLLECTIBLES: CollectibleItem[] = CAPIT_LETTERS.map((letter) => ({
+  id: `letter-${letter}`,
+  seriesId: GLOBAL_SERIES_ID,
+  name: `Huruf "${letter}"`,
+  tier: 'C',
+  kind: 'letter',
+  letterValue: letter,
+  emoji: letter,
+  accentColor: '#38bdf8',
+  description: `Koin huruf ${letter} universal. Kumpulkan C-A-P-I-T dari seri mana saja untuk ditukar 5 CCoin Free!`,
+  points: 25,
+}));
 
 function buildFirstEditionCollectibles(): CollectibleItem[] {
   const items: CollectibleItem[] = [];
 
-  // Tier C: Zonk (legacy def) + 5 CAPIT letters
+  // Tier C: Zonk (legacy def)
   items.push({
     id: 'zonk',
-    seriesId: 'first-edition',
+    seriesId: 'archean-genesis',
     name: 'Zonk! Kapsul Kosong',
     tier: 'C',
     kind: 'zonk',
@@ -173,89 +314,100 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
     points: 0,
   });
 
-  CAPIT_LETTERS.forEach((letter) => {
+  // Tier SSR: 5 Mythic Archean Collectibles ME (Diamond) — #001-#005
+  TIER_SSR_ANIMALS.forEach(([name, emoji, description], idx) => {
+    const id = `ssr-${String(idx + 1).padStart(2, '0')}`;
     items.push({
-      id: `letter-${letter}`,
-      seriesId: 'first-edition',
-      name: `Huruf "${letter}"`,
-      tier: 'C',
-      kind: 'letter',
-      letterValue: letter,
-      emoji: letter,
+      id,
+      seriesId: 'archean-genesis',
+      name,
+      tier: 'SSR',
+      kind: 'animal',
+      emoji,
+      imageUrl: `/cards/archean-genesis/${id}.jpg`,
       accentColor: '#38bdf8',
-      description: `Sticker huruf ${letter}. Kumpulkan C-A-P-I-T lengkap untuk ditukar 5 CCoin Free!`,
-      points: 25,
+      description,
+      points: 2500,
     });
   });
 
-  // Tier B: 50 Cute Collectibles ME (Bronze)
-  TIER_B_ANIMALS.forEach(([name, emoji], idx) => {
-    items.push({
-      id: `b-${String(idx + 1).padStart(2, '0')}`,
-      seriesId: 'first-edition',
-      name,
-      tier: 'B',
-      kind: 'animal',
-      emoji,
-      accentColor: '#d97706',
-      description: `Collectibles ME edisi Bronze #${idx + 1}.`,
-      points: 100,
-    });
-  });
-
-  // Tier A: 25 Cute Collectibles ME (Silver)
-  TIER_A_ANIMALS.forEach(([name, emoji], idx) => {
-    items.push({
-      id: `a-${String(idx + 1).padStart(2, '0')}`,
-      seriesId: 'first-edition',
-      name,
-      tier: 'A',
-      kind: 'animal',
-      emoji,
-      accentColor: '#e2e8f0',
-      description: `Collectibles ME edisi Silver #${idx + 1}.`,
-      points: 250,
-    });
-  });
-
-  // Tier SS: 10 Futuristic Cool Collectibles ME (Gold)
-  TIER_SS_ANIMALS.forEach(([name, emoji], idx) => {
+  // Tier SS: 10 Apex Archean Collectibles ME (Gold) — #006-#015
+  TIER_SS_ANIMALS.forEach(([name, emoji, description], idx) => {
     items.push({
       id: `ss-${String(idx + 1).padStart(2, '0')}`,
-      seriesId: 'first-edition',
+      seriesId: 'archean-genesis',
       name,
       tier: 'SS',
       kind: 'animal',
       emoji,
       accentColor: '#facc15',
-      description: `Collectibles ME futuristik edisi Gold #${idx + 1} dengan aura energi siber!`,
+      description,
       points: 750,
     });
   });
 
-  // Tier SSR: 5 Fierce Cool Collectibles ME (Sparkling Diamond)
-  TIER_SSR_ANIMALS.forEach(([name, emoji], idx) => {
+  // Tier A: 25 Ancient Archean Collectibles ME (Silver) — #016-#040
+  TIER_A_ANIMALS.forEach(([name, emoji, description], idx) => {
     items.push({
-      id: `ssr-${String(idx + 1).padStart(2, '0')}`,
-      seriesId: 'first-edition',
+      id: `a-${String(idx + 1).padStart(2, '0')}`,
+      seriesId: 'archean-genesis',
       name,
-      tier: 'SSR',
+      tier: 'A',
       kind: 'animal',
       emoji,
-      accentColor: '#38bdf8',
-      description: `Collectibles ME sangar legendaris edisi Sparkling Diamond #${idx + 1}!`,
-      points: 2500,
+      accentColor: '#e2e8f0',
+      description,
+      points: 250,
+    });
+  });
+
+  // Tier B: 50 Cute Archean Collectibles ME (Bronze) — #041-#090
+  TIER_B_ANIMALS.forEach(([name, emoji, description], idx) => {
+    items.push({
+      id: `b-${String(idx + 1).padStart(2, '0')}`,
+      seriesId: 'archean-genesis',
+      name,
+      tier: 'B',
+      kind: 'animal',
+      emoji,
+      accentColor: '#d97706',
+      description,
+      points: 100,
     });
   });
 
   return items;
 }
 
-export const FIRST_EDITION_COLLECTIBLES: CollectibleItem[] = buildFirstEditionCollectibles();
+export const ARCHEAN_GENESIS_COLLECTIBLES: CollectibleItem[] = buildFirstEditionCollectibles();
 
 export function getCollectiblesBySeries(seriesId: string): CollectibleItem[] {
-  if (seriesId === 'first-edition') return FIRST_EDITION_COLLECTIBLES;
+  if (seriesId === 'archean-genesis') return ARCHEAN_GENESIS_COLLECTIBLES;
+  if (seriesId === GLOBAL_SERIES_ID) return CAPIT_LETTER_COLLECTIBLES;
   return [];
+}
+
+export function getSeriesDisplayName(seriesId: string): string {
+  if (seriesId === GLOBAL_SERIES_ID) return 'CAPIT';
+  return SERIES_LIST.find((series) => series.id === seriesId)?.name ?? seriesId;
+}
+
+const SERIES_SHORT_LABEL: Record<string, string> = {
+  'archean-genesis': 'ARC',
+  'neon-cyber': 'NCY',
+  [GLOBAL_SERIES_ID]: 'CAPIT',
+};
+
+export function formatCoinSerialLabel(item: CollectibleItem): string {
+  if (item.kind === 'letter') {
+    return `${item.tier} • CAPIT`;
+  }
+  const seriesCode = SERIES_SHORT_LABEL[item.seriesId] ?? item.seriesId.toUpperCase();
+  const seriesItems = getCollectiblesBySeries(item.seriesId).filter((i) => i.kind !== 'zonk');
+  const total = String(Math.max(1, seriesItems.length)).padStart(3, '0');
+  const idx = seriesItems.findIndex((i) => i.id === item.id);
+  const num = idx >= 0 ? String(idx + 1).padStart(3, '0') : '000';
+  return `${item.tier} • ${seriesCode}-${num}/${total}`;
 }
 
 export interface RarityRatesConfig {
@@ -293,8 +445,9 @@ export function rollCollectibleOutcome(
   else chosenTier = 'C';
 
   if (chosenTier === 'C') {
-    const letters = pool.filter((i) => i.kind === 'letter');
-    return letters[Math.floor(Math.random() * letters.length)];
+    return CAPIT_LETTER_COLLECTIBLES[
+      Math.floor(Math.random() * CAPIT_LETTER_COLLECTIBLES.length)
+    ];
   }
 
   const tierPool = pool.filter((i) => i.tier === chosenTier);
@@ -303,7 +456,7 @@ export function rollCollectibleOutcome(
 
 const CAPSULE_COLORS = ['#38bdf8', '#fb7185', '#a855f7', '#4ade80', '#facc15', '#f97316'];
 
-export function createRandomCapsule(index: number, seriesId = 'first-edition'): CapsuleEntity {
+export function createRandomCapsule(index: number, seriesId = 'archean-genesis'): CapsuleEntity {
   let x = 0;
   let z = 0;
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -327,6 +480,6 @@ export function createRandomCapsule(index: number, seriesId = 'first-edition'): 
   };
 }
 
-export function generateInitialCapsules(count = 18, seriesId = 'first-edition'): CapsuleEntity[] {
+export function generateInitialCapsules(count = 18, seriesId = 'archean-genesis'): CapsuleEntity[] {
   return Array.from({ length: count }, (_, i) => createRandomCapsule(i, seriesId));
 }

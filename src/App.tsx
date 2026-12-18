@@ -28,10 +28,12 @@ import { PityBonusModal } from './components/PityBonusModal';
 import { SaweriaModal } from './components/SaweriaModal';
 import { UsernameModal } from './components/UsernameModal';
 import {
+  CAPIT_LETTER_COLLECTIBLES,
   createRandomCapsule,
   DEFAULT_RARITY_RATES,
   generateInitialCapsules,
   getCollectiblesBySeries,
+  GLOBAL_SERIES_ID,
   rollCollectibleOutcome,
   SERIES_LIST,
   type CapsuleEntity,
@@ -50,9 +52,9 @@ const GUEST_RESET_DATE_KEY = 'capit-guest-reset-date-v1';
 export function App() {
   const [gameModeId, setGameModeId] = useState<GameModeId>('classic');
   const activeMode = GAME_MODES[gameModeId];
-  const [activeSeriesId, setActiveSeriesId] = useState('first-edition');
+  const [activeSeriesId, setActiveSeriesId] = useState('archean-genesis');
   const [capsules, setCapsules] = useState<CapsuleEntity[]>(() =>
-    generateInitialCapsules(18, 'first-edition')
+    generateInitialCapsules(18, 'archean-genesis')
   );
 
   // Guest tokens (max 3, resets daily at 00:00 AM GMT+7)
@@ -143,11 +145,21 @@ export function App() {
       : (dbCatchNormal ?? activeMode.normalCatchChance)
     : activeMode.guestCatchChance;
 
+  const totalActiveAnimals = useMemo(
+    () => getCollectiblesBySeries(activeSeriesId).filter((i) => i.kind === 'animal').length,
+    [activeSeriesId]
+  );
+
   const unlockedAnimalsCount = useMemo(() => {
     const animals = getCollectiblesBySeries(activeSeriesId).filter((i) => i.kind === 'animal');
     return animals.filter((i) => (ownedItems[`${activeSeriesId}:${i.id}`]?.quantity ?? 0) > 0)
       .length;
   }, [activeSeriesId, ownedItems]);
+
+  const activeSeriesRef = useRef(activeSeriesId);
+  useEffect(() => {
+    activeSeriesRef.current = activeSeriesId;
+  }, [activeSeriesId]);
 
   // Persist guest token count only (Rule #2: guest prizes are NOT saved)
   useEffect(() => {
@@ -263,7 +275,7 @@ export function App() {
     if ((wallet?.pending_plays as number) > 0) {
       if (wallet?.pending_catch) {
         const { data: recData } = await supabaseCapit.rpc('record_catch', {
-          target_series: 'first-edition',
+          target_series: activeSeriesRef.current,
         });
         if (epoch !== authEpochRef.current) return;
         const recRes = recData as { collectible_id?: string } | null;
@@ -595,7 +607,7 @@ export function App() {
             }
             removeWonCapsule();
             const res = data as { collectible_id?: string } | null;
-            const pool = getCollectiblesBySeries(seriesAtWin);
+            const pool = [...getCollectiblesBySeries(seriesAtWin), ...CAPIT_LETTER_COLLECTIBLES];
             const serverPrize = res?.collectible_id
               ? pool.find((item) => item.id === res.collectible_id)
               : undefined;
@@ -608,7 +620,7 @@ export function App() {
             setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
             setStatusText(`Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${serverPrize.tier}.`);
             if (serverPrize.kind !== 'zonk') {
-              const key = `${seriesAtWin}:${serverPrize.id}`;
+              const key = `${serverPrize.seriesId}:${serverPrize.id}`;
               setOwnedItems((curr) => {
                 const prevMeta = curr[key] ?? {
                   quantity: 0,
@@ -730,12 +742,14 @@ export function App() {
     return null;
   };
 
-  const handleRedeemCapit = async (seriesId: string) => {
+  const handleRedeemCapit = async (_seriesId?: string) => {
     if (!supabaseCapit || !user || redeemingRef.current) return;
     const epoch = authEpochRef.current;
     redeemingRef.current = true;
     try {
-      const { data, error } = await supabaseCapit.rpc('redeem_capit', { target_series: seriesId });
+      const { data, error } = await supabaseCapit.rpc('redeem_capit', {
+        target_series: GLOBAL_SERIES_ID,
+      });
       if (epoch !== authEpochRef.current) return;
       if (error) {
         setStatusText(`Gagal menukar CAPIT: ${error.message}`);
@@ -747,7 +761,7 @@ export function App() {
         setOwnedItems((curr) => {
           const copy = { ...curr };
           (['C', 'A', 'P', 'I', 'T'] as const).forEach((ltr) => {
-            const k = `${seriesId}:letter-${ltr}`;
+            const k = `${GLOBAL_SERIES_ID}:letter-${ltr}`;
             const prevMeta = copy[k];
             if (prevMeta) {
               copy[k] = {
@@ -1054,7 +1068,7 @@ export function App() {
                   className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-purple-200 hover:bg-white/10"
                 >
                   <Trophy className="h-4 w-4 text-purple-300" />
-                  Album Koleksi ({unlockedAnimalsCount}/90)
+                  Album Koleksi ({unlockedAnimalsCount}/{totalActiveAnimals})
                 </button>
 
                 <button

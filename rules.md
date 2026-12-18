@@ -16,9 +16,9 @@ B3. User login mendapat +3 CCoin Free per hari (reset 00:00 AM GMT+7) dan dapat 
 B4. Perhitungan CCoin Free dan CCoin Paid dipisahkan. Saat bermain, sistem selalu memakai CCoin Free dulu sampai habis, baru memakai CCoin Paid.
 
 [C. PERSIAPAN & TAMPILAN PERMAINAN]
-C1. Hadiah memiliki sistem Series (saat ini: First Edition; bulan depan: Neon Cyber, dst.).
+C1. Hadiah memiliki sistem Series (seri pertama: Archean Genesis [id: archean-genesis, kode: ARC]; bulan depan: Neon Cyber [neon-cyber, kode: NCY], dst.).
 C2. Sebelum mencapit, user dapat memilih series mana yang ingin dimainkan.
-C3. Tampilan mesin capit 3D bertema sesuai series yang dipilih (misal First Edition bertema hewan dengan telinga 3D, lantai rumput, dan ornamen jejak kaki; seri lain otomatis ikut berubah).
+C3. Tampilan mesin capit 3D bertema sesuai series yang dipilih (misal Archean Genesis bertema hewan dengan telinga 3D, lantai rumput, dan ornamen jejak kaki; seri lain otomatis ikut berubah).
 C4. Tidak ada laser pointer atau penanda target di lantai; membidik mengandalkan insting dan sudut kamera.
 C5. Permainan dioptimalkan untuk layar dan performa GPU browser handphone (termasuk device kelas menengah/lama).
 C6. Sistem dibuat scalable agar mudah ditambah mode permainan baru di masa depan.
@@ -32,36 +32,51 @@ D5. Posisi awal capit berada di atas Drop Zone, dan setiap kali selesai mencapit
 
 [E. TIER HADIAH (COLLECTIBLES ME)]
 E1. Jangan gunakan kata "HEWAN" pada hadiah, gunakan sebutan "Collectibles ME".
-E2. Tier C (35%): 1 sticker huruf C / A / P / I / T (Zonk dihilangkan untuk saat ini).
-E3. Jika user mengumpulkan lengkap huruf C-A-P-I-T, dapat ditukar dengan +5 CCoin Free melalui menu Album/Inventori.
-E4. Tier B (40%): 50 gambar Collectibles ME lucu berbeda dengan frame Bronze.
-E5. Tier A (20%): 25 gambar Collectibles ME lucu berbeda dengan frame Silver.
-E6. Tier SS (4,2%): 10 gambar Collectibles ME keren futuristik berbeda dengan frame Gold.
-E7. Tier SSR (0,8%): 5 gambar Collectibles ME sangar garang keren berbeda dengan frame Diamond berkilau.
+E2. Tier C (35%): 1 Koin Huruf C / A / P / I / T (label "C • CAPIT") yang dipisahkan ke pool universal (series_id: global), tidak terikat series mana pun (Zonk dihilangkan untuk saat ini).
+E3. Penukaran huruf lengkap C-A-P-I-T menjadi +5 CCoin Free melalui menu Album/Inventori berlaku lintas semua series (tidak bergantung pada series yang sedang dipilih).
+E4. Tier B (40%): 50 Koin Koleksi Collectibles ME purba imut berbeda dengan rim Bronze (nomor urut #041 s.d. #090).
+E5. Tier A (20%): 25 Koin Koleksi Collectibles ME purba unik berbeda dengan rim Silver (nomor urut #016 s.d. #040).
+E6. Tier SS (4,2%): 10 Koin Koleksi Collectibles ME purba legendaris bergaya chibi Studio Ghibli dengan rim Gold (nomor urut #006 s.d. #015).
+E7. Tier SSR (0,8%): 5 Koin Koleksi Collectibles ME mitos terkuat bergaya chibi Studio Ghibli (nomor urut #001 s.d. #005, misal SSR • ARC-001/090) dengan rim Diamond berkilau.
 
-[F. ALBUM, LEADERBOARD & TRADE]
-F1. Album koleksi menampilkan sticker yang sudah didapat (ter-reveal sesuai frame tier-nya) dan yang belum didapat hanya berupa siluet.
-F2. Item kembar ditumpuk dalam koleksi untuk persiapan fitur Trade antar user di masa depan.
-F3. Setiap item memiliki penanda asal perolehan: hasil capit murni atau hasil trade dari user lain (tercatat dari username siapa).
-F4. Leaderboard dihitung dari jumlah Collectibles ME unik yang terbuka (misal 45/90).
-F5. Tie-breaker 1 Leaderboard: jika jumlah sama, bandingkan jumlah tier langka terbanyak (SSR -> SS -> A -> B).
-F6. Tie-breaker 2 Leaderboard: jika jumlah dan komposisi tier sama persis, pemenangnya yang lebih dulu mencapai angka tersebut (MAX first_obtained_at paling awal).
+[F. ALBUM, KOIN KOLEKSI 3D, LEADERBOARD & TRADE]
+F1. Collectibles berbentuk Koin Koleksi (Medallion 1:1) dengan 4 layer: Rim metalik tier, Gambar 1:1 di tengah, Teks melingkar (atas: nama karakter, bawah: [TIER] • [KODE SERI]-[XXX/TOTAL]), dan efek kilau/holografik.
+F2. Di Album koleksi akun pemain & galeri preview, susunan paling atas adalah Koin Huruf CAPIT (universal), diikuti segment tiap seri tema sesuai urutan seri, dan di dalam setiap segment seri selalu diurutkan sekaligus dinomori dari Tier SSR → SS → A → B (#001 s.d. #090).
+F3. Di grid Album (responsif 2 kolom HP, 3 kolom tablet, 4 kolom desktop), koin tampil dengan efek 3D Parallax (yang terkunci berupa siluet). Mengklik koin terbuka di Album atau membuka kapsul dari mesin capit langsung menampilkan Modal Inspect 3D 360° (Three.js) dengan sisi belakang universal (logo CAPIT pastel + nama seri utuh, atau "CAPIT" untuk koin huruf).
+F3. Item kembar ditumpuk dalam koleksi untuk persiapan fitur Trade antar user di masa depan.
+F4. Setiap item memiliki penanda asal perolehan: hasil capit murni atau hasil trade dari user lain (tercatat dari username siapa).
+F5. Leaderboard dihitung dari jumlah Collectibles ME unik yang terbuka pada series terkait (misal 45/90).
+F6. Tie-breaker 1 Leaderboard: jika jumlah sama, bandingkan jumlah tier langka terbanyak (SSR -> SS -> A -> B).
+F7. Tie-breaker 2 Leaderboard: jika jumlah dan komposisi tier sama persis, pemenangnya yang lebih dulu mencapai angka tersebut (MAX first_obtained_at paling awal).
 
 [G. TOP-UP TOKEN CAPIT (SAWERIA)]
 G1. Ketika semua token main habis, tampilkan popup rekomendasi pembelian token melalui saweria.co.
 G2. Harga per 1 CCoin Paid adalah Rp 250 (misal Rp 1.000 = 4 CCoin Paid).
 G3. Ketentuan transaksi dicantumkan di popup Saweria: nominal tidak bulat dibulatkan ke bawah, wajib mencantumkan kode CAPIT:<username>, dan token bersifat non-refundable.
 
-[H. IDE BARU / TAMBAHAN (TULIS DI SINI SAAT DI JALAN)]
+[H. ATURAN VISUAL KOIN PER TIER (BERLAKU UNIVERSAL SEMUA SERI)]
+H1. Standar umum semua tier: bentuk Koin Koleksi 1:1 (4-layer), cincin dalam garis putus-putus putih, teks atas melengkung nama item (putih tebal), teks bawah melengkung [TIER] • [KODE SERI]-[XXX/TOTAL] dengan penomoran urut dari Tier SSR → SS → A → B, dan sisi belakang universal (coin-back.jpg + logo CAPIT pastel + nama seri utuh, atau "CAPIT" untuk koin huruf).
+H2. Tier C (Standard — 35%): rim luar abu-abu metalik (slate), ring dalam slate gelap, efek kilau glare kursor standar tanpa partikel 3D.
+H3. Tier B (Bronze — 40%): rim luar perunggu hangat (amber-bronze), ring dalam cokelat batu gelap dengan glow amber lembut, efek kilau glare kursor standar tanpa partikel 3D.
+H4. Tier A (Silver — 20%): rim luar perak terang (silver-white), ring dalam slate metalik dengan glow perak, efek kilau glare kursor standar tanpa partikel 3D.
+H5. Tier SS (Gold Futuristic — 4,2%): rim luar emas mengilap (gold-amber), ring dalam emas-gelap dengan glow emas kuat, efek Layer 4 berupa sapuan kilau emas dinamis + partikel Sparkles kuning pada modal 3D.
+H6. Tier SSR (Sparkling Diamond — 0,8%): rim luar berlian cyan-putih berkilau, ring dalam gradasi cyan → indigo → fuchsia dengan double-ring putih & glow cyan kuat, efek Layer 4 berupa denyut radial berlian + foil holografik pelangi dinamis + partikel Sparkles cyan pada modal 3D.
+
+[I. ATURAN TEMA & SERI KOLEKSI]
+I1. CAPIT Universal (id: global, kode: CAPIT): pool khusus koin huruf C-A-P-I-T (Tier C, label bawah "C • CAPIT" tanpa nomor seri koin) dengan tampilan huruf gradien cyan-biru; terpisah dari semua seri agar penukaran +5 CCoin Free berlaku lintas seri.
+I2. Seri 1 — Archean Genesis (id: archean-genesis, kode: ARC, status: AKTIF): bertema zaman Arkean/purba dengan 90 Collectibles ME bertema makhluk purba & awal bumi (ARC-001/090 s.d. ARC-090/090 urut SSR [001-005], SS [006-015], A [016-040], B [041-090]), mesin capit 3D bertema telinga hewan/lantai rumput/jejak kaki, dan ilustrasi chibi Studio Ghibli 1:1 full-art.
+I3. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: COMING SOON): seri bertema futuristik siber yang disiapkan untuk rilis berikutnya.
+
+[J. IDE BARU / TAMBAHAN (TULIS DI SINI SAAT DI JALAN)]
 - (tulis ide baru di sini...)
 
 
 === REFERENSI TEKNIS (TIDAK PERLU DISALIN KE NOTEPAD) ===
 
 - Instruksi AI saat menerima update rule dari user:
-  1. Baca seluruh ide/catatan baru yang ditulis user pada bagian `[H. IDE BARU / TAMBAHAN]`.
+  1. Baca seluruh ide/catatan baru yang ditulis user pada bagian `[J. IDE BARU / TAMBAHAN]`.
   2. Implementasikan perubahan tersebut ke dalam kode (dan schema `capit` bila perlu).
-  3. Pindahkan dan rapikan poin ide baru tersebut ke blok aturan yang sesuai (`[A]` s/d `[G]`) di `rules.md`, lalu kosongkan kembali `[H. IDE BARU / TAMBAHAN]` menjadi `- (tulis ide baru di sini...)`.
+  3. Pindahkan dan rapikan poin ide baru tersebut ke blok aturan yang sesuai (`[A]` s/d `[I]`) di `rules.md`, lalu kosongkan kembali `[J. IDE BARU / TAMBAHAN]` menjadi `- (tulis ide baru di sini...)`.
   4. Selalu perbarui `rules.md` setiap kali ada perubahan atau penambahan aturan game CAPIT.
 - Live domain: https://capit.web.id/ (GitHub Pages via .github/workflows/deploy.yml)
 - Stack: Vite + React + TypeScript + Three.js (@react-three/fiber, @react-three/drei) + Rapier (@react-three/rapier) + Tailwind CSS + Supabase (`public` core + `capit` schema)
@@ -69,7 +84,8 @@ G3. Ketentuan transaksi dicantumkan di popup Saweria: nominal tidak bulat dibula
   - src/App.tsx — State utama game, HUD CCoin, menu drawer, D-Pad & keyboard, Auth/Pity/Album/Leaderboard
   - src/lib/supabase.ts — `supabase` (public core) & `supabaseCapit` (schema `capit`)
   - src/components/ClawMachineScene.tsx, Cabinet.tsx, ClawRig.tsx, CapsuleItem.tsx — Mesin capit 3D bertema series, fisika Rapier, optimasi mobile
-  - src/data/collectibles.ts, gameModes.ts & src/components/CollectibleArtwork.tsx — 90 Collectibles ME, huruf C-A-P-I-T, mode scalable
+  - src/data/collectibles.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, CollectibleCard3D.tsx — 90 Collectibles ME (Archean Genesis), koin huruf C-A-P-I-T universal (`global`), koin 4-layer CSS 3D & WebGL 3D 360°, mode scalable
+  - src/CardPreviewPage.tsx — Halaman galeri preview koleksi (`?preview=cards` di dev)
   - src/components/AlbumModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx
-  - public/privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
+  - public/cards/archean-genesis/ssr-01..05.jpg, public/cards/coin-back.jpg & public/privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
   - supabase/schema.sql — Schema terisolasi `capit` (wallets, series, user_collectibles, game_config, & RPC CAPIT)

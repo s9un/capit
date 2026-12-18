@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Crown, X } from 'lucide-react';
-import { SERIES_LIST } from '../data/collectibles';
+import { getCollectiblesBySeries, SERIES_LIST } from '../data/collectibles';
 import { supabaseCapit } from '../lib/supabase';
 
 interface LeaderboardRow {
@@ -25,16 +25,30 @@ export function LeaderboardModal({
   currentUsername,
   onClose,
 }: LeaderboardModalProps) {
-  const [selectedSeries, setSelectedSeries] = useState(activeSeriesId);
+  const [userSelectedSeries, setUserSelectedSeries] = useState<string | null>(null);
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const selectedSeries = userSelectedSeries ?? activeSeriesId;
+
+  const seriesAnimalCount = useMemo(
+    () => getCollectiblesBySeries(selectedSeries).filter((i) => i.kind === 'animal').length,
+    [selectedSeries]
+  );
 
   useEffect(() => {
     if (!open || !supabaseCapit) return;
     let active = true;
     supabaseCapit
       .rpc('get_leaderboard', { target_series: selectedSeries })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!active) return;
+        if (error) {
+          setErrorMsg('Gagal memuat leaderboard. Coba lagi sebentar.');
+          setRows([]);
+          return;
+        }
+        setErrorMsg(null);
         setRows((data as LeaderboardRow[]) ?? []);
       });
     return () => {
@@ -80,7 +94,8 @@ export function LeaderboardModal({
             value={selectedSeries}
             onChange={(e) => {
               setRows(null);
-              setSelectedSeries(e.target.value);
+              setErrorMsg(null);
+              setUserSelectedSeries(e.target.value);
             }}
             className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white focus:outline-none"
           >
@@ -95,6 +110,8 @@ export function LeaderboardModal({
         <div className="flex-1 space-y-2 overflow-y-auto p-5">
           {rows === null ? (
             <p className="py-12 text-center text-xs text-slate-400">Memuat peringkat...</p>
+          ) : errorMsg ? (
+            <p className="py-12 text-center text-xs text-rose-300">{errorMsg}</p>
           ) : rows.length === 0 ? (
             <p className="py-12 text-center text-xs text-slate-400">
               Belum ada pemain di leaderboard untuk seri ini.
@@ -134,7 +151,7 @@ export function LeaderboardModal({
                   </div>
 
                   <span className="font-display text-sm font-bold text-amber-300">
-                    {row.unlocked_count}/90
+                    {row.unlocked_count}/{seriesAnimalCount}
                   </span>
                 </div>
               );
