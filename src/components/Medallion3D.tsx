@@ -3,14 +3,14 @@ import { Canvas } from '@react-three/fiber';
 import { Float, OrbitControls, Sparkles, Text, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import {
-  formatCoinSerialLabel,
+  formatMedallionSerialLabel,
   getAssetUrl,
   getSeriesDisplayName,
   type CollectibleItem,
   type Tier,
 } from '../data/collectibles';
 
-interface CollectibleCard3DProps {
+interface Medallion3DProps {
   item: CollectibleItem;
   heightClass?: string;
   backImageUrl?: string;
@@ -57,7 +57,7 @@ function drawCurvedText(
   ctx.restore();
 }
 
-function useCoinRingTexture(item: CollectibleItem, bottomLabel: string) {
+function useMedallionRingTexture(item: CollectibleItem, bottomLabel: string) {
   const texture = useMemo(() => {
     const size = 1024;
     const cx = size / 2;
@@ -124,7 +124,7 @@ function useCapitLogoTexture() {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Dark outline/shadow for crisp contrast on metallic coin back
+      // Dark outline/shadow for crisp contrast on metallic medallion back
       ctx.shadowColor = 'rgba(2, 6, 23, 0.9)';
       ctx.shadowBlur = 12;
       ctx.shadowOffsetY = 3;
@@ -152,7 +152,7 @@ function useCapitLogoTexture() {
   return texture;
 }
 
-function CoinArtworkFace({ imageUrl }: { imageUrl: string }) {
+function MedallionArtworkFace({ imageUrl }: { imageUrl: string }) {
   const texture = useTexture(imageUrl);
   return (
     <mesh position={[0, 0, 0.082]}>
@@ -162,7 +162,7 @@ function CoinArtworkFace({ imageUrl }: { imageUrl: string }) {
   );
 }
 
-function CoinBackFace({ backImageUrl }: { backImageUrl: string }) {
+function MedallionBackFace({ backImageUrl }: { backImageUrl: string }) {
   const texture = useTexture(backImageUrl);
   return (
     <mesh>
@@ -172,16 +172,16 @@ function CoinBackFace({ backImageUrl }: { backImageUrl: string }) {
   );
 }
 
-function CoinMesh({
+function MedallionMesh({
   item,
   backImageUrl,
 }: {
   item: CollectibleItem;
   backImageUrl: string;
 }) {
-  const bottomLabel = formatCoinSerialLabel(item);
+  const bottomLabel = formatMedallionSerialLabel(item);
   const seriesName = getSeriesDisplayName(item.seriesId);
-  const ringTexture = useCoinRingTexture(item, bottomLabel);
+  const ringTexture = useMedallionRingTexture(item, bottomLabel);
   const capitLogoTexture = useCapitLogoTexture();
 
   const bodyColor =
@@ -209,7 +209,7 @@ function CoinMesh({
   return (
     <Float speed={1.8} rotationIntensity={0.2} floatIntensity={0.35}>
       <group>
-        {/* Layer 1: Pinggiran Koin Metalik & Badan Koin 3D */}
+        {/* Layer 1: Pinggiran Medallion Metalik & Badan Medallion 3D */}
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[1.4, 1.4, 0.13, 64]} />
           <meshStandardMaterial color={rimColor} metalness={0.9} roughness={0.18} />
@@ -232,10 +232,10 @@ function CoinMesh({
           <meshStandardMaterial color="#f8fafc" metalness={0.7} roughness={0.25} />
         </mesh>
 
-        {/* Layer 3 (Tengah): Gambar Karakter 1:1 di Sisi Depan Koin (74% radius, sama persis Opsi 1) */}
+        {/* Layer 3 (Tengah): Gambar Karakter 1:1 di Sisi Depan Medallion (74% radius, sama persis Opsi 1) */}
         {item.imageUrl ? (
           <Suspense fallback={null}>
-            <CoinArtworkFace imageUrl={item.imageUrl} />
+            <MedallionArtworkFace imageUrl={item.imageUrl} />
           </Suspense>
         ) : (
           <group position={[0, 0, 0.082]}>
@@ -256,7 +256,7 @@ function CoinMesh({
           </group>
         )}
 
-        {/* Sisi Belakang Koin 3D (Universal Semua Series) */}
+        {/* Sisi Belakang Medallion 3D (Universal Semua Series) */}
         <group position={[0, 0, -0.078]} rotation={[0, Math.PI, 0]}>
           <Suspense
             fallback={
@@ -266,7 +266,7 @@ function CoinMesh({
               </mesh>
             }
           >
-            <CoinBackFace backImageUrl={backImageUrl} />
+            <MedallionBackFace backImageUrl={backImageUrl} />
           </Suspense>
           <mesh position={[0, 0.14, 0.012]}>
             <planeGeometry args={[1.38, 0.52]} />
@@ -282,7 +282,7 @@ function CoinMesh({
             outlineWidth={0.008}
             outlineColor="#0f172a"
           >
-            COLLECTIBLE COIN
+            COLLECTIBLE MEDALLION
           </Text>
           <Text
             position={[0, -0.38, 0.012]}
@@ -313,11 +313,11 @@ function CoinMesh({
   );
 }
 
-export function CollectibleCard3D({
+export function Medallion3D({
   item,
   heightClass = 'h-[420px]',
-  backImageUrl = getAssetUrl('/prizes/coin-back.jpg'),
-}: CollectibleCard3DProps) {
+  backImageUrl = getAssetUrl('/prizes/medallion-back.jpg'),
+}: Medallion3DProps) {
   const [autoRotate, setAutoRotate] = useState(true);
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
 
@@ -333,7 +333,7 @@ export function CollectibleCard3D({
         <pointLight position={[-4, -3, 4]} intensity={1.2} color="#38bdf8" />
         <pointLight position={[3, 2, -4]} intensity={1.1} color="#a855f7" />
 
-        <CoinMesh item={item} backImageUrl={backImageUrl} />
+        <MedallionMesh item={item} backImageUrl={backImageUrl} />
 
         <OrbitControls
           enablePan={false}

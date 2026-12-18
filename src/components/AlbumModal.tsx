@@ -12,9 +12,9 @@ import {
   type OwnedCollectibleMeta,
   type Tier,
 } from '../data/collectibles';
-import { shareAlbumProgressPoster, shareCoinPoster } from '../utils/shareCard';
+import { shareAlbumProgressPoster, shareMedallionPoster } from '../utils/sharePoster';
 import { CollectibleArtwork } from './CollectibleArtwork';
-import { CollectibleCard3D } from './CollectibleCard3D';
+import { Medallion3D } from './Medallion3D';
 
 interface AlbumModalProps {
   open: boolean;
@@ -106,7 +106,7 @@ export function AlbumModal({
         tierCounts: counts,
         username,
       });
-      if (result === 'downloaded') setShareNote('Poster 9:16 diunduh & teks disalin!');
+      if (result === 'downloaded') setShareNote('Poster diunduh & teks disalin!');
       else if (result === 'shared') setShareNote('Berhasil dibagikan!');
     } catch {
       setShareNote('Gagal membuat poster.');
@@ -115,17 +115,17 @@ export function AlbumModal({
     }
   };
 
-  const handleShareCoin = async (item: CollectibleItem) => {
+  const handleShareMedallion = async (item: CollectibleItem) => {
     if (!isLoggedIn || sharing) return;
     setSharing(true);
     setShareNote(null);
     try {
-      const result = await shareCoinPoster({
+      const result = await shareMedallionPoster({
         item,
         username,
-        contextLabel: 'KOLEKSI KOIN 3D',
+        contextLabel: 'KOLEKSI SAYA',
       });
-      if (result === 'downloaded') setShareNote('Poster 9:16 diunduh & teks disalin!');
+      if (result === 'downloaded') setShareNote('Poster diunduh & teks disalin!');
       else if (result === 'shared') setShareNote('Berhasil dibagikan!');
     } catch {
       setShareNote('Gagal membuat poster.');
@@ -157,7 +157,7 @@ export function AlbumModal({
                 <p className="text-[11px] text-slate-400 sm:text-xs">
                   Terbuka ({getSeriesDisplayName(activeSeriesId)}):{' '}
                   <strong className="text-white">{unlockedActiveCount}</strong> /{' '}
-                  {activeSeriesAnimals.length} Collectibles ME
+                  {activeSeriesAnimals.length} Medallion
                 </p>
               </div>
             </div>
@@ -217,11 +217,10 @@ export function AlbumModal({
               <button
                 key={tier}
                 onClick={() => setTierFilter(tier)}
-                className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? 'bg-white text-slate-950 shadow'
-                    : 'bg-white/5 text-slate-300 hover:bg-white/15'
-                }`}
+                className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition ${active
+                  ? 'bg-white text-slate-950 shadow'
+                  : 'bg-white/5 text-slate-300 hover:bg-white/15'
+                  }`}
               >
                 {label}
               </button>
@@ -229,14 +228,14 @@ export function AlbumModal({
           })}
         </div>
 
-        {/* Scrollable Content: Paling Atas = Koin CAPIT, Bawahnya = Segment Tiap Seri (SSR -> SS -> A -> B) */}
+        {/* Scrollable Content: Paling Atas = Medallion CAPIT, Bawahnya = Segment Tiap Seri (SSR -> SS -> A -> B) */}
         <div className="flex-1 space-y-5 overflow-y-auto p-3 sm:space-y-6 sm:p-6">
-          {/* Segment Paling Atas: Koin CAPIT Universal */}
+          {/* Segment Paling Atas: Medallion CAPIT Universal */}
           <section className="rounded-2xl border border-cyan-400/20 bg-slate-900/70 p-3 sm:p-4">
             <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
               <div>
                 <p className="flex items-center gap-1.5 text-xs font-bold text-cyan-300 sm:text-sm">
-                  <Sparkles className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Koin Huruf CAPIT → +5 CCoin Free
+                  <Sparkles className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> Medallion Huruf CAPIT → +5 CCoin Free
                 </p>
                 <p className="text-[11px] text-slate-400 sm:text-xs">
                   Kumpulkan C-A-P-I-T (berlaku lintas semua seri).
@@ -263,11 +262,10 @@ export function AlbumModal({
                     type="button"
                     disabled={!unlocked}
                     onClick={unlocked ? () => setInspectedItem(letterItem) : undefined}
-                    className={`relative flex flex-col items-center rounded-xl border p-1 transition sm:p-2 ${
-                      unlocked
-                        ? 'cursor-pointer border-cyan-400/40 bg-cyan-500/10 hover:border-cyan-300 hover:bg-cyan-500/20'
-                        : 'cursor-default border-white/5 bg-slate-950/60 opacity-65'
-                    }`}
+                    className={`relative flex flex-col items-center rounded-xl border p-1 transition sm:p-2 ${unlocked
+                      ? 'cursor-pointer border-cyan-400/40 bg-cyan-500/10 hover:border-cyan-300 hover:bg-cyan-500/20'
+                      : 'cursor-default border-white/5 bg-slate-950/60 opacity-65'
+                      }`}
                   >
                     <CollectibleArtwork
                       item={letterItem}
@@ -321,11 +319,10 @@ export function AlbumModal({
                       {series.name}
                     </h3>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                        series.isActive
-                          ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
-                          : 'border border-white/10 bg-slate-700/60 text-slate-300'
-                      }`}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${series.isActive
+                        ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
+                        : 'border border-white/10 bg-slate-700/60 text-slate-300'
+                        }`}
                     >
                       {series.badge}
                     </span>
@@ -339,9 +336,8 @@ export function AlbumModal({
                       </span>
                     )}
                     <ChevronDown
-                      className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                        isExpanded ? 'rotate-180 text-cyan-300' : ''
-                      }`}
+                      className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-cyan-300' : ''
+                        }`}
                     />
                   </div>
                 </button>
@@ -372,18 +368,17 @@ export function AlbumModal({
                               onKeyDown={
                                 unlocked
                                   ? (e) => {
-                                      if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        setInspectedItem(item);
-                                      }
+                                    if (e.key === 'Enter' || e.key === ' ') {
+                                      e.preventDefault();
+                                      setInspectedItem(item);
                                     }
+                                  }
                                   : undefined
                               }
-                              className={`flex flex-col items-center rounded-2xl border p-2 text-center transition sm:p-3 ${
-                                unlocked
-                                  ? 'cursor-pointer border-white/15 bg-white/5 hover:border-cyan-400/50 hover:bg-white/10'
-                                  : 'border-white/5 bg-slate-900/50 opacity-75'
-                              }`}
+                              className={`flex flex-col items-center rounded-2xl border p-2 text-center transition sm:p-3 ${unlocked
+                                ? 'cursor-pointer border-white/15 bg-white/5 hover:border-cyan-400/50 hover:bg-white/10'
+                                : 'border-white/5 bg-slate-900/50 opacity-75'
+                                }`}
                             >
                               <div className="relative flex w-full justify-center">
                                 <CollectibleArtwork
@@ -462,7 +457,7 @@ export function AlbumModal({
             </span>
 
             <div className="my-4">
-              <CollectibleCard3D item={inspectedItem} heightClass="h-[360px]" />
+              <Medallion3D item={inspectedItem} heightClass="h-[360px]" />
             </div>
 
             <h3 className="font-display text-xl font-bold text-white">{inspectedItem.name}</h3>
@@ -475,12 +470,12 @@ export function AlbumModal({
             {isLoggedIn && (
               <button
                 type="button"
-                onClick={() => handleShareCoin(inspectedItem)}
+                onClick={() => handleShareMedallion(inspectedItem)}
                 disabled={sharing}
                 className="font-display mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 px-4 py-2.5 text-sm font-bold text-cyan-100 transition hover:bg-cyan-500/30 active:scale-95 disabled:opacity-50"
               >
                 <Share2 className="h-4 w-4" />
-                {sharing ? 'Membuat Poster...' : 'Share Koin (9:16)'}
+                {sharing ? 'Membuat Poster...' : 'Share Medallion'}
               </button>
             )}
           </div>

@@ -1,6 +1,6 @@
 import { useId, useState, type PointerEvent } from 'react';
 import {
-  formatCoinSerialLabel,
+  formatMedallionSerialLabel,
   getAssetUrl,
   getSeriesDisplayName,
   TIER_CONFIG,
@@ -65,13 +65,13 @@ export function CollectibleArtwork({
   fluid = false,
 }: CollectibleArtworkProps) {
   const uid = useId().replace(/:/g, '');
-  const topArcId = `coin-top-${uid}`;
-  const botArcId = `coin-bot-${uid}`;
+  const topArcId = `medallion-top-${uid}`;
+  const botArcId = `medallion-bot-${uid}`;
 
   const cfg = TIER_CONFIG[item.tier];
   const s = SIZE_STYLES[size];
   const outerSizeClass = fluid ? s.fluidOuter : s.outer;
-  const bottomLabel = formatCoinSerialLabel(item);
+  const bottomLabel = formatMedallionSerialLabel(item);
   const seriesName = getSeriesDisplayName(item.seriesId);
   const canFlip = flippable ?? size === 'lg';
 
@@ -122,7 +122,7 @@ export function CollectibleArtwork({
     );
   }
 
-  const coinTransform = `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${(tilt.ry + (flipped ? 180 : 0)).toFixed(2)}deg) scale3d(${tilt.active ? '1.04, 1.04, 1.04' : '1, 1, 1'})`;
+  const medallionTransform = `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${(tilt.ry + (flipped ? 180 : 0)).toFixed(2)}deg) scale3d(${tilt.active ? '1.04, 1.04, 1.04' : '1, 1, 1'})`;
 
   return (
     <div
@@ -131,19 +131,19 @@ export function CollectibleArtwork({
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
       onClick={canFlip ? () => setFlipped((prev) => !prev) : undefined}
-      title={canFlip ? 'Klik untuk membalik koin' : undefined}
+      title={canFlip ? 'Klik untuk membalik Medallion' : undefined}
     >
       <div
         className="relative h-full w-full"
         style={{
           transformStyle: 'preserve-3d',
-          transform: coinTransform,
+          transform: medallionTransform,
           transition: tilt.active
             ? 'transform 80ms ease-out'
             : 'transform 450ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
-        {/* SISI DEPAN KOIN */}
+        {/* SISI DEPAN MEDALLION */}
         <div
           className={`absolute inset-0 overflow-hidden rounded-full shadow-xl ${OUTER_RIM_BY_TIER[item.tier]} p-[2.5px] sm:p-[4px]`}
           style={{
@@ -152,15 +152,15 @@ export function CollectibleArtwork({
             transformStyle: 'preserve-3d',
           }}
         >
-          {/* Layer 1: Inner Coin Rim & Metallic Ring */}
+          {/* Layer 1: Inner Medallion Rim & Metallic Ring */}
           <div
             className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full ${cfg.frameClass}`}
             style={{ transformStyle: 'preserve-3d' }}
           >
-            {/* Ring Cincin Luar Koin */}
+            {/* Ring Cincin Luar Medallion */}
             <div className="pointer-events-none absolute inset-1 rounded-full border border-dashed border-white/30" />
 
-            {/* Layer 3: Gambar Karakter 1:1 di Tengah Koin */}
+            {/* Layer 3: Gambar Karakter 1:1 di Tengah Medallion */}
             <div
               className="relative z-10 flex h-[74%] w-[74%] items-center justify-center overflow-hidden rounded-full border-2 border-white/40 bg-slate-950/70 shadow-inner"
               style={{ transform: `translateZ(${s.artDepth}px)` }}
@@ -199,12 +199,11 @@ export function CollectibleArtwork({
               )}
             </div>
 
-            {/* Layer 2: Teks Melingkar Center di Ring Border (disembunyikan pada koin md mobile agar tidak buram) */}
+            {/* Layer 2: Teks Melingkar Center di Ring Border (disembunyikan pada Medallion md mobile agar tidak buram) */}
             <svg
               viewBox="0 0 200 200"
-              className={`pointer-events-none absolute inset-0 z-20 h-full w-full ${
-                size === 'md' && fluid ? 'hidden sm:block' : ''
-              }`}
+              className={`pointer-events-none absolute inset-0 z-20 h-full w-full ${size === 'md' && fluid ? 'hidden sm:block' : ''
+                }`}
             >
               <defs>
                 <path id={topArcId} d="M 15.5,100 A 84.5,84.5 0 1,1 184.5,100" />
@@ -236,7 +235,7 @@ export function CollectibleArtwork({
               </text>
             </svg>
 
-            {/* Layer 4: Dynamic 3D Glare & Holographic Coin Sheen */}
+            {/* Layer 4: Dynamic 3D Glare & Holographic Medallion Sheen */}
             <div
               className="pointer-events-none absolute inset-0 z-20 rounded-full transition-opacity duration-200"
               style={{
@@ -268,7 +267,7 @@ export function CollectibleArtwork({
           </div>
         </div>
 
-        {/* SISI BELAKANG KOIN (Flip 180° — Universal Semua Series) */}
+        {/* SISI BELAKANG MEDALLION (Flip 180° — Universal Semua Series) */}
         {canFlip && (
           <div
             className={`absolute inset-0 overflow-hidden rounded-full shadow-xl ${OUTER_RIM_BY_TIER[item.tier]}`}
@@ -281,8 +280,8 @@ export function CollectibleArtwork({
           >
             <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-full border border-amber-200/35 bg-slate-950 p-4 text-center">
               <img
-                src={getAssetUrl('/prizes/coin-back.jpg')}
-                alt="CAPIT Collectible Coin"
+                src={getAssetUrl('/prizes/medallion-back.jpg')}
+                alt="CAPIT Collectible Medallion"
                 className="pointer-events-none absolute inset-0 h-full w-full rounded-full object-cover"
                 loading="lazy"
                 decoding="async"
@@ -292,7 +291,7 @@ export function CollectibleArtwork({
                   CAPIT
                 </span>
                 <span className="text-[7px] font-bold uppercase tracking-[0.22em] text-amber-100/90">
-                  Collectible Coin
+                  Collectible Medallion
                 </span>
                 <span className="font-sans text-[8px] font-bold tracking-wide text-slate-200">
                   {seriesName}

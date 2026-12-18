@@ -6,9 +6,9 @@ import {
   type CapsuleEntity,
   type CollectibleItem,
 } from '../data/collectibles';
-import { shareCoinPoster } from '../utils/shareCard';
+import { shareMedallionPoster } from '../utils/sharePoster';
 import { soundEngine } from '../utils/sound';
-import { CollectibleCard3D } from './CollectibleCard3D';
+import { Medallion3D } from './Medallion3D';
 
 interface CapsuleRevealModalProps {
   capsule: CapsuleEntity | null;
@@ -52,12 +52,12 @@ export function CapsuleRevealModal({
     setSharing(true);
     setShareNote(null);
     try {
-      const result = await shareCoinPoster({
+      const result = await shareMedallionPoster({
         item: prize,
         username,
         contextLabel: 'BARU SAJA DIDAPAT!',
       });
-      if (result === 'downloaded') setShareNote('Poster 9:16 diunduh & teks disalin!');
+      if (result === 'downloaded') setShareNote('Poster diunduh & teks disalin!');
       else if (result === 'shared') setShareNote('Berhasil dibagikan!');
     } catch {
       setShareNote('Gagal membuat poster share.');
@@ -174,7 +174,7 @@ export function CapsuleRevealModal({
             </span>
 
             <div className="my-4 w-full">
-              <CollectibleCard3D item={prize} heightClass="h-[340px]" />
+              <Medallion3D item={prize} heightClass="h-[340px]" />
             </div>
 
             <h2 className="animate-pop-in font-display text-2xl font-bold text-white">{prize.name}</h2>

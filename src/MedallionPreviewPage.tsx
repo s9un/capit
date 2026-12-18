@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Sparkles, Trophy, X } from 'lucide-react';
 import { CollectibleArtwork } from './components/CollectibleArtwork';
-import { CollectibleCard3D } from './components/CollectibleCard3D';
+import { Medallion3D } from './components/Medallion3D';
 import {
   CAPIT_LETTER_COLLECTIBLES,
   getCollectiblesBySeries,
@@ -21,7 +21,7 @@ const TIER_SORT_ORDER: Record<Tier, number> = {
   C: 4,
 };
 
-export function CardPreviewPage() {
+export function MedallionPreviewPage() {
   const [filter, setFilter] = useState<FilterTab>('ALL');
   const [modalItem, setModalItem] = useState<CollectibleItem | null>(null);
 
@@ -62,7 +62,7 @@ export function CardPreviewPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400 sm:text-sm">
-                Klik koin mana saja untuk melihat model 3D 360° dan detail koleksi.
+                Klik Medallion mana saja untuk melihat model 3D 360° dan detail koleksi.
               </p>
             </div>
           </div>
@@ -93,11 +93,10 @@ export function CardPreviewPage() {
                 key={key}
                 type="button"
                 onClick={() => setFilter(key)}
-                className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? 'bg-white text-slate-950 shadow'
-                    : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15'
-                }`}
+                className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${active
+                  ? 'bg-white text-slate-950 shadow'
+                  : 'border border-white/10 bg-white/5 text-slate-300 hover:bg-white/15'
+                  }`}
               >
                 {label}
               </button>
@@ -105,14 +104,14 @@ export function CardPreviewPage() {
           })}
         </div>
 
-        {/* Segment Paling Atas: Koin Huruf CAPIT */}
+        {/* Segment Paling Atas: Medallion Huruf CAPIT */}
         {showCapitSection && (
           <section className="space-y-3 rounded-2xl border border-cyan-400/20 bg-slate-900/60 p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="flex items-center gap-1.5 text-sm font-bold text-cyan-300 sm:text-base">
-                <Sparkles className="h-4 w-4" /> Koin Huruf CAPIT (Universal)
+                <Sparkles className="h-4 w-4" /> Medallion Huruf CAPIT (Universal)
               </h2>
-              <span className="text-xs text-slate-400">5 Koin Huruf</span>
+              <span className="text-xs text-slate-400">5 Medallion Huruf</span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
@@ -150,17 +149,16 @@ export function CardPreviewPage() {
                   {series.name}
                 </h2>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                    series.isActive
-                      ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
-                      : 'border border-white/10 bg-slate-700/60 text-slate-300'
-                  }`}
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${series.isActive
+                    ? 'border border-emerald-400/30 bg-emerald-500/20 text-emerald-300'
+                    : 'border border-white/10 bg-slate-700/60 text-slate-300'
+                    }`}
                 >
                   {series.badge}
                 </span>
               </div>
               {items.length > 0 && (
-                <span className="text-xs text-slate-400">{items.length} Collectibles ME</span>
+                <span className="text-xs text-slate-400">{items.length} Medallion</span>
               )}
             </div>
 
@@ -228,7 +226,7 @@ export function CardPreviewPage() {
             </span>
 
             <div className="my-4">
-              <CollectibleCard3D item={modalItem} heightClass="h-[360px]" />
+              <Medallion3D item={modalItem} heightClass="h-[360px]" />
             </div>
 
             <h3 className="font-display text-xl font-bold text-white">{modalItem.name}</h3>

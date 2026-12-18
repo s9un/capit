@@ -5,22 +5,12 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  Coins,
-  Crown,
-  Flame,
-  Layers,
-  LogIn,
-  LogOut,
-  Menu,
-  RotateCcw,
-  Trophy,
-  Volume2,
-  VolumeX,
-  X,
 } from 'lucide-react';
 import { CapsuleRevealModal } from './components/CapsuleRevealModal';
 import { ClawMachineScene } from './components/ClawMachineScene';
 import type { ClawPhase } from './components/ClawRig';
+import { GameHud } from './components/GameHud';
+import { MenuDrawer } from './components/MenuDrawer';
 import { PityBonusModal } from './components/PityBonusModal';
 import { UsernameModal } from './components/UsernameModal';
 import { VirtualJoystick } from './components/VirtualJoystick';
@@ -54,7 +44,7 @@ import {
 import { GAME_MODES, type GameModeId } from './data/gameModes';
 import { supabase, supabaseCapit } from './lib/supabase';
 import { soundEngine } from './utils/sound';
-import { getTimeUntilWibMidnight, getTodayWibDateString } from './utils/timeWib';
+import { getTodayWibDateString } from './utils/timeWib';
 
 const GUEST_TOKENS_KEY = 'capit-guest-tokens-v1';
 const GUEST_RESET_DATE_KEY = 'capit-guest-reset-date-v1';
@@ -862,111 +852,18 @@ export function App() {
       />
 
       {/* Compact Single-Row Top HUD */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-4">
-        {/* Left: Hamburger Menu + Brand (+ Login if guest) */}
-        <div className="pointer-events-auto flex items-center gap-2">
-          <button
-            onClick={() => setMenuOpen(true)}
-            className="flex h-10 w-10 items-center justify-center rounded-2xl border border-white/15 bg-slate-950/80 text-white backdrop-blur-md transition hover:bg-white/15 active:scale-95"
-            aria-label="Buka Menu"
-          >
-            <Menu className="h-5 w-5" />
-          </button>
-
-          <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/80 px-3 py-2 backdrop-blur-md">
-            <svg className="h-5 w-5 shrink-0" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <rect x="30" y="4" width="4" height="10" rx="2" fill="#cbd5e1" />
-              <rect x="24" y="13" width="16" height="6" rx="3" fill="#e2e8f0" />
-              <path
-                d="M25 18 L14 31 L20 43"
-                stroke="#38bdf8"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path
-                d="M39 18 L50 31 L44 43"
-                stroke="#38bdf8"
-                strokeWidth="4.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <path d="M21 44 A11 11 0 0 1 43 44 Z" fill="#f43f5e" />
-              <path d="M21 44 A11 11 0 0 0 43 44 Z" fill="#f8fafc" />
-              <rect x="20.5" y="42.5" width="23" height="3" rx="1.5" fill="#fde047" />
-            </svg>
-            <h1 className="font-display bg-gradient-to-r from-yellow-200 via-pink-300 to-cyan-300 bg-clip-text text-lg font-bold tracking-wide text-transparent">
-              CAPIT
-            </h1>
-          </div>
-
-          {!user && (
-            <button
-              onClick={() => setAuthModalOpen(true)}
-              className="flex h-10 items-center gap-1.5 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 px-3 text-xs font-semibold text-cyan-200 backdrop-blur-md transition hover:bg-cyan-500/30 active:scale-95"
-            >
-              <LogIn className="h-4 w-4" />
-              <span>Login</span>
-            </button>
-          )}
-        </div>
-
-        {/* Right: CCoin (Free Top Blue, Paid Bottom Yellow) + Compact Pity */}
-        <div className="pointer-events-auto flex flex-col items-end gap-1.5">
-          <div
-            className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/85 px-3 py-1.5 backdrop-blur-md"
-            title={
-              user
-                ? `CCoin Free: ${freeTokens} | CCoin Paid: ${paidTokens} • Reset harian GMT+7 dalam ${getTimeUntilWibMidnight()}`
-                : `CCoin Free Tamu (maks 3/hari) • Reset GMT+7 dalam ${getTimeUntilWibMidnight()}`
-            }
-          >
-            <div className="flex flex-col leading-tight">
-              <div className="flex items-center gap-1 text-[11px] font-bold text-sky-400">
-                <Coins className="h-3 w-3 shrink-0" />
-                <span>CCoin Free:</span>
-                <span className="font-display text-xs text-sky-300">
-                  {user ? freeTokens : `${guestTokens}/3`}
-                </span>
-              </div>
-              <div className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-amber-400">
-                <Coins className="h-3 w-3 shrink-0" />
-                <span>CCoin Paid:</span>
-                <span className="font-display text-xs text-amber-300">
-                  {user ? paidTokens : 0}
-                </span>
-              </div>
-            </div>
-
-            {user && (
-              <button
-                onClick={() => setSaweriaModalOpen(true)}
-                className="rounded-xl bg-amber-400/20 px-2 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-400/35 active:scale-95"
-                title="Beli CCoin Paid"
-              >
-                + Beli
-              </button>
-            )}
-          </div>
-
-          {user && (
-            <div
-              className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md ${
-                pityBonusActive
-                  ? 'border-amber-400/70 bg-amber-500/25 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.35)]'
-                  : 'border-white/10 bg-slate-950/75 text-slate-300'
-              }`}
-            >
-              <Flame
-                className={`h-3 w-3 ${
-                  pityBonusActive ? 'animate-pulse text-amber-300' : 'text-amber-400'
-                }`}
-              />
-              <span>{pityBonusActive ? 'PITY 90%!' : `Pity ${pityCounter}/${pityThreshold}`}</span>
-            </div>
-          )}
-        </div>
-      </header>
+      <GameHud
+        isLoggedIn={Boolean(user)}
+        freeTokens={freeTokens}
+        paidTokens={paidTokens}
+        guestTokens={guestTokens}
+        pityBonusActive={pityBonusActive}
+        pityCounter={pityCounter}
+        pityThreshold={pityThreshold}
+        onOpenMenu={() => setMenuOpen(true)}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onOpenSaweria={() => setSaweriaModalOpen(true)}
+      />
 
       {/* Auto-fading Status Toast at Top-Center below HUD */}
       <div className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-20">
@@ -978,165 +875,37 @@ export function App() {
       </div>
 
       {/* Slide-out Menu Drawer */}
-      {menuOpen && (
-        <div
-          className="fixed inset-0 z-40 flex bg-black/60 backdrop-blur-sm"
-          onClick={() => setMenuOpen(false)}
-        >
-          <div
-            className="flex h-full w-72 flex-col justify-between border-r border-white/15 bg-slate-950/95 p-5 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="space-y-5">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <span className="font-display text-lg font-bold text-white">Menu CAPIT</span>
-                <button
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-full bg-white/10 p-1.5 text-slate-300 hover:bg-white/20 hover:text-white"
-                  aria-label="Tutup Menu"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </div>
-
-              {/* Account Section */}
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
-                {user ? (
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-[11px] text-slate-400">Akun Login</p>
-                      <p className="text-sm font-bold text-emerald-300">
-                        {username ? `@${username}` : 'Belum set username'}
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => {
-                        setMenuOpen(false);
-                        handleLogout();
-                      }}
-                      className="flex items-center gap-1 rounded-xl bg-rose-500/20 px-2.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/35"
-                    >
-                      <LogOut className="h-3.5 w-3.5" />
-                      Keluar
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setAuthModalOpen(true);
-                    }}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-500/20 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/30"
-                  >
-                    <LogIn className="h-4 w-4" />
-                    Login dengan Google
-                  </button>
-                )}
-              </div>
-
-              {/* Mode & Series */}
-              <div className="space-y-3">
-                <div>
-                  <label className="mb-1 block text-[11px] font-semibold text-slate-400">
-                    Mode Permainan
-                  </label>
-                  <select
-                    value={gameModeId}
-                    onChange={(e) => {
-                      const id = e.target.value as GameModeId;
-                      if (GAME_MODES[id].isAvailable) {
-                        setGameModeId(id);
-                      } else {
-                        setStatusText(`${GAME_MODES[id].name} akan hadir pada update berikutnya!`);
-                      }
-                    }}
-                    className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-semibold text-pink-200 focus:outline-none"
-                  >
-                    {Object.values(GAME_MODES).map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400">
-                    <Layers className="h-3 w-3 text-cyan-300" /> Seri Koleksi
-                  </label>
-                  <select
-                    value={activeSeriesId}
-                    onChange={(e) => handleSeriesChange(e.target.value)}
-                    className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:outline-none"
-                  >
-                    {SERIES_LIST.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name} ({s.badge})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {/* Actions */}
-              <div className="space-y-2">
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setAlbumOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-purple-200 hover:bg-white/10"
-                >
-                  <Trophy className="h-4 w-4 text-purple-300" />
-                  Album Koleksi ({unlockedAnimalsCount}/{totalActiveAnimals})
-                </button>
-
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setLeaderboardOpen(true);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-amber-200 hover:bg-white/10"
-                >
-                  <Crown className="h-4 w-4 text-amber-300" />
-                  Leaderboard Kolektor
-                </button>
-
-                <button
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setCapsules(generateInitialCapsules(18, activeSeriesId));
-                    setStatusText('Kapsul di dalam mesin telah diacak ulang!');
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
-                >
-                  <RotateCcw className="h-4 w-4 text-cyan-300" />
-                  Acak Ulang Kapsul
-                </button>
-
-                <button
-                  onClick={() => {
-                    soundEngine.muted = !muted;
-                    setMuted(!muted);
-                  }}
-                  className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
-                >
-                  {muted ? (
-                    <VolumeX className="h-4 w-4 text-rose-400" />
-                  ) : (
-                    <Volume2 className="h-4 w-4 text-emerald-300" />
-                  )}
-                  {muted ? 'Suara: Mati (Klik untuk Nyalakan)' : 'Suara: Nyala'}
-                </button>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-slate-500">
-              Semua waktu reset harian menggunakan GMT+7 (WIB).
-            </p>
-          </div>
-        </div>
-      )}
+      <MenuDrawer
+        open={menuOpen}
+        isLoggedIn={Boolean(user)}
+        username={username}
+        gameModeId={gameModeId}
+        activeSeriesId={activeSeriesId}
+        unlockedAnimalsCount={unlockedAnimalsCount}
+        totalActiveAnimals={totalActiveAnimals}
+        muted={muted}
+        onClose={() => setMenuOpen(false)}
+        onLogout={handleLogout}
+        onOpenAuth={() => setAuthModalOpen(true)}
+        onGameModeChange={(id) => {
+          if (GAME_MODES[id].isAvailable) {
+            setGameModeId(id);
+          } else {
+            setStatusText(`${GAME_MODES[id].name} akan hadir pada update berikutnya!`);
+          }
+        }}
+        onSeriesChange={handleSeriesChange}
+        onOpenAlbum={() => setAlbumOpen(true)}
+        onOpenLeaderboard={() => setLeaderboardOpen(true)}
+        onShuffleCapsules={() => {
+          setCapsules(generateInitialCapsules(18, activeSeriesId));
+          setStatusText('Kapsul di dalam mesin telah diacak ulang!');
+        }}
+        onToggleMute={() => {
+          soundEngine.muted = !muted;
+          setMuted(!muted);
+        }}
+      />
 
       {/* Bottom Arcade Controls (Mobile Touch Optimized) */}
       <div className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex items-end justify-center px-3 sm:bottom-4 sm:px-4">

@@ -52,7 +52,7 @@ export const SERIES_LIST: SeriesInfo[] = [
   {
     id: 'archean-genesis',
     name: 'Archean Genesis',
-    description: 'Seri perdana bertema Arkean: 90 Collectibles ME purba + huruf CAPIT!',
+    description: 'Seri perdana bertema Arkean: 90 Medallion purba + huruf CAPIT!',
     isActive: true,
     badge: 'AKTIF',
   },
@@ -303,7 +303,7 @@ export const CAPIT_LETTER_COLLECTIBLES: CollectibleItem[] = CAPIT_LETTERS.map((l
   letterValue: letter,
   emoji: letter,
   accentColor: '#38bdf8',
-  description: `Koin huruf ${letter} universal. Kumpulkan C-A-P-I-T dari seri mana saja untuk ditukar 5 CCoin Free!`,
+  description: `Medallion huruf ${letter} universal. Kumpulkan C-A-P-I-T dari seri mana saja untuk ditukar 5 CCoin Free!`,
   points: 25,
 }));
 
@@ -323,7 +323,7 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
     points: 0,
   });
 
-  // Tier SSR: 5 Mythic Archean Collectibles ME (Diamond) — #001-#005
+  // Tier SSR: 5 Mythic Archean Medallion (Diamond) — #001-#005
   TIER_SSR_ANIMALS.forEach(([name, emoji, description], idx) => {
     const id = `ssr-${String(idx + 1).padStart(2, '0')}`;
     items.push({
@@ -340,7 +340,7 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
     });
   });
 
-  // Tier SS: 10 Apex Archean Collectibles ME (Gold) — #006-#015
+  // Tier SS: 10 Apex Archean Medallion (Gold) — #006-#015
   TIER_SS_ANIMALS.forEach(([name, emoji, description], idx) => {
     const id = `ss-${String(idx + 1).padStart(2, '0')}`;
     items.push({
@@ -357,7 +357,7 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
     });
   });
 
-  // Tier A: 25 Ancient Archean Collectibles ME (Silver) — #016-#040
+  // Tier A: 25 Ancient Archean Medallion (Silver) — #016-#040
   TIER_A_ANIMALS.forEach(([name, emoji, description], idx) => {
     const id = `a-${String(idx + 1).padStart(2, '0')}`;
     items.push({
@@ -374,7 +374,7 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
     });
   });
 
-  // Tier B: 50 Cute Archean Collectibles ME (Bronze) — #041-#090
+  // Tier B: 50 Cute Archean Medallion (Bronze) — #041-#090
   TIER_B_ANIMALS.forEach(([name, emoji, description], idx) => {
     const id = `b-${String(idx + 1).padStart(2, '0')}`;
     items.push({
@@ -413,7 +413,7 @@ const SERIES_SHORT_LABEL: Record<string, string> = {
   [GLOBAL_SERIES_ID]: 'CAPIT',
 };
 
-export function formatCoinSerialLabel(item: CollectibleItem): string {
+export function formatMedallionSerialLabel(item: CollectibleItem): string {
   if (item.kind === 'letter') {
     return `${item.tier} • CAPIT`;
   }

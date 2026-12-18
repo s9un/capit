@@ -33,8 +33,8 @@ create table if not exists capit.series (
 
 insert into capit.series (id, name, description, is_active, sort_order)
 values
-  ('global', 'CAPIT Universal', 'Koin huruf CAPIT lintas semua seri.', false, 0),
-  ('archean-genesis', 'Archean Genesis', 'Seri perdana bertema Arkean: 90+ Collectibles ME purba & huruf CAPIT!', true, 1),
+  ('global', 'CAPIT Universal', 'Medallion huruf CAPIT lintas semua seri.', false, 0),
+  ('archean-genesis', 'Archean Genesis', 'Seri perdana bertema Arkean: 90+ Medallion purba & huruf CAPIT!', true, 1),
   ('neon-cyber', 'Neon Cyber (Coming Soon)', 'Seri bulan depan — segera hadir!', false, 2)
 on conflict (id) do nothing;
 
@@ -433,7 +433,7 @@ begin
 end;
 $$;
 
--- 8. RPC: Leaderboard CAPIT (Collectibles ME unik terbuka + tie-breaker tier & waktu)
+-- 8. RPC: Leaderboard CAPIT (Medallion unik terbuka + tie-breaker tier & waktu)
 drop function if exists capit.get_leaderboard(text);
 create or replace function capit.get_leaderboard(target_series text default 'archean-genesis')
 returns table (

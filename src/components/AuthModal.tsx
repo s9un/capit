@@ -54,7 +54,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           </div>
           <h2 className="font-display mt-3 text-2xl font-bold text-white">Masuk ke CAPIT</h2>
           <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Simpan koleksi hadiah, koin, dan poin Anda secara otomatis di cloud agar bisa diakses
+            Simpan koleksi Medallion dan CCoin Anda secara otomatis di cloud agar bisa diakses
             dari perangkat mana saja.
           </p>
         </div>

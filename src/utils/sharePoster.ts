@@ -1,5 +1,5 @@
 import {
-  formatCoinSerialLabel,
+  formatMedallionSerialLabel,
   getSeriesDisplayName,
   TIER_CONFIG,
   type CollectibleItem,
@@ -144,7 +144,7 @@ function drawHeaderAndFooter(
 
   // Prominent @username ownership badge
   ctx.save();
-  const ownerText = `Milik ${handle}`;
+  const ownerText = handle;
   ctx.font = '800 32px "Plus Jakarta Sans", system-ui, sans-serif';
   const ow = Math.min(760, ctx.measureText(ownerText).width + 80);
   drawRoundedRect(ctx, WIDTH / 2 - ow / 2, 1525, ow, 72, 36);
@@ -165,7 +165,7 @@ function drawHeaderAndFooter(
   ctx.textBaseline = 'middle';
   ctx.font = '700 34px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText('capit.web.id', WIDTH / 2, 1650);
+  ctx.fillText('https://capit.web.id', WIDTH / 2, 1650);
   ctx.font = '500 24px "Plus Jakarta Sans", system-ui, sans-serif';
   ctx.fillStyle = 'rgba(203,213,225,0.85)';
   ctx.fillText('Main Gratis Mesin Capit 3D di Browser!', WIDTH / 2, 1696);
@@ -293,16 +293,16 @@ async function deliverSharePoster(
   return 'downloaded';
 }
 
-export async function shareCoinPoster(opts: {
+export async function shareMedallionPoster(opts: {
   item: CollectibleItem;
   username?: string | null;
   contextLabel?: string;
 }): Promise<ShareResult> {
-  const { item, username, contextLabel = 'KOLEKSI KOIN 3D' } = opts;
+  const { item, username, contextLabel = 'KOLEKSI SAYA' } = opts;
   const cfg = TIER_CONFIG[item.tier];
   const handle = sanitizeHandle(username);
   const seriesName = getSeriesDisplayName(item.seriesId);
-  const serialLabel = formatCoinSerialLabel(item);
+  const serialLabel = formatMedallionSerialLabel(item);
 
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
@@ -312,14 +312,14 @@ export async function shareCoinPoster(opts: {
 
   drawBackground(ctx, cfg.color);
 
-  // Coin center & geometry
+  // Medallion center & geometry
   const cx = WIDTH / 2;
   const cy = 830;
   const outerR = 320;
   const ringR = 296;
   const artR = 220;
 
-  // Drop shadow behind coin
+  // Drop shadow behind medallion
   ctx.save();
   ctx.shadowColor = cfg.glow;
   ctx.shadowBlur = 70;
@@ -402,7 +402,7 @@ export async function shareCoinPoster(opts: {
   // Subtle diagonal @username watermark over artwork & whole canvas
   drawDiagonalWatermark(ctx, handle);
 
-  // Tier badge below coin
+  // Tier badge below medallion
   ctx.save();
   const badgeText = `${cfg.label.toUpperCase()}  •  ${seriesName.toUpperCase()}`;
   ctx.font = '800 28px "Plus Jakarta Sans", system-ui, sans-serif';
@@ -438,7 +438,7 @@ export async function shareCoinPoster(opts: {
   drawHeaderAndFooter(ctx, contextLabel, handle);
 
   const blob = await canvasToBlob(canvas);
-  const text = `🎉 ${handle} punya koin ${item.name} (${cfg.label} • ${seriesName}) di CAPIT! Coba capit juga di ${SITE_URL}`;
+  const text = `🎉 ${handle} punya Medallion ${item.name} (${cfg.label} • ${seriesName}) di CAPIT! Coba capit juga di ${SITE_URL}`;
   return deliverSharePoster(blob, `capit-${item.id}.png`, `${item.name} — CAPIT`, text);
 }
 

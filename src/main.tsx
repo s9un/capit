@@ -2,14 +2,14 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { CardPreviewPage } from './CardPreviewPage.tsx'
+import { MedallionPreviewPage } from './MedallionPreviewPage.tsx'
 
-const isCardPreview =
+const isMedallionPreview =
   import.meta.env.DEV &&
   new URLSearchParams(window.location.search).get('preview') === 'cards'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {isCardPreview ? <CardPreviewPage /> : <App />}
+    {isMedallionPreview ? <MedallionPreviewPage /> : <App />}
   </StrictMode>,
 )

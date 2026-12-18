@@ -6,7 +6,7 @@ import {
   SERIES_LIST,
 } from '../data/collectibles';
 import { supabaseCapit } from '../lib/supabase';
-import { shareLeaderboardPoster } from '../utils/shareCard';
+import { shareLeaderboardPoster } from '../utils/sharePoster';
 
 interface LeaderboardRow {
   username: string;
@@ -101,7 +101,7 @@ export function LeaderboardModal({
             <div>
               <h2 className="font-display text-lg font-bold text-white">Leaderboard Kolektor</h2>
               <p className="text-[11px] text-slate-400">
-                Peringkat berdasarkan Collectibles ME unik terbuka
+                Peringkat berdasarkan Medallion unik terbuka
               </p>
             </div>
           </div>
@@ -187,7 +187,7 @@ export function LeaderboardModal({
                         disabled={sharingRank}
                         className="flex cursor-pointer items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-500/20 p-1.5 text-cyan-200 transition hover:bg-cyan-500/35 disabled:opacity-50"
                         aria-label="Share peringkat leaderboard"
-                        title="Share Peringkat (9:16)"
+                        title="Share Peringkat"
                       >
                         <Share2 className="h-3.5 w-3.5" />
                       </button>

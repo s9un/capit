@@ -1,0 +1,204 @@
+import {
+  Crown,
+  Layers,
+  LogIn,
+  LogOut,
+  RotateCcw,
+  Trophy,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
+import { SERIES_LIST } from '../data/collectibles';
+import { GAME_MODES, type GameModeId } from '../data/gameModes';
+
+interface MenuDrawerProps {
+  open: boolean;
+  isLoggedIn: boolean;
+  username: string | null;
+  gameModeId: GameModeId;
+  activeSeriesId: string;
+  unlockedAnimalsCount: number;
+  totalActiveAnimals: number;
+  muted: boolean;
+  onClose: () => void;
+  onLogout: () => void;
+  onOpenAuth: () => void;
+  onGameModeChange: (id: GameModeId) => void;
+  onSeriesChange: (seriesId: string) => void;
+  onOpenAlbum: () => void;
+  onOpenLeaderboard: () => void;
+  onShuffleCapsules: () => void;
+  onToggleMute: () => void;
+}
+
+export function MenuDrawer({
+  open,
+  isLoggedIn,
+  username,
+  gameModeId,
+  activeSeriesId,
+  unlockedAnimalsCount,
+  totalActiveAnimals,
+  muted,
+  onClose,
+  onLogout,
+  onOpenAuth,
+  onGameModeChange,
+  onSeriesChange,
+  onOpenAlbum,
+  onOpenLeaderboard,
+  onShuffleCapsules,
+  onToggleMute,
+}: MenuDrawerProps) {
+  if (!open) return null;
+
+  return (
+    <div
+      className="fixed inset-0 z-40 flex bg-black/60 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="flex h-full w-72 flex-col justify-between border-r border-white/15 bg-slate-950/95 p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="space-y-5">
+          <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <span className="font-display text-lg font-bold text-white">Menu CAPIT</span>
+            <button
+              onClick={onClose}
+              className="rounded-full bg-white/10 p-1.5 text-slate-300 hover:bg-white/20 hover:text-white"
+              aria-label="Tutup Menu"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Account Section */}
+          <div className="rounded-2xl border border-white/10 bg-white/5 p-3">
+            {isLoggedIn ? (
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[11px] text-slate-400">Akun Login</p>
+                  <p className="text-sm font-bold text-emerald-300">
+                    {username ? `@${username}` : 'Belum set username'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    onClose();
+                    onLogout();
+                  }}
+                  className="flex items-center gap-1 rounded-xl bg-rose-500/20 px-2.5 py-1.5 text-xs font-semibold text-rose-200 hover:bg-rose-500/35"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Keluar
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenAuth();
+                }}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-500/20 py-2.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/30"
+              >
+                <LogIn className="h-4 w-4" />
+                Login dengan Google
+              </button>
+            )}
+          </div>
+
+          {/* Mode & Series */}
+          <div className="space-y-3">
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-400">
+                Mode Permainan
+              </label>
+              <select
+                value={gameModeId}
+                onChange={(e) => onGameModeChange(e.target.value as GameModeId)}
+                className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-semibold text-pink-200 focus:outline-none"
+              >
+                {Object.values(GAME_MODES).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="mb-1 flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                <Layers className="h-3 w-3 text-cyan-300" /> Seri Koleksi
+              </label>
+              <select
+                value={activeSeriesId}
+                onChange={(e) => onSeriesChange(e.target.value)}
+                className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:outline-none"
+              >
+                {SERIES_LIST.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name} ({s.badge})
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div className="space-y-2">
+            <button
+              onClick={() => {
+                onClose();
+                onOpenAlbum();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-purple-200 hover:bg-white/10"
+            >
+              <Trophy className="h-4 w-4 text-purple-300" />
+              Album Koleksi ({unlockedAnimalsCount}/{totalActiveAnimals})
+            </button>
+
+            <button
+              onClick={() => {
+                onClose();
+                onOpenLeaderboard();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-amber-200 hover:bg-white/10"
+            >
+              <Crown className="h-4 w-4 text-amber-300" />
+              Leaderboard Kolektor
+            </button>
+
+            <button
+              onClick={() => {
+                onClose();
+                onShuffleCapsules();
+              }}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            >
+              <RotateCcw className="h-4 w-4 text-cyan-300" />
+              Acak Ulang Kapsul
+            </button>
+
+            <button
+              onClick={onToggleMute}
+              className="flex w-full items-center gap-2.5 rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            >
+              {muted ? (
+                <VolumeX className="h-4 w-4 text-rose-400" />
+              ) : (
+                <Volume2 className="h-4 w-4 text-emerald-300" />
+              )}
+              {muted ? 'Suara: Mati (Klik untuk Nyalakan)' : 'Suara: Nyala'}
+            </button>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-slate-500">
+          Semua waktu reset harian menggunakan GMT+7 (WIB).
+        </p>
+      </div>
+    </div>
+  );
+}
