@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Crown, X } from 'lucide-react';
-import { getCollectiblesBySeries, SERIES_LIST } from '../data/collectibles';
+import { Crown, Share2, X } from 'lucide-react';
+import {
+  getCollectiblesBySeries,
+  getSeriesDisplayName,
+  SERIES_LIST,
+} from '../data/collectibles';
 import { supabaseCapit } from '../lib/supabase';
+import { shareLeaderboardPoster } from '../utils/shareCard';
 
 interface LeaderboardRow {
   username: string;
@@ -28,6 +33,7 @@ export function LeaderboardModal({
   const [userSelectedSeries, setUserSelectedSeries] = useState<string | null>(null);
   const [rows, setRows] = useState<LeaderboardRow[] | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [sharingRank, setSharingRank] = useState(false);
 
   const selectedSeries = userSelectedSeries ?? activeSeriesId;
 
@@ -35,6 +41,26 @@ export function LeaderboardModal({
     () => getCollectiblesBySeries(selectedSeries).filter((i) => i.kind === 'animal').length,
     [selectedSeries]
   );
+
+  const handleShareRank = async (row: LeaderboardRow, rank: number) => {
+    if (!currentUsername || sharingRank) return;
+    setSharingRank(true);
+    try {
+      await shareLeaderboardPoster({
+        seriesName: getSeriesDisplayName(selectedSeries),
+        rank,
+        username: row.username,
+        unlocked: row.unlocked_count,
+        total: seriesAnimalCount,
+        ssr: row.ssr_count,
+        ss: row.ss_count,
+        a: row.a_count,
+        b: row.b_count,
+      });
+    } finally {
+      setSharingRank(false);
+    }
+  };
 
   useEffect(() => {
     if (!open || !supabaseCapit) return;
@@ -150,9 +176,23 @@ export function LeaderboardModal({
                     </div>
                   </div>
 
-                  <span className="font-display text-sm font-bold text-amber-300">
-                    {row.unlocked_count}/{seriesAnimalCount}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-display text-sm font-bold text-amber-300">
+                      {row.unlocked_count}/{seriesAnimalCount}
+                    </span>
+                    {isMe && (
+                      <button
+                        type="button"
+                        onClick={() => handleShareRank(row, index + 1)}
+                        disabled={sharingRank}
+                        className="flex cursor-pointer items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-500/20 p-1.5 text-cyan-200 transition hover:bg-cyan-500/35 disabled:opacity-50"
+                        aria-label="Share peringkat leaderboard"
+                        title="Share Peringkat (9:16)"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })

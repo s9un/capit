@@ -48,6 +48,7 @@ F5. Setiap item memiliki penanda asal perolehan: hasil capit murni atau hasil tr
 F6. Leaderboard dihitung dari jumlah Collectibles ME unik yang terbuka pada series terkait (misal 45/90).
 F7. Tie-breaker 1 Leaderboard: jika jumlah sama, bandingkan jumlah tier langka terbanyak (SSR -> SS -> A -> B).
 F8. Tie-breaker 2 Leaderboard: jika jumlah dan komposisi tier sama persis, pemenangnya yang lebih dulu mencapai angka tersebut (MAX first_obtained_at paling awal).
+F9. Fitur Share Poster 9:16 (1080×1920, siap Instagram Story / WhatsApp Status) tersedia di Modal Hadiah, Album Koleksi (+ popup 3D), dan Leaderboard — khusus untuk user yang sudah login (user tamu/non-login tidak dapat melakukan share). Setiap poster PNG otomatis diberi watermark diagonal "@username • capit.web.id" serta badge pemilik "@username".
 
 [G. TOP-UP TOKEN CAPIT (SAWERIA)]
 G1. Ketika semua token main habis, tampilkan popup rekomendasi pembelian token melalui saweria.co.

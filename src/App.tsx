@@ -1246,6 +1246,7 @@ export function App() {
         capsule={pendingReveal?.capsule ?? null}
         prize={pendingReveal?.prize ?? null}
         isGuest={!user}
+        username={username}
         onClose={() => setPendingReveal(null)}
       />
 
@@ -1256,6 +1257,7 @@ export function App() {
             activeSeriesId={activeSeriesId}
             ownedItems={ownedItems}
             isLoggedIn={Boolean(user)}
+            username={username}
             onRedeemCapit={handleRedeemCapit}
             onClose={() => setAlbumOpen(false)}
           />

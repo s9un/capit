@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Gift, Sparkles, Trophy, X } from 'lucide-react';
+import { ChevronDown, Gift, Share2, Sparkles, Trophy, X } from 'lucide-react';
 import {
   CAPIT_LETTER_COLLECTIBLES,
   CAPIT_LETTERS,
@@ -12,6 +12,7 @@ import {
   type OwnedCollectibleMeta,
   type Tier,
 } from '../data/collectibles';
+import { shareAlbumProgressPoster, shareCoinPoster } from '../utils/shareCard';
 import { CollectibleArtwork } from './CollectibleArtwork';
 import { CollectibleCard3D } from './CollectibleCard3D';
 
@@ -20,6 +21,7 @@ interface AlbumModalProps {
   activeSeriesId: string;
   ownedItems: Record<string, OwnedCollectibleMeta>; // key: `${seriesId}:${collectibleId}`
   isLoggedIn: boolean;
+  username?: string | null;
   onRedeemCapit: (seriesId: string) => Promise<void>;
   onClose: () => void;
 }
@@ -37,6 +39,7 @@ export function AlbumModal({
   activeSeriesId,
   ownedItems,
   isLoggedIn,
+  username = null,
   onRedeemCapit,
   onClose,
 }: AlbumModalProps) {
@@ -45,6 +48,8 @@ export function AlbumModal({
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
   const [redeeming, setRedeeming] = useState(false);
   const [inspectedItem, setInspectedItem] = useState<CollectibleItem | null>(null);
+  const [sharing, setSharing] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
 
   const toggleSeries = (seriesId: string) => {
     setExpandedSeries((prev) => ({ ...prev, [seriesId]: !prev[seriesId] }));
@@ -79,6 +84,54 @@ export function AlbumModal({
     setRedeeming(true);
     await onRedeemCapit(GLOBAL_SERIES_ID);
     setRedeeming(false);
+  };
+
+  const handleShareAlbum = async () => {
+    if (!isLoggedIn || sharing) return;
+    setSharing(true);
+    setShareNote(null);
+    try {
+      const counts = { SSR: 0, SS: 0, A: 0, B: 0 };
+      activeSeriesAnimals.forEach((i) => {
+        if ((ownedItems[`${activeSeriesId}:${i.id}`]?.quantity ?? 0) > 0) {
+          if (i.tier === 'SSR' || i.tier === 'SS' || i.tier === 'A' || i.tier === 'B') {
+            counts[i.tier] += 1;
+          }
+        }
+      });
+      const result = await shareAlbumProgressPoster({
+        seriesName: getSeriesDisplayName(activeSeriesId),
+        unlocked: unlockedActiveCount,
+        total: activeSeriesAnimals.length,
+        tierCounts: counts,
+        username,
+      });
+      if (result === 'downloaded') setShareNote('Poster 9:16 diunduh & teks disalin!');
+      else if (result === 'shared') setShareNote('Berhasil dibagikan!');
+    } catch {
+      setShareNote('Gagal membuat poster.');
+    } finally {
+      setSharing(false);
+    }
+  };
+
+  const handleShareCoin = async (item: CollectibleItem) => {
+    if (!isLoggedIn || sharing) return;
+    setSharing(true);
+    setShareNote(null);
+    try {
+      const result = await shareCoinPoster({
+        item,
+        username,
+        contextLabel: 'KOLEKSI KOIN 3D',
+      });
+      if (result === 'downloaded') setShareNote('Poster 9:16 diunduh & teks disalin!');
+      else if (result === 'shared') setShareNote('Berhasil dibagikan!');
+    } catch {
+      setShareNote('Gagal membuat poster.');
+    } finally {
+      setSharing(false);
+    }
   };
 
   return (
@@ -131,6 +184,19 @@ export function AlbumModal({
                 </option>
               ))}
             </select>
+
+            {isLoggedIn && (
+              <button
+                type="button"
+                onClick={handleShareAlbum}
+                disabled={sharing}
+                className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-cyan-400/35 bg-cyan-500/20 px-3 py-1.5 text-xs font-bold text-cyan-200 transition hover:bg-cyan-500/30 disabled:opacity-50"
+                aria-label="Share progres album"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{sharing ? 'Membuat...' : 'Share'}</span>
+              </button>
+            )}
 
             <button
               onClick={onClose}
@@ -401,6 +467,22 @@ export function AlbumModal({
 
             <h3 className="font-display text-xl font-bold text-white">{inspectedItem.name}</h3>
             <p className="mt-1 text-sm text-slate-300">{inspectedItem.description}</p>
+
+            {shareNote && (
+              <p className="mt-2 text-xs font-semibold text-cyan-300">{shareNote}</p>
+            )}
+
+            {isLoggedIn && (
+              <button
+                type="button"
+                onClick={() => handleShareCoin(inspectedItem)}
+                disabled={sharing}
+                className="font-display mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 px-4 py-2.5 text-sm font-bold text-cyan-100 transition hover:bg-cyan-500/30 active:scale-95 disabled:opacity-50"
+              >
+                <Share2 className="h-4 w-4" />
+                {sharing ? 'Membuat Poster...' : 'Share Koin (9:16)'}
+              </button>
+            )}
           </div>
         </div>
       )}

@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Sparkles, X } from 'lucide-react';
+import { Share2, Sparkles, X } from 'lucide-react';
 import {
   getSeriesDisplayName,
   TIER_CONFIG,
   type CapsuleEntity,
   type CollectibleItem,
 } from '../data/collectibles';
+import { shareCoinPoster } from '../utils/shareCard';
 import { soundEngine } from '../utils/sound';
 import { CollectibleCard3D } from './CollectibleCard3D';
 
@@ -13,6 +14,7 @@ interface CapsuleRevealModalProps {
   capsule: CapsuleEntity | null;
   prize: CollectibleItem | null;
   isGuest?: boolean;
+  username?: string | null;
   onClose: () => void;
 }
 
@@ -20,9 +22,12 @@ export function CapsuleRevealModal({
   capsule,
   prize,
   isGuest = false,
+  username = null,
   onClose,
 }: CapsuleRevealModalProps) {
   const [opened, setOpened] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shareNote, setShareNote] = useState<string | null>(null);
 
   if (!capsule || !prize) return null;
 
@@ -38,7 +43,27 @@ export function CapsuleRevealModal({
 
   const handleClose = () => {
     setOpened(false);
+    setShareNote(null);
     onClose();
+  };
+
+  const handleShare = async () => {
+    if (isGuest || !username || sharing) return;
+    setSharing(true);
+    setShareNote(null);
+    try {
+      const result = await shareCoinPoster({
+        item: prize,
+        username,
+        contextLabel: 'BARU SAJA DIDAPAT!',
+      });
+      if (result === 'downloaded') setShareNote('Poster 9:16 diunduh & teks disalin!');
+      else if (result === 'shared') setShareNote('Berhasil dibagikan!');
+    } catch {
+      setShareNote('Gagal membuat poster share.');
+    } finally {
+      setSharing(false);
+    }
   };
 
   return (
@@ -161,12 +186,31 @@ export function CapsuleRevealModal({
               </p>
             )}
 
-            <button
-              onClick={handleClose}
-              className="font-display mt-6 w-full rounded-2xl bg-white px-6 py-3 text-base font-bold text-slate-900 transition hover:bg-slate-200 active:scale-95"
-            >
-              {prize.kind === 'zonk' ? 'Coba Lagi' : isGuest ? 'Tutup' : 'Simpan ke Album'}
-            </button>
+            {shareNote && (
+              <p className="mt-2 text-xs font-semibold text-cyan-300">{shareNote}</p>
+            )}
+
+            <div className="mt-5 flex gap-2">
+              {!isGuest && prize.kind !== 'zonk' && (
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  disabled={sharing}
+                  className="font-display flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 px-4 py-3 text-sm font-bold text-cyan-100 transition hover:bg-cyan-500/30 active:scale-95 disabled:opacity-50"
+                >
+                  <Share2 className="h-4 w-4" />
+                  {sharing ? 'Membuat...' : 'Share'}
+                </button>
+              )}
+              <button
+                onClick={handleClose}
+                className={`font-display cursor-pointer rounded-2xl bg-white px-6 py-3 text-base font-bold text-slate-900 transition hover:bg-slate-200 active:scale-95 ${
+                  !isGuest && prize.kind !== 'zonk' ? 'flex-1' : 'w-full'
+                }`}
+              >
+                {prize.kind === 'zonk' ? 'Coba Lagi' : isGuest ? 'Tutup' : 'Simpan'}
+              </button>
+            </div>
           </div>
         )}
       </div>
