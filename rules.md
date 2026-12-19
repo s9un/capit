@@ -32,7 +32,7 @@ D5. Posisi awal capit berada di atas Drop Zone, dan setiap kali selesai mencapit
 D6. Retensi & Misi (khusus user login, reset GMT+7):
     - Play Streak 7 Hari (naik hanya bila bermain minimal 1× hari itu): Hari ke-3 bonus +1 CCoin Free; Hari ke-7 bonus +3 CCoin Free + Pity Bonus 90%.
     - 3 Misi Harian (+1 CCoin Free masing-masing): Main 3×, Bidikan Presisi 1× (+5%/+10%), dan Share Poster 1×.
-    - Telur Emas Harian (1×/hari): menangkap telur bercorak emas di mesin memberi boost peluang Tier A+ (B 20%, A 55%, SS 20%, SSR 5%).
+    - Telur Emas Harian (1×/hari): hanya berpeluang muncul (maks. 1 telur, chance 50% tiap load/acak/ganti seri/refill) selama misi harian belum terpenuhi; setelah didapat hari itu tidak muncul lagi hingga 00:00 WIB. Menangkapnya memberi boost peluang Tier A+ (B 20%, A 55%, SS 20%, SSR 5%).
     - Target Mingguan (reset Senin 00:00 WIB): tangkap 5 kapsul → klaim 1 Medallion baru acak (prioritas Tier B/A yang belum dimiliki).
 
 [E. TIER HADIAH (MEDALLION)]
@@ -48,7 +48,7 @@ E7. Tier SSR (0,8%): 5 Medallion mitos terkuat bergaya chibi Studio Ghibli (nomo
 F1. Collectibles berbentuk Medallion 1:1 dengan 4 layer: Rim metalik tier, Gambar 1:1 di tengah, Teks melingkar (atas: nama karakter, bawah: [TIER] • [KODE SERI]-[XXX/TOTAL], atau "C • CAPIT" tanpa nomor seri untuk Medallion huruf), dan efek kilau/holografik.
 F2. Di Album koleksi akun pemain, susunan paling atas adalah Medallion Huruf CAPIT (universal), diikuti segment tiap seri tema berupa menu collapsible (default tertutup semua agar aset tidak langsung di-download sebelum dibuka user). Di dalam setiap segment seri selalu diurutkan sekaligus dinomori dari Tier SSR → SS → A → B (#001 s.d. #090).
 F3. Di grid Album (responsif 2 kolom HP, 3 kolom tablet, 4 kolom desktop), Medallion tampil dengan efek 3D Parallax (yang terkunci berupa siluet). Mengklik Medallion terbuka di Album atau membuka kapsul dari mesin capit langsung menampilkan Modal Inspect 3D 360° (Three.js) dengan badge "[TIER] • [NAMA SERI]" dan sisi belakang universal (logo CAPIT pastel + nama seri utuh, atau "CAPIT" untuk Medallion huruf).
-F4. Item kembar ditumpuk dalam koleksi untuk persiapan fitur Trade antar user, dan dapat di-recycle di menu Album (selalu menyisakan min. 1 copy): Tier B 3× → +1 CCoin Free, Tier A 2× → +1 CCoin Free, Tier SS 1× → +2 CCoin Free, Tier SSR 1× → +4 CCoin Free.
+F4. Item kembar ditumpuk dalam koleksi untuk Trade antar user dan dapat ditukar menjadi CCoin Free langsung dari popup inspect 3D (user memilih sendiri Medallion mana; copy asli terakhir tidak pernah bisa ditukar/trade): Tier B 2 duplikat sama (min. x3) → +1 CCoin Free, Tier A 1 duplikat (min. x2) → +1 CCoin Free, Tier SS 1 duplikat (min. x2) → +4 CCoin Free, Tier SSR 1 duplikat (min. x2) → +5 CCoin Free.
 F5. Setiap item memiliki penanda asal perolehan: hasil capit murni atau hasil trade dari user lain (tercatat dari username siapa).
 F6. Leaderboard dihitung dari jumlah Medallion unik yang terbuka pada series terkait (misal 45/90).
 F7. Tie-breaker 1 Leaderboard: jika jumlah sama, bandingkan jumlah tier langka terbanyak (SSR -> SS -> A -> B).
@@ -70,7 +70,7 @@ H6. Tier SSR (Sparkling Diamond — 0,8%): rim luar berlian cyan-putih berkilau,
 
 [I. ATURAN TEMA & SERI KOLEKSI]
 I1. CAPIT Universal (id: global, kode: CAPIT): pool khusus Medallion huruf C-A-P-I-T (Tier C, label bawah "C • CAPIT" tanpa nomor seri Medallion) dengan tampilan huruf gradien cyan-biru; terpisah dari semua seri agar penukaran +5 CCoin Free berlaku lintas seri.
-I2. Seri 1 — Archean Genesis (id: archean-genesis, kode: ARC, status: AKTIF): bertema zaman Arkean/purba dengan 90 Medallion (ARC-001/090 s.d. ARC-090/090 urut SSR [001-005], SS [006-015], A [016-040], B [041-090]), 90/90 ilustrasi chibi Studio Ghibli 1:1 full-art (JPG 512x512 Q90) sudah lengkap di public/prizes/archean-genesis/, mesin capit 3D bertekstur penuh (6 file JPG di public/cabinets/archean-genesis/) dengan mahkota kristal amber-cyan & emblem fosil ammonite, serta kapsul hadiah 3D & popup tetas berbentuk Telur Dinosaurus putih gading mulus tanpa garis belah dengan variasi corak bintik alami (telur spesial bercorak emas berkristal cyan).
+I2. Seri 1 — Archean Genesis (id: archean-genesis, kode: ARC, status: AKTIF): bertema zaman Arkean/purba dengan 90 Medallion (ARC-001/090 s.d. ARC-090/090 urut SSR [001-005], SS [006-015], A [016-040], B [041-090]), 90/90 ilustrasi chibi Studio Ghibli 1:1 full-art (JPG 512x512 Q90) sudah lengkap di public/prizes/archean-genesis/, mesin capit 3D bertekstur penuh (6 file JPG di public/cabinets/archean-genesis/) dengan mahkota kristal amber-cyan & emblem fosil ammonite, serta kapsul hadiah 3D & popup tetas berbentuk Telur Dinosaurus putih gading mulus tanpa garis belah dengan variasi corak bintik alami (Telur Emas Harian: cangkang emas metalik dikelilingi partikel golden dust).
 I3. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: BULAN DEPAN): seri bertema futuristik siber yang disiapkan untuk rilis berikutnya.
 
 [J. IDE BARU / TAMBAHAN (TULIS DI SINI SAAT DI JALAN)]
@@ -92,7 +92,6 @@ I3. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: BULAN DEPAN): seri
   - src/lib/supabase.ts — `supabase` (public core) & `supabaseCapit` (schema `capit`)
   - src/components/ClawMachineScene.tsx, Cabinet.tsx, ClawRig.tsx, CapsuleItem.tsx — Mesin capit 3D bertema series, fisika Rapier, optimasi mobile
   - src/data/collectibles.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, Medallion3D.tsx — 90 Medallion (Archean Genesis), Medallion huruf C-A-P-I-T universal (`global`), Medallion 4-layer CSS 3D & WebGL 3D 360°, mode scalable
-  - src/MedallionPreviewPage.tsx — Halaman galeri preview koleksi (`?preview=cards` di dev)
   - src/utils/sharePoster.ts — Generator poster share 9:16 (hasil capit, album, leaderboard) dengan watermark `@username`
   - src/components/AlbumModal.tsx, MissionsModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
   - public/prizes/archean-genesis/ssr-01..05.jpg, ss-01..10.jpg, a-01..25.jpg, b-01..50.jpg, public/prizes/medallion-back.jpg, public/cabinets/archean-genesis/*.jpg & public/privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg

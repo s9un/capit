@@ -1171,12 +1171,17 @@ begin
 end;
 $$;
 
--- 13. RPC Server Resmi: Recycle / Tukar Medallion Duplikat menjadi CCoin Free
+-- 13. RPC Server Resmi: Salvage Duplikat per-Medallion menjadi CCoin Free
 --     (Selalu menyisakan minimal 1x copy dari setiap Medallion yang dimiliki!)
+--     Tier B: butuh 2 duplikat (min. qty 3) -> +1 CCoin Free
+--     Tier A: butuh 1 duplikat (min. qty 2) -> +1 CCoin Free
+--     Tier SS: butuh 1 duplikat (min. qty 2) -> +4 CCoin Free
+--     Tier SSR: butuh 1 duplikat (min. qty 2) -> +5 CCoin Free
 drop function if exists capit.recycle_duplicates(text, text);
-create or replace function capit.recycle_duplicates(
+drop function if exists capit.salvage_medallion(text, text);
+create or replace function capit.salvage_medallion(
   target_series text,
-  target_tier text
+  target_collectible_id text
 )
 returns jsonb
 language plpgsql
@@ -1184,15 +1189,11 @@ security definer set search_path = capit, public
 as $$
 declare
   uid uuid := auth.uid();
+  rec record;
   required_qty integer;
   reward_tokens integer;
-  available_dupes integer;
-  remaining integer;
-  rec record;
-  take_qty integer;
   take_capit integer;
   take_trade integer;
-  consumed jsonb := '[]'::jsonb;
   next_free integer;
 begin
   if uid is null then
@@ -1200,75 +1201,51 @@ begin
   end if;
 
   if target_series = 'global' then
-    raise exception 'Medallion huruf CAPIT tidak bisa di-recycle';
+    raise exception 'Medallion huruf CAPIT tidak bisa di-salvage';
   end if;
 
-  if not exists (select 1 from capit.series where id = target_series) then
-    raise exception 'Series tidak ditemukan';
-  end if;
-
-  if target_tier = 'B' then
-    required_qty := 3;
-    reward_tokens := 1;
-  elsif target_tier = 'A' then
-    required_qty := 2;
-    reward_tokens := 1;
-  elsif target_tier = 'SS' then
-    required_qty := 1;
-    reward_tokens := 2;
-  elsif target_tier = 'SSR' then
-    required_qty := 1;
-    reward_tokens := 4;
-  else
-    raise exception 'Tier recycle tidak valid';
-  end if;
-
-  select coalesce(sum(quantity - 1), 0) into available_dupes
+  select * into rec
   from capit.user_collectibles
   where user_id = uid
     and series_id = target_series
-    and tier = target_tier
-    and quantity > 1;
+    and collectible_id = target_collectible_id
+  for update;
 
-  if available_dupes < required_qty then
-    raise exception 'Duplikat Tier % tidak cukup (butuh %, tersedia %)', target_tier, required_qty, available_dupes;
+  if not found then
+    raise exception 'Medallion tidak ditemukan di koleksi';
   end if;
+
+  if rec.tier = 'B' then
+    required_qty := 2;
+    reward_tokens := 1;
+  elsif rec.tier = 'A' then
+    required_qty := 1;
+    reward_tokens := 1;
+  elsif rec.tier = 'SS' then
+    required_qty := 1;
+    reward_tokens := 4;
+  elsif rec.tier = 'SSR' then
+    required_qty := 1;
+    reward_tokens := 5;
+  else
+    raise exception 'Tier ini tidak bisa di-salvage';
+  end if;
+
+  if coalesce(rec.quantity, 0) - required_qty < 1 then
+    raise exception 'Hanya duplikat yang bisa di-salvage (min. % copy diperlukan untuk menyisakan 1 copy asli)', required_qty + 1;
+  end if;
+
+  take_capit := least(required_qty, coalesce(rec.capit_quantity, 0));
+  take_trade := greatest(0, required_qty - take_capit);
 
   perform set_config('capit.trusted_rpc', '1', true);
 
-  remaining := required_qty;
-  for rec in
-    select id, collectible_id, quantity, capit_quantity, trade_quantity
-    from capit.user_collectibles
-    where user_id = uid
-      and series_id = target_series
-      and tier = target_tier
-      and quantity > 1
-    order by quantity desc, last_obtained_at desc
-    for update
-  loop
-    exit when remaining <= 0;
-    take_qty := least(remaining, rec.quantity - 1);
-    take_capit := least(take_qty, coalesce(rec.capit_quantity, 0));
-    take_trade := greatest(0, take_qty - take_capit);
-
-    update capit.user_collectibles
-    set
-      quantity = quantity - take_qty,
-      capit_quantity = greatest(0, coalesce(capit_quantity, 0) - take_capit),
-      trade_quantity = greatest(0, coalesce(trade_quantity, 0) - take_trade)
-    where id = rec.id;
-
-    consumed := consumed || jsonb_build_array(
-      jsonb_build_object(
-        'collectible_id', rec.collectible_id,
-        'used', take_qty,
-        'used_capit', take_capit,
-        'used_trade', take_trade
-      )
-    );
-    remaining := remaining - take_qty;
-  end loop;
+  update capit.user_collectibles
+  set
+    quantity = quantity - required_qty,
+    capit_quantity = greatest(0, coalesce(capit_quantity, 0) - take_capit),
+    trade_quantity = greatest(0, coalesce(trade_quantity, 0) - take_trade)
+  where id = rec.id;
 
   update capit.wallets
   set
@@ -1282,10 +1259,14 @@ begin
   return jsonb_build_object(
     'ok', true,
     'series_id', target_series,
-    'tier', target_tier,
+    'collectible_id', target_collectible_id,
+    'tier', rec.tier,
+    'used', required_qty,
+    'used_capit', take_capit,
+    'used_trade', take_trade,
     'reward_tokens', reward_tokens,
     'free_tokens', next_free,
-    'consumed', consumed
+    'remaining_qty', rec.quantity - required_qty
   );
 end;
 $$;
@@ -1299,7 +1280,7 @@ revoke all on function capit.get_retention_state() from public;
 revoke all on function capit.record_share() from public;
 revoke all on function capit.claim_daily_mission(text) from public;
 revoke all on function capit.claim_weekly_reward(text) from public;
-revoke all on function capit.recycle_duplicates(text, text) from public;
+revoke all on function capit.salvage_medallion(text, text) from public;
 
 grant execute on function capit.use_token(numeric) to authenticated;
 grant execute on function capit.record_catch(text, boolean) to authenticated;
@@ -1308,4 +1289,4 @@ grant execute on function capit.get_retention_state() to authenticated;
 grant execute on function capit.record_share() to authenticated;
 grant execute on function capit.claim_daily_mission(text) to authenticated;
 grant execute on function capit.claim_weekly_reward(text) to authenticated;
-grant execute on function capit.recycle_duplicates(text, text) to authenticated;
+grant execute on function capit.salvage_medallion(text, text) to authenticated;

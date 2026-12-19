@@ -134,12 +134,24 @@ export function App() {
   const [statusText, setStatusText] = useState(
     'Mode Tamu (maks 3x main, chance 30%). Arahkan capit & tekan SPASI!'
   );
+  const [bonusBanner, setBonusBanner] = useState<{
+    id: number;
+    title: string;
+    subtitle: string;
+    tone: 'perfect' | 'great' | 'streak';
+  } | null>(null);
 
   useEffect(() => {
     if (!statusText) return;
     const timer = setTimeout(() => setStatusText(''), 3200);
     return () => clearTimeout(timer);
   }, [statusText]);
+
+  useEffect(() => {
+    if (!bonusBanner) return;
+    const timer = setTimeout(() => setBonusBanner(null), 2200);
+    return () => clearTimeout(timer);
+  }, [bonusBanner]);
 
   const keysRef = useRef<Set<string>>(new Set());
   const padRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
@@ -340,6 +352,7 @@ export function App() {
     if (epoch !== authEpochRef.current) return;
     if (retData) {
       const r = retData as Record<string, unknown>;
+      const goldenAvail = Boolean(r.daily_golden_available);
       setRetention({
         streakDays: Number(r.streak_days ?? 0),
         playedToday: Boolean(r.played_today),
@@ -349,9 +362,24 @@ export function App() {
         dailyClaimedPlays: Boolean(r.daily_claimed_plays),
         dailyClaimedSkill: Boolean(r.daily_claimed_skill),
         dailyClaimedShare: Boolean(r.daily_claimed_share),
-        dailyGoldenAvailable: Boolean(r.daily_golden_available),
+        dailyGoldenAvailable: goldenAvail,
         weeklyCatches: Number(r.weekly_catches ?? 0),
         weeklyRewardClaimed: Boolean(r.weekly_reward_claimed),
+      });
+      // Sinkronkan Telur Emas di mesin dengan status misi harian
+      setCapsules((prev) => {
+        if (!goldenAvail) {
+          return prev.some((c) => c.isGolden)
+            ? prev.map((c) => (c.isGolden ? { ...c, isGolden: false, shellColor: '#e6d5b8', accentColor: '#b45309' } : c))
+            : prev;
+        }
+        if (prev.some((c) => c.isGolden) || Math.random() >= 0.5 || prev.length === 0) {
+          return prev;
+        }
+        const pick = Math.floor(Math.random() * prev.length);
+        return prev.map((c, idx) =>
+          idx === pick ? { ...c, isGolden: true, shellColor: '#f59e0b', accentColor: '#fef08a' } : c
+        );
       });
     }
 
@@ -450,6 +478,21 @@ export function App() {
       turnCatchClaimedRef.current = false;
       usedPityOnCurrentTurnRef.current = false;
       setDropSignal((s) => s + 1);
+      if (aimBonus >= 10) {
+        setBonusBanner({
+          id: Date.now(),
+          title: '🎯 BIDIKAN SEMPURNA!',
+          subtitle: '+10% Peluang Tangkap',
+          tone: 'perfect',
+        });
+      } else if (aimBonus >= 5) {
+        setBonusBanner({
+          id: Date.now(),
+          title: '✨ BIDIKAN BAGUS!',
+          subtitle: '+5% Peluang Tangkap',
+          tone: 'great',
+        });
+      }
       setStatusText(
         aimBonus >= 10
           ? '🎯 Bidikan Sempurna! (+10% peluang) Menurunkan capit...'
@@ -534,14 +577,45 @@ export function App() {
           turnCatchClaimedRef.current = false;
           setDropSignal((s) => s + 1);
           if (res?.streak_bonus_pity) {
+            setBonusBanner({
+              id: Date.now(),
+              title: '🎉 PLAY STREAK HARI 7!',
+              subtitle: `+${res.streak_bonus_tokens ?? 3} CCoin Free & PITY 90%!`,
+              tone: 'streak',
+            });
             setStatusText(
               `🎉 PLAY STREAK HARI 7! Bonus +${res.streak_bonus_tokens ?? 3} CCoin & PITY 90%!`
             );
           } else if ((res?.streak_bonus_tokens ?? 0) > 0) {
+            setBonusBanner({
+              id: Date.now(),
+              title: '🔥 PLAY STREAK HARI 3!',
+              subtitle: `Bonus +${res?.streak_bonus_tokens} CCoin Free!`,
+              tone: 'streak',
+            });
             setStatusText(
               `🔥 PLAY STREAK HARI 3! Bonus +${res?.streak_bonus_tokens} CCoin Free!`
             );
           } else {
+            if (aimBonus >= 10) {
+              setBonusBanner({
+                id: Date.now(),
+                title: '🎯 BIDIKAN SEMPURNA!',
+                subtitle: pityBonusActive
+                  ? 'Pity 90% + 10% (Maks 95%)'
+                  : '+10% Peluang Tangkap',
+                tone: 'perfect',
+              });
+            } else if (aimBonus >= 5) {
+              setBonusBanner({
+                id: Date.now(),
+                title: '✨ BIDIKAN BAGUS!',
+                subtitle: pityBonusActive
+                  ? 'Pity 90% + 5% (95% Peluang!)'
+                  : '+5% Peluang Tangkap',
+                tone: 'great',
+              });
+            }
             setStatusText(dropLabel);
           }
         });
@@ -644,12 +718,25 @@ export function App() {
       turnCatchClaimedRef.current = true;
       soundEngine.playWin();
 
-      const removeWonCapsule = () => {
+      const removeWonCapsule = (goldenClaimedNow = false) => {
         setCapsules((prev) => {
-          const remaining = prev.filter((c) => c.uid !== uid);
+          const canSpawnGolden =
+            Boolean(user) && retention.dailyGoldenAvailable && !goldenClaimedNow;
+          const remaining = prev
+            .filter((c) => c.uid !== uid)
+            .map((c) =>
+              !canSpawnGolden && c.isGolden
+                ? { ...c, isGolden: false, shellColor: '#e6d5b8', accentColor: '#b45309' }
+                : c
+            );
           if (remaining.length < 8) {
+            const hasGolden = remaining.some((c) => c.isGolden);
+            const spawnGoldenIdx =
+              canSpawnGolden && !hasGolden && Math.random() < 0.5
+                ? Math.floor(Math.random() * 6)
+                : -1;
             const refill = Array.from({ length: 6 }, (_, i) =>
-              createRandomCapsule(i, activeSeriesId)
+              createRandomCapsule(i, activeSeriesId, i === spawnGoldenIdx)
             );
             return [...remaining, ...refill];
           }
@@ -676,12 +763,12 @@ export function App() {
               setStatusText(`Gagal mencatat hadiah: ${error.message}`);
               return;
             }
-            removeWonCapsule();
             const res = data as {
               collectible_id?: string;
               used_golden?: boolean;
               weekly_catches?: number;
             } | null;
+            removeWonCapsule(Boolean(res?.used_golden));
             const pool = [...getCollectiblesBySeries(seriesAtWin), ...CAPIT_LETTER_COLLECTIBLES];
             const serverPrize = res?.collectible_id
               ? pool.find((item) => item.id === res.collectible_id)
@@ -734,7 +821,7 @@ export function App() {
         setStatusText('Mode Tamu: kapsul terbuka (hadiah tamu tidak disimpan ke akun).');
       }
     },
-    [activeSeriesId, rarityRates, user]
+    [activeSeriesId, rarityRates, retention.dailyGoldenAvailable, user]
   );
 
   const handleAttemptFinished = useCallback(
@@ -829,48 +916,46 @@ export function App() {
     return null;
   };
 
-  const handleRecycleDuplicates = async (seriesId: string, tier: 'B' | 'A' | 'SS' | 'SSR') => {
-    if (!supabaseCapit || !user) return;
+  const handleSalvageMedallion = async (
+    seriesId: string,
+    collectibleId: string
+  ): Promise<boolean> => {
+    if (!supabaseCapit || !user) return false;
     const epoch = authEpochRef.current;
-    const { data, error } = await supabaseCapit.rpc('recycle_duplicates', {
+    const { data, error } = await supabaseCapit.rpc('salvage_medallion', {
       target_series: seriesId,
-      target_tier: tier,
+      target_collectible_id: collectibleId,
     });
-    if (epoch !== authEpochRef.current) return;
+    if (epoch !== authEpochRef.current) return false;
     if (error) {
-      setStatusText(`Gagal recycle: ${error.message}`);
-      return;
+      setStatusText(`Gagal menukar: ${error.message}`);
+      return false;
     }
     const res = data as {
+      used?: number;
+      used_capit?: number;
+      used_trade?: number;
       reward_tokens?: number;
       free_tokens?: number;
-      consumed?: Array<{
-        collectible_id: string;
-        used: number;
-        used_capit?: number;
-        used_trade?: number;
-      }>;
     } | null;
     if (typeof res?.free_tokens === 'number') setFreeTokens(res.free_tokens);
-    if (Array.isArray(res?.consumed)) {
-      setOwnedItems((curr) => {
-        const next = { ...curr };
-        res.consumed?.forEach((c) => {
-          const key = `${seriesId}:${c.collectible_id}`;
-          const prev = next[key];
-          if (!prev) return;
-          next[key] = {
-            ...prev,
-            quantity: Math.max(1, prev.quantity - c.used),
-            capitQuantity: Math.max(0, prev.capitQuantity - (c.used_capit ?? 0)),
-            tradeQuantity: Math.max(0, prev.tradeQuantity - (c.used_trade ?? 0)),
-          };
-        });
-        return next;
-      });
-    }
+    setOwnedItems((curr) => {
+      const key = `${seriesId}:${collectibleId}`;
+      const prev = curr[key];
+      if (!prev) return curr;
+      return {
+        ...curr,
+        [key]: {
+          ...prev,
+          quantity: Math.max(1, prev.quantity - (res?.used ?? 1)),
+          capitQuantity: Math.max(0, prev.capitQuantity - (res?.used_capit ?? 0)),
+          tradeQuantity: Math.max(0, prev.tradeQuantity - (res?.used_trade ?? 0)),
+        },
+      };
+    });
     soundEngine.playCoin();
-    setStatusText(`♻️ Recycle Tier ${tier} berhasil! +${res?.reward_tokens ?? 1} CCoin Free!`);
+    setStatusText(`♻️ Berhasil ditukar! +${res?.reward_tokens ?? 1} CCoin Free.`);
+    return true;
   };
 
   const handleRedeemCapit = async (_seriesId?: string) => {
@@ -922,7 +1007,9 @@ export function App() {
       return;
     }
     setActiveSeriesId(nextSeriesId);
-    setCapsules(generateInitialCapsules(18, nextSeriesId));
+    setCapsules(
+      generateInitialCapsules(18, nextSeriesId, Boolean(user && retention.dailyGoldenAvailable))
+    );
   };
 
   const handleLogout = async () => {
@@ -1014,6 +1101,39 @@ export function App() {
         )}
       </div>
 
+      {/* Big Center-Screen Bonus Toast (Skill Feedback / Streak Milestone) */}
+      {bonusBanner && (
+        <div
+          key={bonusBanner.id}
+          className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center px-4 pb-16"
+        >
+          <div
+            className={`animate-pop-in rounded-3xl border-2 px-7 py-4 text-center shadow-2xl backdrop-blur-md ${
+              bonusBanner.tone === 'perfect'
+                ? 'border-yellow-300/85 bg-gradient-to-br from-amber-500/35 via-slate-950/85 to-orange-500/35 shadow-[0_0_50px_rgba(250,204,21,0.5)]'
+                : bonusBanner.tone === 'great'
+                  ? 'border-cyan-300/85 bg-gradient-to-br from-cyan-500/30 via-slate-950/85 to-emerald-500/30 shadow-[0_0_44px_rgba(34,211,238,0.45)]'
+                  : 'border-pink-300/85 bg-gradient-to-br from-pink-500/35 via-slate-950/85 to-amber-500/35 shadow-[0_0_52px_rgba(244,114,182,0.5)]'
+            }`}
+          >
+            <p
+              className={`font-display text-2xl font-bold tracking-wide sm:text-3xl ${
+                bonusBanner.tone === 'perfect'
+                  ? 'text-yellow-200'
+                  : bonusBanner.tone === 'great'
+                    ? 'text-cyan-200'
+                    : 'text-pink-200'
+              }`}
+            >
+              {bonusBanner.title}
+            </p>
+            <p className="mt-1 text-sm font-bold text-white sm:text-base">
+              {bonusBanner.subtitle}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Slide-out Menu Drawer */}
       <MenuDrawer
         open={menuOpen}
@@ -1045,7 +1165,9 @@ export function App() {
         onOpenAlbum={() => setAlbumOpen(true)}
         onOpenLeaderboard={() => setLeaderboardOpen(true)}
         onShuffleCapsules={() => {
-          setCapsules(generateInitialCapsules(18, activeSeriesId));
+          setCapsules(
+            generateInitialCapsules(18, activeSeriesId, Boolean(user && retention.dailyGoldenAvailable))
+          );
           setStatusText('Kapsul di dalam mesin telah diacak ulang!');
         }}
         onToggleMute={() => {
@@ -1260,7 +1382,7 @@ export function App() {
             isLoggedIn={Boolean(user)}
             username={username}
             onRedeemCapit={handleRedeemCapit}
-            onRecycleDuplicates={handleRecycleDuplicates}
+            onSalvageMedallion={handleSalvageMedallion}
             onShared={() => {
               if (!user || !supabaseCapit) return;
               supabaseCapit.rpc('record_share').then(() => {

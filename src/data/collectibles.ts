@@ -472,7 +472,11 @@ export function rollCollectibleOutcome(
 const CAPSULE_COLORS = ['#38bdf8', '#fb7185', '#a855f7', '#4ade80', '#facc15', '#f97316'];
 const ARCHEAN_EGG_COLORS = ['#e6d5b8', '#6b8e4e', '#c07a52', '#708090', '#8c6d46', '#4f807d'];
 
-export function createRandomCapsule(index: number, seriesId = 'archean-genesis'): CapsuleEntity {
+export function createRandomCapsule(
+  index: number,
+  seriesId = 'archean-genesis',
+  forceGolden = false
+): CapsuleEntity {
   let x = 0;
   let z = 0;
   for (let attempt = 0; attempt < 20; attempt++) {
@@ -481,7 +485,7 @@ export function createRandomCapsule(index: number, seriesId = 'archean-genesis')
     if (!(x < -0.65 && z > 0.35)) break;
   }
 
-  const isGolden = Math.random() < 0.12;
+  const isGolden = forceGolden;
   const palette = seriesId === 'archean-genesis' ? ARCHEAN_EGG_COLORS : CAPSULE_COLORS;
   const shellColor = isGolden
     ? '#f59e0b'
@@ -497,6 +501,15 @@ export function createRandomCapsule(index: number, seriesId = 'archean-genesis')
   };
 }
 
-export function generateInitialCapsules(count = 18, seriesId = 'archean-genesis'): CapsuleEntity[] {
-  return Array.from({ length: count }, (_, i) => createRandomCapsule(i, seriesId));
+export function generateInitialCapsules(
+  count = 18,
+  seriesId = 'archean-genesis',
+  allowGoldenChance = false
+): CapsuleEntity[] {
+  // Maksimal 1 Telur Emas per mesin, hanya ada peluang muncul bila misi harian belum terpenuhi
+  const spawnGoldenIndex =
+    allowGoldenChance && Math.random() < 0.5 ? Math.floor(Math.random() * count) : -1;
+  return Array.from({ length: count }, (_, i) =>
+    createRandomCapsule(i, seriesId, i === spawnGoldenIndex)
+  );
 }

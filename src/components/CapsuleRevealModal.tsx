@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Share2, Sparkles, X } from 'lucide-react';
+import { Share2, Sparkles } from 'lucide-react';
 import {
   getSeriesDisplayName,
   TIER_CONFIG,
@@ -79,14 +79,6 @@ export function CapsuleRevealModal({
         className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/15 bg-slate-900/95 p-6 text-center shadow-2xl"
         style={{ boxShadow: `0 0 60px ${cfg.glow}` }}
       >
-        <button
-          onClick={handleClose}
-          className="absolute right-4 top-4 rounded-full bg-white/10 p-1.5 text-slate-300 transition hover:bg-white/20 hover:text-white"
-          aria-label="Tutup"
-        >
-          <X className="h-4 w-4" />
-        </button>
-
         {!opened ? (
           <div className="flex flex-col items-center py-4">
             <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-300">
@@ -113,8 +105,12 @@ export function CapsuleRevealModal({
               />
               {isArcheanEgg ? (
                 <div
-                  className="relative h-36 w-28 overflow-hidden rounded-[50%_50%_46%_46%/62%_62%_38%_38%] shadow-[inset_-12px_-16px_26px_rgba(92,70,45,0.22),inset_10px_12px_22px_rgba(255,255,255,0.75)]"
-                  style={{ backgroundColor: '#f5efe2' }}
+                  className="relative h-36 w-28 overflow-hidden rounded-[50%_50%_46%_46%/62%_62%_38%_38%] shadow-[inset_-12px_-16px_26px_rgba(92,70,45,0.28),inset_10px_12px_22px_rgba(255,255,255,0.75)]"
+                  style={{
+                    background: capsule.isGolden
+                      ? 'radial-gradient(circle at 35% 28%, #fef08a 0%, #fbbf24 55%, #b45309 100%)'
+                      : '#f5efe2',
+                  }}
                 >
                   {/* Varied prehistoric egg speckles (no seam line) */}
                   <span

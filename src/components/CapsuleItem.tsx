@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Sparkles } from '@react-three/drei';
 import { BallCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
 import type { CapsuleEntity } from '../data/collectibles';
@@ -23,8 +24,8 @@ function getEggPatternTexture(spotColor: string, isGolden: boolean): THREE.Canva
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    // Uniform ivory egg base
-    ctx.fillStyle = IVORY_EGG_BASE;
+    // Golden eggs use rich metallic gold base; normal eggs use uniform ivory base
+    ctx.fillStyle = isGolden ? '#fbbf24' : IVORY_EGG_BASE;
     ctx.fillRect(0, 0, size, size);
 
     // Deterministic organic dino-egg spots/speckles using spotColor
@@ -43,7 +44,7 @@ function getEggPatternTexture(spotColor: string, isGolden: boolean): THREE.Canva
       const alpha = isGolden ? 0.55 + rand() * 0.35 : 0.45 + rand() * 0.4;
       ctx.save();
       ctx.globalAlpha = alpha;
-      ctx.fillStyle = isGolden ? '#eab308' : spotColor;
+      ctx.fillStyle = isGolden ? '#fef08a' : spotColor;
       ctx.beginPath();
       ctx.ellipse(x, y, r, r * (0.65 + rand() * 0.5), rand() * Math.PI, 0, Math.PI * 2);
       ctx.fill();
@@ -89,24 +90,24 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
             <meshStandardMaterial
               color="#ffffff"
               map={getEggPatternTexture(capsule.shellColor, isGolden)}
-              roughness={isGolden ? 0.25 : 0.62}
-              metalness={isGolden ? 0.35 : 0.06}
-              emissive={isGolden ? '#d97706' : '#000000'}
-              emissiveIntensity={isGolden ? 0.18 : 0}
+              roughness={isGolden ? 0.18 : 0.62}
+              metalness={isGolden ? 0.78 : 0.06}
+              emissive={isGolden ? '#f59e0b' : '#000000'}
+              emissiveIntensity={isGolden ? 0.42 : 0}
             />
           </mesh>
 
-          {/* Golden relic sparkle gem at top pole for rare eggs */}
+          {/* Sparkling golden dust orbiting the golden egg (moves with the egg when grabbed!) */}
           {isGolden && (
-            <mesh position={[0, 0.215, 0]}>
-              <octahedronGeometry args={[0.045, 0]} />
-              <meshStandardMaterial
-                color="#67e8f9"
-                emissive="#22d3ee"
-                emissiveIntensity={0.9}
-                roughness={0.15}
-              />
-            </mesh>
+            <Sparkles
+              count={14}
+              scale={[0.68, 0.72, 0.68]}
+              size={2.6}
+              speed={0.55}
+              color="#fef08a"
+              opacity={0.9}
+              noise={0.4}
+            />
           )}
         </group>
       ) : (

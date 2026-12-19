@@ -23,7 +23,7 @@ interface AlbumModalProps {
   isLoggedIn: boolean;
   username?: string | null;
   onRedeemCapit: (seriesId: string) => Promise<void>;
-  onRecycleDuplicates: (seriesId: string, tier: 'B' | 'A' | 'SS' | 'SSR') => Promise<void>;
+  onSalvageMedallion: (seriesId: string, collectibleId: string) => Promise<boolean>;
   onShared?: () => void;
   onClose: () => void;
 }
@@ -43,15 +43,15 @@ export function AlbumModal({
   isLoggedIn,
   username = null,
   onRedeemCapit,
-  onRecycleDuplicates,
+  onSalvageMedallion,
   onShared,
   onClose,
 }: AlbumModalProps) {
   const [selectedSeries, setSelectedSeries] = useState<'ALL' | string>('ALL');
   const [tierFilter, setTierFilter] = useState<'ALL' | 'SSR' | 'SS' | 'A' | 'B'>('ALL');
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
-  const [recycleOpen, setRecycleOpen] = useState(false);
-  const [recyclingTier, setRecyclingTier] = useState<'B' | 'A' | 'SS' | 'SSR' | null>(null);
+  const [salvaging, setSalvaging] = useState(false);
+  const [confirmSalvage, setConfirmSalvage] = useState(false);
   const [redeeming, setRedeeming] = useState(false);
   const [inspectedItem, setInspectedItem] = useState<CollectibleItem | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -83,26 +83,28 @@ export function AlbumModal({
     (ltr) => (ownedItems[`${GLOBAL_SERIES_ID}:letter-${ltr}`]?.quantity ?? 0) >= 1
   );
 
-  const dupesByTier = useMemo(() => {
-    const counts = { SSR: 0, SS: 0, A: 0, B: 0 };
-    activeSeriesAnimals.forEach((item) => {
-      const qty = ownedItems[`${activeSeriesId}:${item.id}`]?.quantity ?? 0;
-      if (qty > 1 && (item.tier === 'SSR' || item.tier === 'SS' || item.tier === 'A' || item.tier === 'B')) {
-        counts[item.tier] += qty - 1;
-      }
-    });
-    return counts;
-  }, [activeSeriesAnimals, ownedItems, activeSeriesId]);
+  const getSalvageRule = (item: CollectibleItem) => {
+    if (item.kind !== 'animal') return null;
+    if (item.tier === 'B') return { need: 2, reward: 1, minQty: 3 };
+    if (item.tier === 'A') return { need: 1, reward: 1, minQty: 2 };
+    if (item.tier === 'SS') return { need: 1, reward: 4, minQty: 2 };
+    if (item.tier === 'SSR') return { need: 1, reward: 5, minQty: 2 };
+    return null;
+  };
 
-  const totalDupes = dupesByTier.SSR + dupesByTier.SS + dupesByTier.A + dupesByTier.B;
-
-  const handleRecycle = async (tier: 'B' | 'A' | 'SS' | 'SSR') => {
-    if (!isLoggedIn || recyclingTier) return;
-    setRecyclingTier(tier);
+  const handleSalvage = async (item: CollectibleItem) => {
+    if (!isLoggedIn || salvaging) return;
+    setSalvaging(true);
+    setShareNote(null);
     try {
-      await onRecycleDuplicates(activeSeriesId, tier);
+      const ok = await onSalvageMedallion(item.seriesId, item.id);
+      if (ok) {
+        setConfirmSalvage(false);
+        const rule = getSalvageRule(item);
+        setShareNote(`Berhasil ditukar! +${rule?.reward ?? 1} CCoin Free.`);
+      }
     } finally {
-      setRecyclingTier(null);
+      setSalvaging(false);
     }
   };
 
@@ -324,84 +326,6 @@ export function AlbumModal({
             </div>
           </section>
 
-          {/* Segment Recycle Duplikat → CCoin Free (selalu sisakan min. 1 copy) */}
-          {isLoggedIn && (
-            <section className="overflow-hidden rounded-2xl border border-emerald-400/20 bg-slate-900/60">
-              <button
-                type="button"
-                onClick={() => setRecycleOpen((v) => !v)}
-                aria-expanded={recycleOpen}
-                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left transition hover:bg-white/5 sm:px-4"
-              >
-                <div className="flex items-center gap-2">
-                  <Recycle className="h-4 w-4 shrink-0 text-emerald-300" />
-                  <div>
-                    <p className="text-xs font-bold text-emerald-200 sm:text-sm">
-                      Recycle Medallion Duplikat ({getSeriesDisplayName(activeSeriesId)})
-                    </p>
-                    <p className="text-[10px] text-slate-400 sm:text-[11px]">
-                      Tukar item kembar jadi CCoin Free • minimal 1 copy selalu disimpan aman.
-                    </p>
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
-                    {totalDupes} duplikat
-                  </span>
-                  <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
-                      recycleOpen ? 'rotate-180 text-emerald-300' : ''
-                    }`}
-                  />
-                </div>
-              </button>
-
-              {recycleOpen && (
-                <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3 sm:grid-cols-4 sm:gap-2.5 sm:p-4">
-                  {(
-                    [
-                      { tier: 'B' as const, need: 3, reward: 1, cls: 'border-amber-500/35 text-amber-200' },
-                      { tier: 'A' as const, need: 2, reward: 1, cls: 'border-slate-300/35 text-slate-200' },
-                      { tier: 'SS' as const, need: 1, reward: 2, cls: 'border-yellow-400/40 text-yellow-200' },
-                      { tier: 'SSR' as const, need: 1, reward: 4, cls: 'border-cyan-400/45 text-cyan-200' },
-                    ]
-                  ).map((rule) => {
-                    const avail = dupesByTier[rule.tier];
-                    const ready = avail >= rule.need;
-                    return (
-                      <div
-                        key={rule.tier}
-                        className={`flex flex-col justify-between rounded-xl border bg-slate-950/70 p-2.5 ${rule.cls}`}
-                      >
-                        <div>
-                          <p className="text-[11px] font-bold">Tier {rule.tier}</p>
-                          <p className="mt-0.5 text-[10px] text-slate-400">
-                            {rule.need} duplikat → <strong className="text-sky-300">+{rule.reward} CCoin</strong>
-                          </p>
-                          <p className="mt-1 text-[10px] text-slate-300">
-                            Tersedia: <strong>{avail}</strong>
-                          </p>
-                        </div>
-                        <button
-                          type="button"
-                          disabled={!ready || recyclingTier !== null}
-                          onClick={() => handleRecycle(rule.tier)}
-                          className={`mt-2 w-full rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
-                            ready
-                              ? 'cursor-pointer bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950 hover:brightness-110 active:scale-95'
-                              : 'border border-white/10 bg-white/5 text-slate-500'
-                          }`}
-                        >
-                          {recyclingTier === rule.tier ? 'Menukar...' : `Tukar +${rule.reward}`}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          )}
-
           {/* Segment Tiap Seri Tema (Urut SSR -> SS -> A -> B) */}
           {visibleSeries.map((series) => {
             const seriesAnimals = getCollectiblesBySeries(series.id)
@@ -549,6 +473,7 @@ export function AlbumModal({
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/88 p-4 sm:bg-black/80 sm:backdrop-blur-md"
           onClick={(e) => {
             e.stopPropagation();
+            setConfirmSalvage(false);
             setInspectedItem(null);
           }}
         >
@@ -559,7 +484,10 @@ export function AlbumModal({
           >
             <button
               type="button"
-              onClick={() => setInspectedItem(null)}
+              onClick={() => {
+                setConfirmSalvage(false);
+                setInspectedItem(null);
+              }}
               className="absolute right-4 top-4 z-10 rounded-full bg-white/10 p-1.5 text-slate-300 transition hover:bg-white/20 hover:text-white"
               aria-label="Tutup inspect 3D"
             >
@@ -584,12 +512,64 @@ export function AlbumModal({
               <p className="mt-2 text-xs font-semibold text-cyan-300">{shareNote}</p>
             )}
 
+            {(() => {
+              const rule = getSalvageRule(inspectedItem);
+              const qty = ownedItems[`${inspectedItem.seriesId}:${inspectedItem.id}`]?.quantity ?? 0;
+              if (!isLoggedIn || !rule) return null;
+              const canSalvage = qty >= rule.minQty;
+              return (
+                <div className="mt-3 rounded-2xl border border-white/10 bg-slate-950/60 p-2.5 text-center">
+                  <p className="text-[11px] text-slate-400">
+                    Dimiliki: <strong className="text-white">x{qty}</strong>
+                    {!canSalvage && (
+                      <>
+                        {' '}• Minimal <strong className="text-slate-200">x{rule.minQty}</strong> untuk tukar
+                      </>
+                    )}
+                  </p>
+
+                  {canSalvage && !confirmSalvage && (
+                    <button
+                      type="button"
+                      disabled={salvaging}
+                      onClick={() => setConfirmSalvage(true)}
+                      className="mt-2 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-emerald-400/35 bg-emerald-500/15 px-3 py-2 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 active:scale-95 disabled:opacity-50"
+                    >
+                      <Recycle className="h-3.5 w-3.5" />
+                      Tukar x{rule.need} (+{rule.reward} CCoin)
+                    </button>
+                  )}
+
+                  {canSalvage && confirmSalvage && (
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        type="button"
+                        disabled={salvaging}
+                        onClick={() => setConfirmSalvage(false)}
+                        className="flex-1 cursor-pointer rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-slate-300 transition hover:bg-white/10"
+                      >
+                        Batal
+                      </button>
+                      <button
+                        type="button"
+                        disabled={salvaging}
+                        onClick={() => handleSalvage(inspectedItem)}
+                        className="flex-1 cursor-pointer rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:brightness-110 active:scale-95 disabled:opacity-50"
+                      >
+                        {salvaging ? 'Memproses...' : `Yakin (+${rule.reward} CCoin)`}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
             {isLoggedIn && (
               <button
                 type="button"
                 onClick={() => handleShareMedallion(inspectedItem)}
                 disabled={sharing}
-                className="font-display mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 px-4 py-2.5 text-sm font-bold text-cyan-100 transition hover:bg-cyan-500/30 active:scale-95 disabled:opacity-50"
+                className="font-display mt-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-cyan-400/40 bg-cyan-500/20 px-4 py-2.5 text-sm font-bold text-cyan-100 transition hover:bg-cyan-500/30 active:scale-95 disabled:opacity-50"
               >
                 <Share2 className="h-4 w-4" />
                 {sharing ? 'Membuat Poster...' : 'Share Medallion'}
