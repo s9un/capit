@@ -29,6 +29,11 @@ D2. Setiap kali user login mencapit, peluang dasar dibagi 2: 30% dapat / 70% tid
 D3. Saat berhasil dapat kapsul, isi di-roll ke 5 tier: Tier C 35%, Tier B 40%, Tier A 20%, Tier SS 4,2% (pity SS+ tiap 25 tangkapan), Tier SSR 0,8% (pity SSR tiap 125 tangkapan).
 D4. Pity system: jika user gagal mencapit (capit gagal/lepas) 10x berturut-turut, muncul popup Bonus Drop Rate untuk 1x main berikutnya dengan peluang berbalik menjadi 90% dapat / 10% tidak dapat.
 D5. Posisi awal capit berada di atas Drop Zone, dan setiap kali selesai mencapit (dapat maupun tidak dapat), capitan otomatis kembali ke posisi Drop Zone.
+D6. Retensi & Misi (khusus user login, reset GMT+7):
+    - Play Streak 7 Hari (naik hanya bila bermain minimal 1× hari itu): Hari ke-3 bonus +1 CCoin Free; Hari ke-7 bonus +3 CCoin Free + Pity Bonus 90%.
+    - 3 Misi Harian (+1 CCoin Free masing-masing): Main 3×, Bidikan Presisi 1× (+5%/+10%), dan Share Poster 1×.
+    - Telur Emas Harian (1×/hari): menangkap telur bercorak emas di mesin memberi boost peluang Tier A+ (B 20%, A 55%, SS 20%, SSR 5%).
+    - Target Mingguan (reset Senin 00:00 WIB): tangkap 5 kapsul → klaim 1 Medallion baru acak (prioritas Tier B/A yang belum dimiliki).
 
 [E. TIER HADIAH (MEDALLION)]
 E1. Jangan gunakan kata "HEWAN" atau "Collectibles ME" pada hadiah, gunakan sebutan "Medallion".
@@ -89,6 +94,6 @@ I3. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: BULAN DEPAN): seri
   - src/data/collectibles.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, Medallion3D.tsx — 90 Medallion (Archean Genesis), Medallion huruf C-A-P-I-T universal (`global`), Medallion 4-layer CSS 3D & WebGL 3D 360°, mode scalable
   - src/MedallionPreviewPage.tsx — Halaman galeri preview koleksi (`?preview=cards` di dev)
   - src/utils/sharePoster.ts — Generator poster share 9:16 (hasil capit, album, leaderboard) dengan watermark `@username`
-  - src/components/AlbumModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
+  - src/components/AlbumModal.tsx, MissionsModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
   - public/prizes/archean-genesis/ssr-01..05.jpg, ss-01..10.jpg, a-01..25.jpg, b-01..50.jpg, public/prizes/medallion-back.jpg, public/cabinets/archean-genesis/*.jpg & public/privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
   - supabase/schema.sql — Schema terisolasi `capit` (wallets, series, user_collectibles, game_config, & RPC CAPIT)

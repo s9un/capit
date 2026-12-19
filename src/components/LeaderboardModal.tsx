@@ -21,6 +21,7 @@ interface LeaderboardModalProps {
   open: boolean;
   activeSeriesId: string;
   currentUsername: string | null;
+  onShared?: () => void;
   onClose: () => void;
 }
 
@@ -28,6 +29,7 @@ export function LeaderboardModal({
   open,
   activeSeriesId,
   currentUsername,
+  onShared,
   onClose,
 }: LeaderboardModalProps) {
   const [userSelectedSeries, setUserSelectedSeries] = useState<string | null>(null);
@@ -46,7 +48,7 @@ export function LeaderboardModal({
     if (!currentUsername || sharingRank) return;
     setSharingRank(true);
     try {
-      await shareLeaderboardPoster({
+      const res = await shareLeaderboardPoster({
         seriesName: getSeriesDisplayName(selectedSeries),
         rank,
         username: row.username,
@@ -57,6 +59,7 @@ export function LeaderboardModal({
         a: row.a_count,
         b: row.b_count,
       });
+      if (res === 'shared' || res === 'downloaded') onShared?.();
     } finally {
       setSharingRank(false);
     }

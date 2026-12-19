@@ -15,6 +15,7 @@ interface CapsuleRevealModalProps {
   prize: CollectibleItem | null;
   isGuest?: boolean;
   username?: string | null;
+  onShared?: () => void;
   onClose: () => void;
 }
 
@@ -23,6 +24,7 @@ export function CapsuleRevealModal({
   prize,
   isGuest = false,
   username = null,
+  onShared,
   onClose,
 }: CapsuleRevealModalProps) {
   const [opened, setOpened] = useState(false);
@@ -57,8 +59,13 @@ export function CapsuleRevealModal({
         username,
         contextLabel: 'BARU SAJA DIDAPAT!',
       });
-      if (result === 'downloaded') setShareNote('Poster diunduh & teks disalin!');
-      else if (result === 'shared') setShareNote('Berhasil dibagikan!');
+      if (result === 'downloaded') {
+        setShareNote('Poster diunduh & teks disalin!');
+        onShared?.();
+      } else if (result === 'shared') {
+        setShareNote('Berhasil dibagikan!');
+        onShared?.();
+      }
     } catch {
       setShareNote('Gagal membuat poster share.');
     } finally {

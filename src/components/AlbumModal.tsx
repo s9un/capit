@@ -23,6 +23,7 @@ interface AlbumModalProps {
   isLoggedIn: boolean;
   username?: string | null;
   onRedeemCapit: (seriesId: string) => Promise<void>;
+  onShared?: () => void;
   onClose: () => void;
 }
 
@@ -41,6 +42,7 @@ export function AlbumModal({
   isLoggedIn,
   username = null,
   onRedeemCapit,
+  onShared,
   onClose,
 }: AlbumModalProps) {
   const [selectedSeries, setSelectedSeries] = useState<'ALL' | string>('ALL');
@@ -106,8 +108,13 @@ export function AlbumModal({
         tierCounts: counts,
         username,
       });
-      if (result === 'downloaded') setShareNote('Poster diunduh & teks disalin!');
-      else if (result === 'shared') setShareNote('Berhasil dibagikan!');
+      if (result === 'downloaded') {
+        setShareNote('Poster diunduh & teks disalin!');
+        onShared?.();
+      } else if (result === 'shared') {
+        setShareNote('Berhasil dibagikan!');
+        onShared?.();
+      }
     } catch {
       setShareNote('Gagal membuat poster.');
     } finally {
@@ -125,8 +132,13 @@ export function AlbumModal({
         username,
         contextLabel: 'KOLEKSI SAYA',
       });
-      if (result === 'downloaded') setShareNote('Poster diunduh & teks disalin!');
-      else if (result === 'shared') setShareNote('Berhasil dibagikan!');
+      if (result === 'downloaded') {
+        setShareNote('Poster diunduh & teks disalin!');
+        onShared?.();
+      } else if (result === 'shared') {
+        setShareNote('Berhasil dibagikan!');
+        onShared?.();
+      }
     } catch {
       setShareNote('Gagal membuat poster.');
     } finally {

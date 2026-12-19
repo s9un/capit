@@ -18,8 +18,36 @@ create table if not exists capit.wallets (
   pending_catch boolean not null default false,
   pending_used_pity boolean not null default false,
   last_daily_claim_date date,
+  streak_days integer not null default 0,
+  last_play_date_wib date,
+  daily_mission_date_wib date,
+  daily_plays integer not null default 0,
+  daily_skill_hits integer not null default 0,
+  daily_shares integer not null default 0,
+  daily_claimed_plays boolean not null default false,
+  daily_claimed_skill boolean not null default false,
+  daily_claimed_share boolean not null default false,
+  daily_golden_claimed_date date,
+  weekly_start_date_wib date,
+  weekly_catches integer not null default 0,
+  weekly_reward_claimed boolean not null default false,
   updated_at timestamptz not null default now()
 );
+
+-- Migrasi aman untuk database live yang sudah ada
+alter table capit.wallets add column if not exists streak_days integer not null default 0;
+alter table capit.wallets add column if not exists last_play_date_wib date;
+alter table capit.wallets add column if not exists daily_mission_date_wib date;
+alter table capit.wallets add column if not exists daily_plays integer not null default 0;
+alter table capit.wallets add column if not exists daily_skill_hits integer not null default 0;
+alter table capit.wallets add column if not exists daily_shares integer not null default 0;
+alter table capit.wallets add column if not exists daily_claimed_plays boolean not null default false;
+alter table capit.wallets add column if not exists daily_claimed_skill boolean not null default false;
+alter table capit.wallets add column if not exists daily_claimed_share boolean not null default false;
+alter table capit.wallets add column if not exists daily_golden_claimed_date date;
+alter table capit.wallets add column if not exists weekly_start_date_wib date;
+alter table capit.wallets add column if not exists weekly_catches integer not null default 0;
+alter table capit.wallets add column if not exists weekly_reward_claimed boolean not null default false;
 
 -- 2. Tabel Series Hadiah CAPIT
 create table if not exists capit.series (
@@ -489,6 +517,7 @@ as $$
 declare
   uid uuid := auth.uid();
   w record;
+  today_wib date := (now() at time zone 'Asia/Jakarta')::date;
   cfg_normal numeric := 30;
   cfg_pity numeric := 90;
   safe_aim_bonus numeric := least(10, greatest(0, coalesce(aim_bonus, 0)));
@@ -496,6 +525,16 @@ declare
   will_catch boolean;
   next_free integer;
   next_paid integer;
+  next_streak integer;
+  streak_bonus_tokens integer := 0;
+  streak_bonus_pity boolean := false;
+  next_daily_plays integer;
+  next_daily_skill integer;
+  next_daily_shares integer;
+  next_claimed_plays boolean;
+  next_claimed_skill boolean;
+  next_claimed_share boolean;
+  next_pity_active boolean;
 begin
   if uid is null then
     raise exception 'Not authenticated';
@@ -531,6 +570,44 @@ begin
   );
   will_catch := (random() * 100) < effective_chance;
 
+  -- Reset counter misi harian bila berganti hari GMT+7
+  if w.daily_mission_date_wib is distinct from today_wib then
+    next_daily_plays := 1;
+    next_daily_skill := case when safe_aim_bonus >= 5 then 1 else 0 end;
+    next_daily_shares := 0;
+    next_claimed_plays := false;
+    next_claimed_skill := false;
+    next_claimed_share := false;
+  else
+    next_daily_plays := coalesce(w.daily_plays, 0) + 1;
+    next_daily_skill := coalesce(w.daily_skill_hits, 0) + (case when safe_aim_bonus >= 5 then 1 else 0 end);
+    next_daily_shares := coalesce(w.daily_shares, 0);
+    next_claimed_plays := coalesce(w.daily_claimed_plays, false);
+    next_claimed_skill := coalesce(w.daily_claimed_skill, false);
+    next_claimed_share := coalesce(w.daily_claimed_share, false);
+  end if;
+
+  -- Play Streak 7 Hari (naik hanya jika bermain minimal 1x di hari itu GMT+7)
+  if w.last_play_date_wib = today_wib then
+    next_streak := coalesce(w.streak_days, 1);
+  elsif w.last_play_date_wib = (today_wib - 1) then
+    next_streak := least(7, coalesce(w.streak_days, 0) + 1);
+    if coalesce(w.streak_days, 0) >= 7 then
+      next_streak := 1;
+    end if;
+    if next_streak = 3 then
+      streak_bonus_tokens := 1;
+    elsif next_streak = 7 then
+      streak_bonus_tokens := 3;
+      streak_bonus_pity := true;
+    end if;
+  else
+    next_streak := 1;
+  end if;
+
+  next_free := next_free + streak_bonus_tokens;
+  next_pity_active := streak_bonus_pity;
+
   perform set_config('capit.trusted_rpc', '1', true);
 
   update capit.wallets
@@ -541,7 +618,16 @@ begin
     pending_catch = will_catch,
     pending_used_pity = coalesce(w.pity_bonus_active, false),
     pity_counter = case when coalesce(w.pity_bonus_active, false) then 0 else w.pity_counter end,
-    pity_bonus_active = false,
+    pity_bonus_active = next_pity_active,
+    streak_days = next_streak,
+    last_play_date_wib = today_wib,
+    daily_mission_date_wib = today_wib,
+    daily_plays = next_daily_plays,
+    daily_skill_hits = next_daily_skill,
+    daily_shares = next_daily_shares,
+    daily_claimed_plays = next_claimed_plays,
+    daily_claimed_skill = next_claimed_skill,
+    daily_claimed_share = next_claimed_share,
     updated_at = now()
   where user_id = uid
   returning * into w;
@@ -554,7 +640,12 @@ begin
     'pending_plays', w.pending_plays,
     'will_catch', will_catch,
     'aim_bonus', safe_aim_bonus,
-    'effective_chance', effective_chance
+    'effective_chance', effective_chance,
+    'streak_days', w.streak_days,
+    'streak_bonus_tokens', streak_bonus_tokens,
+    'streak_bonus_pity', streak_bonus_pity,
+    'daily_plays', w.daily_plays,
+    'daily_skill_hits', w.daily_skill_hits
   );
 end;
 $$;
@@ -562,8 +653,10 @@ $$;
 -- 10. RPC Server Resmi: Roll & Catat Hasil Tangkapan Berhasil (100% Server-Authoritative RNG)
 drop function if exists capit.record_catch(text, text, text);
 drop function if exists capit.record_catch(text);
+drop function if exists capit.record_catch(text, boolean);
 create or replace function capit.record_catch(
-  target_series text default 'archean-genesis'
+  target_series text default 'archean-genesis',
+  is_golden boolean default false
 )
 returns jsonb
 language plpgsql
@@ -573,6 +666,9 @@ declare
   uid uuid := auth.uid();
   w record;
   cfg record;
+  today_wib date := (now() at time zone 'Asia/Jakarta')::date;
+  week_start date := date_trunc('week', (now() at time zone 'Asia/Jakarta')::date)::date;
+  used_golden boolean := false;
   total_rate numeric;
   roll_val numeric;
   chosen_tier text;
@@ -581,6 +677,8 @@ declare
   idx integer;
   next_ss_pity integer;
   next_ssr_pity integer;
+  next_weekly_catches integer;
+  next_weekly_claimed boolean;
   pool_size integer;
 begin
   if uid is null then
@@ -613,23 +711,38 @@ begin
   from capit.game_config
   where id = 'default';
 
-  total_rate := coalesce(cfg.tier_c, 35) + coalesce(cfg.tier_b, 40) + coalesce(cfg.tier_a, 20)
-              + coalesce(cfg.tier_ss, 4.2) + coalesce(cfg.tier_ssr, 0.8);
-  if total_rate <= 0 then
-    total_rate := 100;
-  end if;
-
-  roll_val := random() * total_rate;
-  if roll_val < cfg.tier_ssr then
-    chosen_tier := 'SSR';
-  elsif roll_val < cfg.tier_ssr + cfg.tier_ss then
-    chosen_tier := 'SS';
-  elsif roll_val < cfg.tier_ssr + cfg.tier_ss + cfg.tier_a then
-    chosen_tier := 'A';
-  elsif roll_val < cfg.tier_ssr + cfg.tier_ss + cfg.tier_a + cfg.tier_b then
-    chosen_tier := 'B';
+  -- Telur Harian Spesial (Daily Golden Egg): 1x/hari boost peluang Tier A+
+  if coalesce(is_golden, false) and (w.daily_golden_claimed_date is distinct from today_wib) then
+    used_golden := true;
+    roll_val := random() * 100;
+    if roll_val < 5 then
+      chosen_tier := 'SSR';
+    elsif roll_val < 25 then
+      chosen_tier := 'SS';
+    elsif roll_val < 80 then
+      chosen_tier := 'A';
+    else
+      chosen_tier := 'B';
+    end if;
   else
-    chosen_tier := 'C';
+    total_rate := coalesce(cfg.tier_c, 35) + coalesce(cfg.tier_b, 40) + coalesce(cfg.tier_a, 20)
+                + coalesce(cfg.tier_ss, 4.2) + coalesce(cfg.tier_ssr, 0.8);
+    if total_rate <= 0 then
+      total_rate := 100;
+    end if;
+
+    roll_val := random() * total_rate;
+    if roll_val < cfg.tier_ssr then
+      chosen_tier := 'SSR';
+    elsif roll_val < cfg.tier_ssr + cfg.tier_ss then
+      chosen_tier := 'SS';
+    elsif roll_val < cfg.tier_ssr + cfg.tier_ss + cfg.tier_a then
+      chosen_tier := 'A';
+    elsif roll_val < cfg.tier_ssr + cfg.tier_ss + cfg.tier_a + cfg.tier_b then
+      chosen_tier := 'B';
+    else
+      chosen_tier := 'C';
+    end if;
   end if;
 
   -- Rare-tier pity: garansi SS+ dan SSR jika melewati batas tangkapan berturut-turut
@@ -676,6 +789,14 @@ begin
     chosen_id := 'b-' || lpad(idx::text, 2, '0');
   end if;
 
+  if w.weekly_start_date_wib is distinct from week_start then
+    next_weekly_catches := 1;
+    next_weekly_claimed := false;
+  else
+    next_weekly_catches := coalesce(w.weekly_catches, 0) + 1;
+    next_weekly_claimed := coalesce(w.weekly_reward_claimed, false);
+  end if;
+
   perform set_config('capit.trusted_rpc', '1', true);
 
   update capit.wallets
@@ -687,6 +808,10 @@ begin
     pity_bonus_active = false,
     ss_pity_counter = next_ss_pity,
     ssr_pity_counter = next_ssr_pity,
+    daily_golden_claimed_date = case when used_golden then today_wib else w.daily_golden_claimed_date end,
+    weekly_start_date_wib = week_start,
+    weekly_catches = next_weekly_catches,
+    weekly_reward_claimed = next_weekly_claimed,
     updated_at = now()
   where user_id = uid;
 
@@ -714,7 +839,9 @@ begin
     'collectible_id', chosen_id,
     'tier', chosen_tier,
     'ss_pity_counter', next_ss_pity,
-    'ssr_pity_counter', next_ssr_pity
+    'ssr_pity_counter', next_ssr_pity,
+    'used_golden', used_golden,
+    'weekly_catches', next_weekly_catches
   );
 end;
 $$;
@@ -773,12 +900,291 @@ begin
 end;
 $$;
 
+-- 12. RPC Retensi: Play Streak 7 Hari, 3 Misi Harian, Daily Golden Egg & Target Mingguan
+drop function if exists capit.get_retention_state();
+create or replace function capit.get_retention_state()
+returns jsonb
+language plpgsql
+security definer set search_path = capit, public
+as $$
+declare
+  uid uuid := auth.uid();
+  w record;
+  today_wib date := (now() at time zone 'Asia/Jakarta')::date;
+  week_start date := date_trunc('week', (now() at time zone 'Asia/Jakarta')::date)::date;
+  eff_streak integer;
+  eff_daily_plays integer;
+  eff_daily_skill integer;
+  eff_daily_shares integer;
+  eff_claimed_plays boolean;
+  eff_claimed_skill boolean;
+  eff_claimed_share boolean;
+  eff_weekly_catches integer;
+  eff_weekly_claimed boolean;
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into w from capit.wallets where user_id = uid;
+  if not found then
+    return jsonb_build_object(
+      'streak_days', 0,
+      'played_today', false,
+      'daily_plays', 0,
+      'daily_skill_hits', 0,
+      'daily_shares', 0,
+      'daily_claimed_plays', false,
+      'daily_claimed_skill', false,
+      'daily_claimed_share', false,
+      'daily_golden_available', true,
+      'weekly_catches', 0,
+      'weekly_reward_claimed', false
+    );
+  end if;
+
+  eff_streak := case
+    when w.last_play_date_wib = today_wib or w.last_play_date_wib = (today_wib - 1) then coalesce(w.streak_days, 0)
+    else 0
+  end;
+
+  if w.daily_mission_date_wib = today_wib then
+    eff_daily_plays := coalesce(w.daily_plays, 0);
+    eff_daily_skill := coalesce(w.daily_skill_hits, 0);
+    eff_daily_shares := coalesce(w.daily_shares, 0);
+    eff_claimed_plays := coalesce(w.daily_claimed_plays, false);
+    eff_claimed_skill := coalesce(w.daily_claimed_skill, false);
+    eff_claimed_share := coalesce(w.daily_claimed_share, false);
+  else
+    eff_daily_plays := 0;
+    eff_daily_skill := 0;
+    eff_daily_shares := 0;
+    eff_claimed_plays := false;
+    eff_claimed_skill := false;
+    eff_claimed_share := false;
+  end if;
+
+  if w.weekly_start_date_wib = week_start then
+    eff_weekly_catches := coalesce(w.weekly_catches, 0);
+    eff_weekly_claimed := coalesce(w.weekly_reward_claimed, false);
+  else
+    eff_weekly_catches := 0;
+    eff_weekly_claimed := false;
+  end if;
+
+  return jsonb_build_object(
+    'streak_days', eff_streak,
+    'played_today', (w.last_play_date_wib = today_wib),
+    'daily_plays', eff_daily_plays,
+    'daily_skill_hits', eff_daily_skill,
+    'daily_shares', eff_daily_shares,
+    'daily_claimed_plays', eff_claimed_plays,
+    'daily_claimed_skill', eff_claimed_skill,
+    'daily_claimed_share', eff_claimed_share,
+    'daily_golden_available', (w.daily_golden_claimed_date is distinct from today_wib),
+    'weekly_catches', eff_weekly_catches,
+    'weekly_reward_claimed', eff_weekly_claimed
+  );
+end;
+$$;
+
+drop function if exists capit.record_share();
+create or replace function capit.record_share()
+returns jsonb
+language plpgsql
+security definer set search_path = capit, public
+as $$
+declare
+  uid uuid := auth.uid();
+  w record;
+  today_wib date := (now() at time zone 'Asia/Jakarta')::date;
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into w from capit.wallets where user_id = uid for update;
+  if not found then
+    return jsonb_build_object('ok', false);
+  end if;
+
+  perform set_config('capit.trusted_rpc', '1', true);
+  if w.daily_mission_date_wib is distinct from today_wib then
+    update capit.wallets
+    set
+      daily_mission_date_wib = today_wib,
+      daily_plays = 0,
+      daily_skill_hits = 0,
+      daily_shares = 1,
+      daily_claimed_plays = false,
+      daily_claimed_skill = false,
+      daily_claimed_share = false,
+      updated_at = now()
+    where user_id = uid;
+  else
+    update capit.wallets
+    set
+      daily_shares = coalesce(daily_shares, 0) + 1,
+      updated_at = now()
+    where user_id = uid;
+  end if;
+  perform set_config('capit.trusted_rpc', '0', true);
+
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+drop function if exists capit.claim_daily_mission(text);
+create or replace function capit.claim_daily_mission(mission_key text)
+returns jsonb
+language plpgsql
+security definer set search_path = capit, public
+as $$
+declare
+  uid uuid := auth.uid();
+  w record;
+  today_wib date := (now() at time zone 'Asia/Jakarta')::date;
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  select * into w from capit.wallets where user_id = uid for update;
+  if not found or w.daily_mission_date_wib is distinct from today_wib then
+    raise exception 'Misi belum tersedia hari ini';
+  end if;
+
+  perform set_config('capit.trusted_rpc', '1', true);
+
+  if mission_key = 'plays' then
+    if coalesce(w.daily_claimed_plays, false) or coalesce(w.daily_plays, 0) < 3 then
+      raise exception 'Misi bermain 3x belum siap diklaim';
+    end if;
+    update capit.wallets
+    set free_tokens = free_tokens + 1, daily_claimed_plays = true, updated_at = now()
+    where user_id = uid
+    returning * into w;
+  elsif mission_key = 'skill' then
+    if coalesce(w.daily_claimed_skill, false) or coalesce(w.daily_skill_hits, 0) < 1 then
+      raise exception 'Misi bidikan presisi belum siap diklaim';
+    end if;
+    update capit.wallets
+    set free_tokens = free_tokens + 1, daily_claimed_skill = true, updated_at = now()
+    where user_id = uid
+    returning * into w;
+  elsif mission_key = 'share' then
+    if coalesce(w.daily_claimed_share, false) or coalesce(w.daily_shares, 0) < 1 then
+      raise exception 'Misi share poster belum siap diklaim';
+    end if;
+    update capit.wallets
+    set free_tokens = free_tokens + 1, daily_claimed_share = true, updated_at = now()
+    where user_id = uid
+    returning * into w;
+  else
+    raise exception 'Misi tidak dikenal';
+  end if;
+
+  perform set_config('capit.trusted_rpc', '0', true);
+
+  return jsonb_build_object(
+    'ok', true,
+    'free_tokens', w.free_tokens,
+    'mission_key', mission_key
+  );
+end;
+$$;
+
+drop function if exists capit.claim_weekly_reward(text);
+create or replace function capit.claim_weekly_reward(target_series text default 'archean-genesis')
+returns jsonb
+language plpgsql
+security definer set search_path = capit, public
+as $$
+declare
+  uid uuid := auth.uid();
+  w record;
+  week_start date := date_trunc('week', (now() at time zone 'Asia/Jakarta')::date)::date;
+  chosen_id text;
+  chosen_tier text;
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  if not exists (
+    select 1 from capit.series where id = target_series and is_active = true
+  ) then
+    raise exception 'Series belum aktif';
+  end if;
+
+  select * into w from capit.wallets where user_id = uid for update;
+  if not found or w.weekly_start_date_wib is distinct from week_start then
+    raise exception 'Target mingguan belum tercapai';
+  end if;
+  if coalesce(w.weekly_reward_claimed, false) then
+    raise exception 'Hadiah mingguan sudah diklaim minggu ini';
+  end if;
+  if coalesce(w.weekly_catches, 0) < 5 then
+    raise exception 'Tangkap minimal 5 kapsul minggu ini untuk klaim hadiah';
+  end if;
+
+  -- Prioritaskan Medallion Tier A atau B yang BELUM dimiliki
+  select pool.id, pool.tier into chosen_id, chosen_tier
+  from (
+    select 'a-' || lpad(g::text, 2, '0') as id, 'A'::text as tier from generate_series(1, 25) g
+    union all
+    select 'b-' || lpad(g::text, 2, '0') as id, 'B'::text as tier from generate_series(1, 50) g
+  ) pool
+  left join capit.user_collectibles uc
+    on uc.user_id = uid and uc.series_id = target_series and uc.collectible_id = pool.id
+  order by (case when coalesce(uc.quantity, 0) = 0 then 0 else 1 end), random()
+  limit 1;
+
+  perform set_config('capit.trusted_rpc', '1', true);
+
+  update capit.wallets
+  set weekly_reward_claimed = true, updated_at = now()
+  where user_id = uid;
+
+  insert into capit.user_collectibles (
+    user_id, series_id, collectible_id, tier,
+    quantity, capit_quantity, trade_quantity, traded_from_usernames,
+    first_obtained_at, last_obtained_at
+  )
+  values (
+    uid, target_series, chosen_id, chosen_tier,
+    1, 1, 0, '{}', now(), now()
+  )
+  on conflict (user_id, series_id, collectible_id) do update set
+    quantity = capit.user_collectibles.quantity + 1,
+    capit_quantity = capit.user_collectibles.capit_quantity + 1,
+    last_obtained_at = now();
+
+  perform set_config('capit.trusted_rpc', '0', true);
+
+  return jsonb_build_object(
+    'ok', true,
+    'series_id', target_series,
+    'collectible_id', chosen_id,
+    'tier', chosen_tier
+  );
+end;
+$$;
+
 revoke all on function capit.use_token(numeric) from public;
-revoke all on function capit.record_catch(text) from public;
+revoke all on function capit.record_catch(text, boolean) from public;
 revoke all on function capit.record_miss() from public;
 revoke all on function capit.claim_daily_tokens() from public;
 revoke all on function capit.redeem_capit(text) from public;
+revoke all on function capit.get_retention_state() from public;
+revoke all on function capit.record_share() from public;
+revoke all on function capit.claim_daily_mission(text) from public;
+revoke all on function capit.claim_weekly_reward(text) from public;
 
 grant execute on function capit.use_token(numeric) to authenticated;
-grant execute on function capit.record_catch(text) to authenticated;
+grant execute on function capit.record_catch(text, boolean) to authenticated;
 grant execute on function capit.record_miss() to authenticated;
+grant execute on function capit.get_retention_state() to authenticated;
+grant execute on function capit.record_share() to authenticated;
+grant execute on function capit.claim_daily_mission(text) to authenticated;
+grant execute on function capit.claim_weekly_reward(text) to authenticated;

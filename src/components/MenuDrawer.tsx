@@ -1,4 +1,5 @@
 import {
+  CalendarCheck,
   Crown,
   Layers,
   LogIn,
@@ -20,12 +21,14 @@ interface MenuDrawerProps {
   activeSeriesId: string;
   unlockedAnimalsCount: number;
   totalActiveAnimals: number;
+  hasClaimableMission?: boolean;
   muted: boolean;
   onClose: () => void;
   onLogout: () => void;
   onOpenAuth: () => void;
   onGameModeChange: (id: GameModeId) => void;
   onSeriesChange: (seriesId: string) => void;
+  onOpenMissions: () => void;
   onOpenAlbum: () => void;
   onOpenLeaderboard: () => void;
   onShuffleCapsules: () => void;
@@ -40,12 +43,14 @@ export function MenuDrawer({
   activeSeriesId,
   unlockedAnimalsCount,
   totalActiveAnimals,
+  hasClaimableMission = false,
   muted,
   onClose,
   onLogout,
   onOpenAuth,
   onGameModeChange,
   onSeriesChange,
+  onOpenMissions,
   onOpenAlbum,
   onOpenLeaderboard,
   onShuffleCapsules,
@@ -148,6 +153,26 @@ export function MenuDrawer({
 
           {/* Actions */}
           <div className="space-y-2">
+            {isLoggedIn && (
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenMissions();
+                }}
+                className="flex w-full items-center justify-between rounded-xl border border-cyan-400/25 bg-cyan-500/10 px-3.5 py-2.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/20"
+              >
+                <span className="flex items-center gap-2.5">
+                  <CalendarCheck className="h-4 w-4 text-cyan-300" />
+                  Misi &amp; Play Streak
+                </span>
+                {hasClaimableMission && (
+                  <span className="rounded-full bg-pink-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                    Klaim!
+                  </span>
+                )}
+              </button>
+            )}
+
             <button
               onClick={() => {
                 onClose();

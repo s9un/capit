@@ -1,4 +1,4 @@
-import { Coins, Flame, LogIn, Menu } from 'lucide-react';
+import { CalendarCheck, Coins, Flame, LogIn, Menu } from 'lucide-react';
 import { getTimeUntilWibMidnight } from '../utils/timeWib';
 
 interface GameHudProps {
@@ -9,9 +9,11 @@ interface GameHudProps {
   pityBonusActive: boolean;
   pityCounter: number;
   pityThreshold: number;
+  hasClaimableMission?: boolean;
   onOpenMenu: () => void;
   onOpenAuth: () => void;
   onOpenSaweria: () => void;
+  onOpenMissions: () => void;
 }
 
 export function GameHud({
@@ -22,9 +24,11 @@ export function GameHud({
   pityBonusActive,
   pityCounter,
   pityThreshold,
+  hasClaimableMission = false,
   onOpenMenu,
   onOpenAuth,
   onOpenSaweria,
+  onOpenMissions,
 }: GameHudProps) {
   return (
     <header className="pointer-events-none fixed inset-x-0 top-0 z-20 flex items-start justify-between gap-2 p-3 sm:p-4">
@@ -115,19 +119,38 @@ export function GameHud({
         </div>
 
         {isLoggedIn && (
-          <div
-            className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md ${
-              pityBonusActive
-                ? 'border-amber-400/70 bg-amber-500/25 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.35)]'
-                : 'border-white/10 bg-slate-950/75 text-slate-300'
-            }`}
-          >
-            <Flame
-              className={`h-3 w-3 ${
-                pityBonusActive ? 'animate-pulse text-amber-300' : 'text-amber-400'
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={onOpenMissions}
+              className={`relative flex cursor-pointer items-center gap-1 rounded-xl border px-2.5 py-1 text-[11px] font-bold backdrop-blur-md transition active:scale-95 ${
+                hasClaimableMission
+                  ? 'border-cyan-400/70 bg-cyan-500/25 text-cyan-100 shadow-[0_0_16px_rgba(34,211,238,0.35)]'
+                  : 'border-white/10 bg-slate-950/75 text-slate-200 hover:bg-white/10'
               }`}
-            />
-            <span>{pityBonusActive ? 'PITY 90%!' : `Pity ${pityCounter}/${pityThreshold}`}</span>
+              title="Misi & Play Streak"
+            >
+              <CalendarCheck className="h-3 w-3 text-cyan-300" />
+              <span>Misi</span>
+              {hasClaimableMission && (
+                <span className="absolute -right-1 -top-1 h-2.5 w-2.5 animate-pulse rounded-full bg-pink-500 ring-2 ring-slate-950" />
+              )}
+            </button>
+
+            <div
+              className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-md ${
+                pityBonusActive
+                  ? 'border-amber-400/70 bg-amber-500/25 text-amber-200 shadow-[0_0_16px_rgba(251,191,36,0.35)]'
+                  : 'border-white/10 bg-slate-950/75 text-slate-300'
+              }`}
+            >
+              <Flame
+                className={`h-3 w-3 ${
+                  pityBonusActive ? 'animate-pulse text-amber-300' : 'text-amber-400'
+                }`}
+              />
+              <span>{pityBonusActive ? 'PITY 90%!' : `Pity ${pityCounter}/${pityThreshold}`}</span>
+            </div>
           </div>
         )}
       </div>
