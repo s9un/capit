@@ -1,6 +1,7 @@
 import {
   CalendarCheck,
   Crown,
+  Download,
   Layers,
   LogIn,
   LogOut,
@@ -22,6 +23,7 @@ interface MenuDrawerProps {
   unlockedAnimalsCount: number;
   totalActiveAnimals: number;
   hasClaimableMission?: boolean;
+  canInstallApp?: boolean;
   muted: boolean;
   onClose: () => void;
   onLogout: () => void;
@@ -33,6 +35,7 @@ interface MenuDrawerProps {
   onOpenLeaderboard: () => void;
   onShuffleCapsules: () => void;
   onToggleMute: () => void;
+  onInstallApp?: () => void;
 }
 
 export function MenuDrawer({
@@ -44,6 +47,7 @@ export function MenuDrawer({
   unlockedAnimalsCount,
   totalActiveAnimals,
   hasClaimableMission = false,
+  canInstallApp = false,
   muted,
   onClose,
   onLogout,
@@ -55,6 +59,7 @@ export function MenuDrawer({
   onOpenLeaderboard,
   onShuffleCapsules,
   onToggleMute,
+  onInstallApp,
 }: MenuDrawerProps) {
   if (!open) return null;
 
@@ -217,6 +222,19 @@ export function MenuDrawer({
               )}
               {muted ? 'Suara: Mati (Klik untuk Nyalakan)' : 'Suara: Nyala'}
             </button>
+
+            {canInstallApp && onInstallApp && (
+              <button
+                onClick={() => {
+                  onClose();
+                  onInstallApp();
+                }}
+                className="flex w-full items-center gap-2.5 rounded-xl border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-bold text-emerald-200 hover:bg-emerald-500/25"
+              >
+                <Download className="h-4 w-4 text-emerald-300" />
+                Install Aplikasi CAPIT
+              </button>
+            )}
           </div>
         </div>
 

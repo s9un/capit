@@ -109,6 +109,29 @@ export function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
   const [retention, setRetention] = useState<RetentionState>(EMPTY_RETENTION_STATE);
+  const [installPrompt, setInstallPrompt] = useState<{
+    prompt: () => Promise<void>;
+    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+  } | null>(null);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(
+        e as unknown as {
+          prompt: () => Promise<void>;
+          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+        }
+      );
+    };
+    const onInstalled = () => setInstallPrompt(null);
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
 
   const [clawPhase, setClawPhase] = useState<ClawPhase>('idle');
   const [dropSignal, setDropSignal] = useState(0);
@@ -1150,6 +1173,13 @@ export function App() {
           (retention.weeklyCatches >= 5 && !retention.weeklyRewardClaimed)
         }
         muted={muted}
+        canInstallApp={Boolean(installPrompt)}
+        onInstallApp={async () => {
+          if (!installPrompt) return;
+          await installPrompt.prompt();
+          await installPrompt.userChoice;
+          setInstallPrompt(null);
+        }}
         onClose={() => setMenuOpen(false)}
         onLogout={handleLogout}
         onOpenAuth={() => setAuthModalOpen(true)}

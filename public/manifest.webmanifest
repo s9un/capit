@@ -1,0 +1,21 @@
+{
+  "name": "CAPIT — Game Mesin Capit 3D",
+  "short_name": "CAPIT",
+  "description": "Mainkan CAPIT, game mesin capit 3D online gratis di browser HP dan desktop! Tangkap telur gacha, kumpulkan 90+ Medallion, dan naikkan peringkat leaderboard.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090714",
+  "theme_color": "#090714",
+  "lang": "id",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -94,5 +94,5 @@ I3. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: BULAN DEPAN): seri
   - src/data/collectibles.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, Medallion3D.tsx — 90 Medallion (Archean Genesis), Medallion huruf C-A-P-I-T universal (`global`), Medallion 4-layer CSS 3D & WebGL 3D 360°, mode scalable
   - src/utils/sharePoster.ts — Generator poster share 9:16 (hasil capit, album, leaderboard) dengan watermark `@username`
   - src/components/AlbumModal.tsx, MissionsModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
-  - public/prizes/archean-genesis/ssr-01..05.jpg, ss-01..10.jpg, a-01..25.jpg, b-01..50.jpg, public/prizes/medallion-back.jpg, public/cabinets/archean-genesis/*.jpg & public/privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
+  - public/prizes/archean-genesis/ssr-01..05.jpg, ss-01..10.jpg, a-01..25.jpg, b-01..50.jpg, public/prizes/medallion-back.jpg, public/cabinets/archean-genesis/*.jpg & public/manifest.webmanifest, sw.js, ads.txt, privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
   - supabase/schema.sql — Schema terisolasi `capit` (wallets, series, user_collectibles, game_config, & RPC CAPIT)
