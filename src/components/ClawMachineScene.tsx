@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useRef } from 'react';
+import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, OrbitControls, Sparkles } from '@react-three/drei';
 import { Physics, type RapierRigidBody } from '@react-three/rapier';
@@ -17,6 +17,7 @@ interface ClawMachineSceneProps {
   catchChance: number;
   serverWillCatch?: boolean | null;
   paused?: boolean;
+  getAimBonusRef?: React.MutableRefObject<() => number>;
   onPhaseChange: (phase: ClawPhase) => void;
   onCapsuleWon: (uid: string) => void;
   onAttemptFinished: (grabbedSomething: boolean) => void;
@@ -32,11 +33,31 @@ export function ClawMachineScene({
   catchChance,
   serverWillCatch = null,
   paused = false,
+  getAimBonusRef,
   onPhaseChange,
   onCapsuleWon,
   onAttemptFinished,
 }: ClawMachineSceneProps) {
   const capsuleBodies = useRef<Map<string, RapierRigidBody>>(new Map());
+  const clawPosRef = useRef<{ x: number; z: number }>({ x: -1.42, z: 1.08 });
+
+  useEffect(() => {
+    if (!getAimBonusRef) return;
+    getAimBonusRef.current = () => {
+      let bestHoriz = Infinity;
+      const cx = clawPosRef.current.x;
+      const cz = clawPosRef.current.z;
+      capsuleBodies.current.forEach((body) => {
+        const t = body.translation();
+        if (t.y <= -0.1) return;
+        const d = Math.hypot(t.x - cx, t.z - cz);
+        if (d < bestHoriz) bestHoriz = d;
+      });
+      if (bestHoriz <= 0.14) return 10;
+      if (bestHoriz <= 0.24) return 5;
+      return 0;
+    };
+  }, [getAimBonusRef]);
 
   const registerBody = useCallback((uid: string, body: RapierRigidBody | null) => {
     if (body) {
@@ -106,6 +127,7 @@ export function ClawMachineScene({
             catchChance={catchChance}
             serverWillCatch={serverWillCatch}
             capsuleBodies={capsuleBodies}
+            clawPosRef={clawPosRef}
             onPhaseChange={onPhaseChange}
             onAttemptFinished={onAttemptFinished}
           />

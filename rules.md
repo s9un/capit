@@ -5,7 +5,7 @@
 [A. MODE TAMU / NON-LOGIN]
 A1. User belum login mendapat 3 CCoin Free per hari untuk maksimal 3x percobaan main.
 A2. Kuota tamu reset setiap jam 00:00 AM GMT+7 dan maksimal hanya bisa punya 3 CCoin Free.
-A3. Peluang berhasil mencapit mode tamu adalah 30%.
+A3. Peluang berhasil mencapit mode tamu adalah 30% (ditambah bonus skill bidikan presisi +5% / +10% bila tepat di tengah telur, maks 95%).
 A4. Jika user tamu mendapat hadiah, hadiah hanya preview dan TIDAK disimpan meskipun dia mendaftar akun baru setelahnya.
 A5. Setelah 3x percobaan habis, user wajib login untuk lanjut bermain.
 
@@ -25,7 +25,7 @@ C6. Sistem dibuat scalable agar mudah ditambah mode permainan baru di masa depan
 
 [D. MEKANIK CAPIT, PELUANG & PITY]
 D1. Rarity dan peluang hadiah user login dapat diatur di config database (tabel capit.game_config).
-D2. Setiap kali user login mencapit, peluang dibagi 2: 30% dapat / 70% tidak dapat (capit slip/lepas).
+D2. Setiap kali user login mencapit, peluang dasar dibagi 2: 30% dapat / 70% tidak dapat (capit slip/lepas). Skill Feedback: jika capit turun akurat di atas tengah telur, server memberi bonus peluang kecil (+5% untuk bidikan bagus, +10% untuk bidikan sempurna; total dibatasi maks 95%).
 D3. Saat berhasil dapat kapsul, isi di-roll ke 5 tier: Tier C 35%, Tier B 40%, Tier A 20%, Tier SS 4,2% (pity SS+ tiap 25 tangkapan), Tier SSR 0,8% (pity SSR tiap 125 tangkapan).
 D4. Pity system: jika user gagal mencapit (capit gagal/lepas) 10x berturut-turut, muncul popup Bonus Drop Rate untuk 1x main berikutnya dengan peluang berbalik menjadi 90% dapat / 10% tidak dapat.
 D5. Posisi awal capit berada di atas Drop Zone, dan setiap kali selesai mencapit (dapat maupun tidak dapat), capitan otomatis kembali ke posisi Drop Zone.

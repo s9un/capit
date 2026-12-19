@@ -478,9 +478,10 @@ grant execute on function capit.claim_daily_tokens() to authenticated;
 grant execute on function capit.redeem_capit(text) to authenticated;
 grant execute on function capit.get_leaderboard(text) to anon, authenticated;
 
--- 9. RPC Server Resmi: Pakai 1 Token untuk Menurunkan Capit
+-- 9. RPC Server Resmi: Pakai 1 Token untuk Menurunkan Capit (+ bonus skill aim 0..10%)
 drop function if exists capit.use_token();
-create or replace function capit.use_token()
+drop function if exists capit.use_token(numeric);
+create or replace function capit.use_token(aim_bonus numeric default 0)
 returns jsonb
 language plpgsql
 security definer set search_path = capit, public
@@ -490,6 +491,7 @@ declare
   w record;
   cfg_normal numeric := 30;
   cfg_pity numeric := 90;
+  safe_aim_bonus numeric := least(10, greatest(0, coalesce(aim_bonus, 0)));
   effective_chance numeric;
   will_catch boolean;
   next_free integer;
@@ -523,7 +525,10 @@ begin
   into cfg_normal, cfg_pity
   from capit.game_config where id = 'default';
 
-  effective_chance := case when coalesce(w.pity_bonus_active, false) then cfg_pity else cfg_normal end;
+  effective_chance := least(
+    95,
+    (case when coalesce(w.pity_bonus_active, false) then cfg_pity else cfg_normal end) + safe_aim_bonus
+  );
   will_catch := (random() * 100) < effective_chance;
 
   perform set_config('capit.trusted_rpc', '1', true);
@@ -547,7 +552,9 @@ begin
     'free_tokens', w.free_tokens,
     'paid_tokens', w.paid_tokens,
     'pending_plays', w.pending_plays,
-    'will_catch', will_catch
+    'will_catch', will_catch,
+    'aim_bonus', safe_aim_bonus,
+    'effective_chance', effective_chance
   );
 end;
 $$;
@@ -766,12 +773,12 @@ begin
 end;
 $$;
 
-revoke all on function capit.use_token() from public;
+revoke all on function capit.use_token(numeric) from public;
 revoke all on function capit.record_catch(text) from public;
 revoke all on function capit.record_miss() from public;
 revoke all on function capit.claim_daily_tokens() from public;
 revoke all on function capit.redeem_capit(text) from public;
 
-grant execute on function capit.use_token() to authenticated;
+grant execute on function capit.use_token(numeric) to authenticated;
 grant execute on function capit.record_catch(text) to authenticated;
 grant execute on function capit.record_miss() to authenticated;

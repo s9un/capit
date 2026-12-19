@@ -20,6 +20,7 @@ interface ClawRigProps {
   catchChance: number; // e.g., 30 for guest/normal, 90 for pity
   serverWillCatch?: boolean | null;
   capsuleBodies: React.MutableRefObject<Map<string, RapierRigidBody>>;
+  clawPosRef?: React.MutableRefObject<{ x: number; z: number }>;
   onPhaseChange: (phase: ClawPhase) => void;
   onAttemptFinished: (grabbedSomething: boolean) => void;
 }
@@ -43,6 +44,7 @@ export function ClawRig({
   catchChance,
   serverWillCatch = null,
   capsuleBodies,
+  clawPosRef,
   onPhaseChange,
   onAttemptFinished,
 }: ClawRigProps) {
@@ -145,11 +147,14 @@ export function ClawRig({
         if (bestUid) {
           const body = capsuleBodies.current.get(bestUid);
           if (body) {
-            // Gunakan hasil roll server untuk user login; fallback Math.random hanya untuk mode tamu
+            // Gunakan hasil roll server untuk user login; fallback Math.random + bonus skill untuk mode tamu
+            const bodyT = body.translation();
+            const horizAim = Math.hypot(bodyT.x - pos.x, bodyT.z - pos.z);
+            const guestAimBonus = horizAim <= 0.14 ? 10 : horizAim <= 0.24 ? 5 : 0;
             const success =
               serverWillCatch !== null && serverWillCatch !== undefined
                 ? serverWillCatch
-                : Math.random() * 100 < catchChance;
+                : Math.random() * 100 < Math.min(95, catchChance + guestAimBonus);
             willSlipRef.current = !success;
             attemptedGrabRef.current = success;
 
@@ -250,6 +255,11 @@ export function ClawRig({
           z: pos.z + grabOffsetRef.current.z,
         });
       }
+    }
+
+    if (clawPosRef) {
+      clawPosRef.current.x = pos.x;
+      clawPosRef.current.z = pos.z;
     }
 
     if (clawBodyRef.current) {

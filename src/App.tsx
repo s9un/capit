@@ -111,6 +111,7 @@ export function App() {
   const dropInFlightRef = useRef(false);
   const turnCatchClaimedRef = useRef(true);
   const serverWillCatchRef = useRef<boolean | null>(null);
+  const getAimBonusRef = useRef<() => number>(() => 0);
   const authEpochRef = useRef(0);
   const redeemingRef = useRef(false);
   const syncedUserIdRef = useRef<string | null>(null);
@@ -416,13 +417,20 @@ export function App() {
         setStatusText('3x percobaan tamu habis! Silakan login dengan Google.');
         return;
       }
+      const aimBonus = getAimBonusRef.current();
       setGuestTokens((t) => Math.max(0, t - 1));
       setServerWillCatch(null);
       serverWillCatchRef.current = null;
       turnCatchClaimedRef.current = false;
       usedPityOnCurrentTurnRef.current = false;
       setDropSignal((s) => s + 1);
-      setStatusText('Menurunkan capit...');
+      setStatusText(
+        aimBonus >= 10
+          ? '🎯 Bidikan Sempurna! (+10% peluang) Menurunkan capit...'
+          : aimBonus >= 5
+            ? '✨ Bidikan Bagus! (+5% peluang) Menurunkan capit...'
+            : 'Menurunkan capit...'
+      );
       return;
     }
 
@@ -436,12 +444,22 @@ export function App() {
     }
 
     usedPityOnCurrentTurnRef.current = pityBonusActive;
+    const aimBonus = getAimBonusRef.current();
+    const dropLabel = pityBonusActive
+      ? aimBonus > 0
+        ? `PITY 90% + Bidikan +${aimBonus}%! Menurunkan capit...`
+        : 'PITY BONUS 90% AKTIF! Menurunkan capit...'
+      : aimBonus >= 10
+        ? '🎯 Bidikan Sempurna! (+10% peluang) Menurunkan capit...'
+        : aimBonus >= 5
+          ? '✨ Bidikan Bagus! (+5% peluang) Menurunkan capit...'
+          : 'Menurunkan capit...';
 
     if (supabaseCapit) {
       const epoch = authEpochRef.current;
       dropInFlightRef.current = true;
       supabaseCapit
-        .rpc('use_token')
+        .rpc('use_token', { aim_bonus: aimBonus })
         .then(({ data, error }) => {
           if (epoch !== authEpochRef.current) {
             dropInFlightRef.current = false;
@@ -467,21 +485,13 @@ export function App() {
           serverWillCatchRef.current = wc;
           turnCatchClaimedRef.current = false;
           setDropSignal((s) => s + 1);
-          setStatusText(
-            pityBonusActive
-              ? 'PITY BONUS 90% AKTIF! Menurunkan capit...'
-              : 'Menurunkan capit...'
-          );
+          setStatusText(dropLabel);
         });
       return;
     }
 
     setDropSignal((s) => s + 1);
-    setStatusText(
-      pityBonusActive
-        ? 'PITY BONUS 90% AKTIF! Menurunkan capit...'
-        : 'Menurunkan capit...'
-    );
+    setStatusText(dropLabel);
   }, [
     albumOpen,
     authModalOpen,
@@ -836,6 +846,7 @@ export function App() {
         isDropping={clawPhase === 'dropping' || clawPhase === 'closing'}
         catchChance={catchChance}
         serverWillCatch={user ? serverWillCatch : null}
+        getAimBonusRef={getAimBonusRef}
         paused={
           albumOpen ||
           Boolean(pendingReveal) ||
