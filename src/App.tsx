@@ -829,6 +829,50 @@ export function App() {
     return null;
   };
 
+  const handleRecycleDuplicates = async (seriesId: string, tier: 'B' | 'A' | 'SS' | 'SSR') => {
+    if (!supabaseCapit || !user) return;
+    const epoch = authEpochRef.current;
+    const { data, error } = await supabaseCapit.rpc('recycle_duplicates', {
+      target_series: seriesId,
+      target_tier: tier,
+    });
+    if (epoch !== authEpochRef.current) return;
+    if (error) {
+      setStatusText(`Gagal recycle: ${error.message}`);
+      return;
+    }
+    const res = data as {
+      reward_tokens?: number;
+      free_tokens?: number;
+      consumed?: Array<{
+        collectible_id: string;
+        used: number;
+        used_capit?: number;
+        used_trade?: number;
+      }>;
+    } | null;
+    if (typeof res?.free_tokens === 'number') setFreeTokens(res.free_tokens);
+    if (Array.isArray(res?.consumed)) {
+      setOwnedItems((curr) => {
+        const next = { ...curr };
+        res.consumed?.forEach((c) => {
+          const key = `${seriesId}:${c.collectible_id}`;
+          const prev = next[key];
+          if (!prev) return;
+          next[key] = {
+            ...prev,
+            quantity: Math.max(1, prev.quantity - c.used),
+            capitQuantity: Math.max(0, prev.capitQuantity - (c.used_capit ?? 0)),
+            tradeQuantity: Math.max(0, prev.tradeQuantity - (c.used_trade ?? 0)),
+          };
+        });
+        return next;
+      });
+    }
+    soundEngine.playCoin();
+    setStatusText(`♻️ Recycle Tier ${tier} berhasil! +${res?.reward_tokens ?? 1} CCoin Free!`);
+  };
+
   const handleRedeemCapit = async (_seriesId?: string) => {
     if (!supabaseCapit || !user || redeemingRef.current) return;
     const epoch = authEpochRef.current;
@@ -1216,6 +1260,7 @@ export function App() {
             isLoggedIn={Boolean(user)}
             username={username}
             onRedeemCapit={handleRedeemCapit}
+            onRecycleDuplicates={handleRecycleDuplicates}
             onShared={() => {
               if (!user || !supabaseCapit) return;
               supabaseCapit.rpc('record_share').then(() => {

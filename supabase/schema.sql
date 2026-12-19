@@ -1171,6 +1171,125 @@ begin
 end;
 $$;
 
+-- 13. RPC Server Resmi: Recycle / Tukar Medallion Duplikat menjadi CCoin Free
+--     (Selalu menyisakan minimal 1x copy dari setiap Medallion yang dimiliki!)
+drop function if exists capit.recycle_duplicates(text, text);
+create or replace function capit.recycle_duplicates(
+  target_series text,
+  target_tier text
+)
+returns jsonb
+language plpgsql
+security definer set search_path = capit, public
+as $$
+declare
+  uid uuid := auth.uid();
+  required_qty integer;
+  reward_tokens integer;
+  available_dupes integer;
+  remaining integer;
+  rec record;
+  take_qty integer;
+  take_capit integer;
+  take_trade integer;
+  consumed jsonb := '[]'::jsonb;
+  next_free integer;
+begin
+  if uid is null then
+    raise exception 'Not authenticated';
+  end if;
+
+  if target_series = 'global' then
+    raise exception 'Medallion huruf CAPIT tidak bisa di-recycle';
+  end if;
+
+  if not exists (select 1 from capit.series where id = target_series) then
+    raise exception 'Series tidak ditemukan';
+  end if;
+
+  if target_tier = 'B' then
+    required_qty := 3;
+    reward_tokens := 1;
+  elsif target_tier = 'A' then
+    required_qty := 2;
+    reward_tokens := 1;
+  elsif target_tier = 'SS' then
+    required_qty := 1;
+    reward_tokens := 2;
+  elsif target_tier = 'SSR' then
+    required_qty := 1;
+    reward_tokens := 4;
+  else
+    raise exception 'Tier recycle tidak valid';
+  end if;
+
+  select coalesce(sum(quantity - 1), 0) into available_dupes
+  from capit.user_collectibles
+  where user_id = uid
+    and series_id = target_series
+    and tier = target_tier
+    and quantity > 1;
+
+  if available_dupes < required_qty then
+    raise exception 'Duplikat Tier % tidak cukup (butuh %, tersedia %)', target_tier, required_qty, available_dupes;
+  end if;
+
+  perform set_config('capit.trusted_rpc', '1', true);
+
+  remaining := required_qty;
+  for rec in
+    select id, collectible_id, quantity, capit_quantity, trade_quantity
+    from capit.user_collectibles
+    where user_id = uid
+      and series_id = target_series
+      and tier = target_tier
+      and quantity > 1
+    order by quantity desc, last_obtained_at desc
+    for update
+  loop
+    exit when remaining <= 0;
+    take_qty := least(remaining, rec.quantity - 1);
+    take_capit := least(take_qty, coalesce(rec.capit_quantity, 0));
+    take_trade := greatest(0, take_qty - take_capit);
+
+    update capit.user_collectibles
+    set
+      quantity = quantity - take_qty,
+      capit_quantity = greatest(0, coalesce(capit_quantity, 0) - take_capit),
+      trade_quantity = greatest(0, coalesce(trade_quantity, 0) - take_trade)
+    where id = rec.id;
+
+    consumed := consumed || jsonb_build_array(
+      jsonb_build_object(
+        'collectible_id', rec.collectible_id,
+        'used', take_qty,
+        'used_capit', take_capit,
+        'used_trade', take_trade
+      )
+    );
+    remaining := remaining - take_qty;
+  end loop;
+
+  update capit.wallets
+  set
+    free_tokens = free_tokens + reward_tokens,
+    updated_at = now()
+  where user_id = uid
+  returning free_tokens into next_free;
+
+  perform set_config('capit.trusted_rpc', '0', true);
+
+  return jsonb_build_object(
+    'ok', true,
+    'series_id', target_series,
+    'tier', target_tier,
+    'reward_tokens', reward_tokens,
+    'free_tokens', next_free,
+    'consumed', consumed
+  );
+end;
+$$;
+
 revoke all on function capit.use_token(numeric) from public;
 revoke all on function capit.record_catch(text, boolean) from public;
 revoke all on function capit.record_miss() from public;
@@ -1180,6 +1299,7 @@ revoke all on function capit.get_retention_state() from public;
 revoke all on function capit.record_share() from public;
 revoke all on function capit.claim_daily_mission(text) from public;
 revoke all on function capit.claim_weekly_reward(text) from public;
+revoke all on function capit.recycle_duplicates(text, text) from public;
 
 grant execute on function capit.use_token(numeric) to authenticated;
 grant execute on function capit.record_catch(text, boolean) to authenticated;
@@ -1188,3 +1308,4 @@ grant execute on function capit.get_retention_state() to authenticated;
 grant execute on function capit.record_share() to authenticated;
 grant execute on function capit.claim_daily_mission(text) to authenticated;
 grant execute on function capit.claim_weekly_reward(text) to authenticated;
+grant execute on function capit.recycle_duplicates(text, text) to authenticated;

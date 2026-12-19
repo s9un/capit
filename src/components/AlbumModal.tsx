@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Gift, Share2, Sparkles, Trophy, X } from 'lucide-react';
+import { ChevronDown, Gift, Recycle, Share2, Sparkles, Trophy, X } from 'lucide-react';
 import {
   CAPIT_LETTER_COLLECTIBLES,
   CAPIT_LETTERS,
@@ -23,6 +23,7 @@ interface AlbumModalProps {
   isLoggedIn: boolean;
   username?: string | null;
   onRedeemCapit: (seriesId: string) => Promise<void>;
+  onRecycleDuplicates: (seriesId: string, tier: 'B' | 'A' | 'SS' | 'SSR') => Promise<void>;
   onShared?: () => void;
   onClose: () => void;
 }
@@ -42,12 +43,15 @@ export function AlbumModal({
   isLoggedIn,
   username = null,
   onRedeemCapit,
+  onRecycleDuplicates,
   onShared,
   onClose,
 }: AlbumModalProps) {
   const [selectedSeries, setSelectedSeries] = useState<'ALL' | string>('ALL');
   const [tierFilter, setTierFilter] = useState<'ALL' | 'SSR' | 'SS' | 'A' | 'B'>('ALL');
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
+  const [recycleOpen, setRecycleOpen] = useState(false);
+  const [recyclingTier, setRecyclingTier] = useState<'B' | 'A' | 'SS' | 'SSR' | null>(null);
   const [redeeming, setRedeeming] = useState(false);
   const [inspectedItem, setInspectedItem] = useState<CollectibleItem | null>(null);
   const [sharing, setSharing] = useState(false);
@@ -78,6 +82,29 @@ export function AlbumModal({
   const canRedeemCapit = CAPIT_LETTERS.every(
     (ltr) => (ownedItems[`${GLOBAL_SERIES_ID}:letter-${ltr}`]?.quantity ?? 0) >= 1
   );
+
+  const dupesByTier = useMemo(() => {
+    const counts = { SSR: 0, SS: 0, A: 0, B: 0 };
+    activeSeriesAnimals.forEach((item) => {
+      const qty = ownedItems[`${activeSeriesId}:${item.id}`]?.quantity ?? 0;
+      if (qty > 1 && (item.tier === 'SSR' || item.tier === 'SS' || item.tier === 'A' || item.tier === 'B')) {
+        counts[item.tier] += qty - 1;
+      }
+    });
+    return counts;
+  }, [activeSeriesAnimals, ownedItems, activeSeriesId]);
+
+  const totalDupes = dupesByTier.SSR + dupesByTier.SS + dupesByTier.A + dupesByTier.B;
+
+  const handleRecycle = async (tier: 'B' | 'A' | 'SS' | 'SSR') => {
+    if (!isLoggedIn || recyclingTier) return;
+    setRecyclingTier(tier);
+    try {
+      await onRecycleDuplicates(activeSeriesId, tier);
+    } finally {
+      setRecyclingTier(null);
+    }
+  };
 
   if (!open) return null;
 
@@ -296,6 +323,84 @@ export function AlbumModal({
               })}
             </div>
           </section>
+
+          {/* Segment Recycle Duplikat → CCoin Free (selalu sisakan min. 1 copy) */}
+          {isLoggedIn && (
+            <section className="overflow-hidden rounded-2xl border border-emerald-400/20 bg-slate-900/60">
+              <button
+                type="button"
+                onClick={() => setRecycleOpen((v) => !v)}
+                aria-expanded={recycleOpen}
+                className="flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-3 text-left transition hover:bg-white/5 sm:px-4"
+              >
+                <div className="flex items-center gap-2">
+                  <Recycle className="h-4 w-4 shrink-0 text-emerald-300" />
+                  <div>
+                    <p className="text-xs font-bold text-emerald-200 sm:text-sm">
+                      Recycle Medallion Duplikat ({getSeriesDisplayName(activeSeriesId)})
+                    </p>
+                    <p className="text-[10px] text-slate-400 sm:text-[11px]">
+                      Tukar item kembar jadi CCoin Free • minimal 1 copy selalu disimpan aman.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                    {totalDupes} duplikat
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${
+                      recycleOpen ? 'rotate-180 text-emerald-300' : ''
+                    }`}
+                  />
+                </div>
+              </button>
+
+              {recycleOpen && (
+                <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3 sm:grid-cols-4 sm:gap-2.5 sm:p-4">
+                  {(
+                    [
+                      { tier: 'B' as const, need: 3, reward: 1, cls: 'border-amber-500/35 text-amber-200' },
+                      { tier: 'A' as const, need: 2, reward: 1, cls: 'border-slate-300/35 text-slate-200' },
+                      { tier: 'SS' as const, need: 1, reward: 2, cls: 'border-yellow-400/40 text-yellow-200' },
+                      { tier: 'SSR' as const, need: 1, reward: 4, cls: 'border-cyan-400/45 text-cyan-200' },
+                    ]
+                  ).map((rule) => {
+                    const avail = dupesByTier[rule.tier];
+                    const ready = avail >= rule.need;
+                    return (
+                      <div
+                        key={rule.tier}
+                        className={`flex flex-col justify-between rounded-xl border bg-slate-950/70 p-2.5 ${rule.cls}`}
+                      >
+                        <div>
+                          <p className="text-[11px] font-bold">Tier {rule.tier}</p>
+                          <p className="mt-0.5 text-[10px] text-slate-400">
+                            {rule.need} duplikat → <strong className="text-sky-300">+{rule.reward} CCoin</strong>
+                          </p>
+                          <p className="mt-1 text-[10px] text-slate-300">
+                            Tersedia: <strong>{avail}</strong>
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={!ready || recyclingTier !== null}
+                          onClick={() => handleRecycle(rule.tier)}
+                          className={`mt-2 w-full rounded-lg px-2 py-1.5 text-[11px] font-bold transition ${
+                            ready
+                              ? 'cursor-pointer bg-gradient-to-r from-emerald-400 to-cyan-500 text-slate-950 hover:brightness-110 active:scale-95'
+                              : 'border border-white/10 bg-white/5 text-slate-500'
+                          }`}
+                        >
+                          {recyclingTier === rule.tier ? 'Menukar...' : `Tukar +${rule.reward}`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Segment Tiap Seri Tema (Urut SSR -> SS -> A -> B) */}
           {visibleSeries.map((series) => {
