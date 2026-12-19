@@ -12,9 +12,20 @@ export function getAssetUrl(path: string): string {
 
 export interface SeriesInfo {
   id: string;
+  code: string;
   name: string;
   description: string;
   isActive: boolean;
+  isLimited?: boolean;
+  isEnded?: boolean;
+  startsAt?: string;
+  endsAt?: string; // ISO date string optional for limited events
+  counts?: {
+    ssr: number;
+    ss: number;
+    a: number;
+    b: number;
+  };
   badge: string;
 }
 
@@ -51,17 +62,33 @@ export interface CapsuleEntity {
 export const SERIES_LIST: SeriesInfo[] = [
   {
     id: 'archean-genesis',
+    code: 'ARC',
     name: 'Archean Genesis',
     description: 'Seri perdana bertema Arkean: 90 Medallion purba + huruf CAPIT!',
     isActive: true,
+    counts: { ssr: 5, ss: 10, a: 25, b: 50 },
     badge: 'AKTIF',
   },
   {
+    id: 'christmas-2026',
+    code: 'X26',
+    name: 'Christmas 2026',
+    description: 'Event Natal terbatas: 26 Medallion edisi musim dingin (1 SSR, 3 SS, 8 A, 14 B)!',
+    isActive: true,
+    isLimited: true,
+    startsAt: '2026-12-20T00:00:00+07:00',
+    endsAt: '2027-01-10T23:59:59+07:00',
+    counts: { ssr: 1, ss: 3, a: 8, b: 14 },
+    badge: 'EVENT',
+  },
+  {
     id: 'neon-cyber',
+    code: 'NCY',
     name: 'Neon Cyber',
-    description: 'Seri edisi bulan depan — segera hadir!',
+    description: 'Seri edisi mendatang bertema futuristik siber — segera hadir!',
     isActive: false,
-    badge: 'BULAN DEPAN',
+    counts: { ssr: 5, ss: 10, a: 25, b: 50 },
+    badge: 'COMING SOON',
   },
 ];
 
@@ -396,10 +423,156 @@ function buildFirstEditionCollectibles(): CollectibleItem[] {
 
 export const ARCHEAN_GENESIS_COLLECTIBLES: CollectibleItem[] = buildFirstEditionCollectibles();
 
+const CHRISTMAS_SSR_DATA: Array<[string, string, string]> = [
+  ['Aurora Starlight Santa', '🎅', 'Pembawa harapan musim dingin dengan lentera bintang aurora abadi.'],
+];
+
+const CHRISTMAS_SS_DATA: Array<[string, string, string]> = [
+  ['Frostcrown Reindeer', '🦌', 'Rusa kutub bertanduk kristal es yang menuntun kereta di malam bersalju.'],
+  ['Snowbell Polar Bear', '🐻‍❄️', 'Beruang kutub penjaga lonceng perak yang berdentang membawa kehangatan.'],
+  ['Starlight Snow Owl', '🦉', 'Burung hantu salju pembawa pesan rahasia Natal dari langit utara.'],
+];
+
+const CHRISTMAS_A_DATA: Array<[string, string, string]> = [
+  ['Gingerbread Knight', '🍪', 'Ksatria kue jahe mungil dengan pedang permen tongkat merah-putih.'],
+  ['Lantern Red Fox', '🦊', 'Rubah merah salju yang berjalan lembut membawa lentera kayu hangat.'],
+  ['Crystal Snowman', '⛄', 'Manusia salju ceria berkalung syal biru dengan topi lonceng emas.'],
+  ['Candy Cane Penguin', '🐧', 'Penguin kecil penghantar permen manis melintasi danau beku.'],
+  ['Pinecone Elf', '🧝', 'Peri hutan cemara yang merakit kado dengan pita merah berkilau.'],
+  ['Mistletoe Squirrel', '🐿️', 'Tupai musim dingin yang menimbun buah beri salju berkilauan.'],
+  ['Frosty Husky Pup', '🐶', 'Anak anjing husky bermata biru jernih penarik kereta salju mungil.'],
+  ['Sugarplum Fairy', '🧚', 'Peri gula manis yang menaburkan debu bintang di atas pohon Natal.'],
+];
+
+const CHRISTMAS_B_DATA: Array<[string, string, string]> = [
+  ['Holly Sparrow', '🐦', 'Burung pipit mungil yang bertengger di ranting holly bersalju.'],
+  ['Scarf Snow Bunny', '🐰', 'Kelinci salju berbulu halus dengan syal rajut merah hangat.'],
+  ['Cocoa Cup Cat', '🐱', 'Anak kucing yang tertidur pulas di dalam cangkir cokelat panas.'],
+  ['Bell Ornament Sprite', '🔔', 'Roh kecil lonceng Natal yang selalu bernyanyi riang.'],
+  ['Wreath Dormouse', '🐭', 'Tikus kecil pemalu yang tinggal di dalam karangan bunga cemara.'],
+  ['Mitten Hedgehog', '🦔', 'Landak mungil yang menghangatkan diri memakai sarung tangan wol.'],
+  ['Peppermint Seal', '🦭', 'Anjing laut imut yang bermain di atas es bergaris permen.'],
+  ['Snowglobe Turtle', '🐢', 'Kura-kura kecil membawa bola salju ajaib di atas punggungnya.'],
+  ['Cinnamon Robin', '🐦', 'Burung robin berdada merah yang harum seperti kayu manis hangat.'],
+  ['Starlight Moth', '🦋', 'Ngengat musim dingin bersayap lembut serupa kepingan salju.'],
+  ['Ribbon Deer Fawn', '🦌', 'Anak rusa kecil yang memakai pita emas di lehernya.'],
+  ['Giftbox Hamster', '🐹', 'Hamster bulat yang suka bersembunyi di dalam kotak kado.'],
+  ['Icicle Frog', '🐸', 'Katak kecil biru muda yang tidur nyenyak di dekat embun beku.'],
+  ['Candlelit Snail', '🐌', 'Siput cangkang kaca yang memancarkan cahaya lilin Natal lembut.'],
+];
+
+function buildChristmas2026Collectibles(): CollectibleItem[] {
+  const items: CollectibleItem[] = [];
+
+  CHRISTMAS_SSR_DATA.forEach(([name, emoji, description], idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    items.push({
+      id: `ssr-${num}`,
+      seriesId: 'christmas-2026',
+      name,
+      tier: 'SSR',
+      kind: 'animal',
+      emoji,
+      imageUrl: getAssetUrl(`/prizes/christmas-2026/ssr-${num}.jpg`),
+      accentColor: '#38bdf8',
+      description,
+      points: 2500,
+    });
+  });
+
+  CHRISTMAS_SS_DATA.forEach(([name, emoji, description], idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    items.push({
+      id: `ss-${num}`,
+      seriesId: 'christmas-2026',
+      name,
+      tier: 'SS',
+      kind: 'animal',
+      emoji,
+      imageUrl: getAssetUrl(`/prizes/christmas-2026/ss-${num}.jpg`),
+      accentColor: '#facc15',
+      description,
+      points: 850,
+    });
+  });
+
+  CHRISTMAS_A_DATA.forEach(([name, emoji, description], idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    items.push({
+      id: `a-${num}`,
+      seriesId: 'christmas-2026',
+      name,
+      tier: 'A',
+      kind: 'animal',
+      emoji,
+      imageUrl: getAssetUrl(`/prizes/christmas-2026/a-${num}.jpg`),
+      accentColor: '#e2e8f0',
+      description,
+      points: 300,
+    });
+  });
+
+  CHRISTMAS_B_DATA.forEach(([name, emoji, description], idx) => {
+    const num = String(idx + 1).padStart(2, '0');
+    items.push({
+      id: `b-${num}`,
+      seriesId: 'christmas-2026',
+      name,
+      tier: 'B',
+      kind: 'animal',
+      emoji,
+      imageUrl: getAssetUrl(`/prizes/christmas-2026/b-${num}.jpg`),
+      accentColor: '#d97706',
+      description,
+      points: 100,
+    });
+  });
+
+  return items;
+}
+
+export const CHRISTMAS_2026_COLLECTIBLES: CollectibleItem[] = buildChristmas2026Collectibles();
+
 export function getCollectiblesBySeries(seriesId: string): CollectibleItem[] {
   if (seriesId === 'archean-genesis') return ARCHEAN_GENESIS_COLLECTIBLES;
+  if (seriesId === 'christmas-2026') return CHRISTMAS_2026_COLLECTIBLES;
   if (seriesId === GLOBAL_SERIES_ID) return CAPIT_LETTER_COLLECTIBLES;
   return [];
+}
+
+export function isSeriesStarted(series: SeriesInfo): boolean {
+  if (!series.startsAt) return true;
+  if (
+    import.meta.env.DEV &&
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('preview') === 'x26'
+  ) {
+    return true;
+  }
+  return Date.now() >= new Date(series.startsAt).getTime();
+}
+
+export function isSeriesEnded(series: SeriesInfo): boolean {
+  if (series.isEnded) return true;
+  if (series.endsAt && Date.now() > new Date(series.endsAt).getTime()) return true;
+  return false;
+}
+
+export function isSeriesPlayable(series: SeriesInfo): boolean {
+  return series.isActive && isSeriesStarted(series) && !isSeriesEnded(series);
+}
+
+export function getPlayableSeries(): SeriesInfo[] {
+  return SERIES_LIST.filter(isSeriesPlayable);
+}
+
+export function getLatestActiveSeriesId(): string {
+  const playable = getPlayableSeries();
+  if (playable.length === 0) return 'archean-genesis';
+  // Prioritize active limited event (e.g., Christmas 2026), otherwise newest active series
+  const limited = playable.filter((s) => s.isLimited);
+  if (limited.length > 0) return limited[limited.length - 1].id;
+  return playable[playable.length - 1].id;
 }
 
 export function getSeriesDisplayName(seriesId: string): string {
@@ -409,6 +582,7 @@ export function getSeriesDisplayName(seriesId: string): string {
 
 const SERIES_SHORT_LABEL: Record<string, string> = {
   'archean-genesis': 'ARC',
+  'christmas-2026': 'X26',
   'neon-cyber': 'NCY',
   [GLOBAL_SERIES_ID]: 'CAPIT',
 };
@@ -471,6 +645,7 @@ export function rollCollectibleOutcome(
 
 const CAPSULE_COLORS = ['#38bdf8', '#fb7185', '#a855f7', '#4ade80', '#facc15', '#f97316'];
 const ARCHEAN_EGG_COLORS = ['#e6d5b8', '#6b8e4e', '#c07a52', '#708090', '#8c6d46', '#4f807d'];
+const CHRISTMAS_ORNAMENT_COLORS = ['#dc2626', '#15803d', '#0284c7', '#be123c', '#1d4ed8', '#b45309'];
 
 export function createRandomCapsule(
   index: number,
@@ -486,7 +661,12 @@ export function createRandomCapsule(
   }
 
   const isGolden = forceGolden;
-  const palette = seriesId === 'archean-genesis' ? ARCHEAN_EGG_COLORS : CAPSULE_COLORS;
+  const palette =
+    seriesId === 'archean-genesis'
+      ? ARCHEAN_EGG_COLORS
+      : seriesId === 'christmas-2026'
+        ? CHRISTMAS_ORNAMENT_COLORS
+        : CAPSULE_COLORS;
   const shellColor = isGolden
     ? '#f59e0b'
     : palette[Math.floor(Math.random() * palette.length)];

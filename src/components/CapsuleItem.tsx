@@ -61,6 +61,7 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
   const bodyRef = useRef<RapierRigidBody | null>(null);
   const isGolden = Boolean(capsule.isGolden);
   const isArcheanEgg = capsule.seriesId === 'archean-genesis';
+  const isChristmasOrnament = capsule.seriesId === 'christmas-2026';
 
   useEffect(() => {
     registerBody(capsule.uid, bodyRef.current);
@@ -98,6 +99,45 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
           </mesh>
 
           {/* Sparkling golden dust orbiting the golden egg (moves with the egg when grabbed!) */}
+          {isGolden && (
+            <Sparkles
+              count={14}
+              scale={[0.68, 0.72, 0.68]}
+              size={2.6}
+              speed={0.55}
+              color="#fef08a"
+              opacity={0.9}
+              noise={0.4}
+            />
+          )}
+        </group>
+      ) : isChristmasOrnament ? (
+        /* Christmas 2026: Glossy Festive Christmas Ornament Bauble */
+        <group>
+          <mesh castShadow receiveShadow>
+            <sphereGeometry args={[0.228, 20, 16]} />
+            <meshStandardMaterial
+              color={isGolden ? '#fbbf24' : capsule.shellColor}
+              roughness={isGolden ? 0.14 : 0.18}
+              metalness={isGolden ? 0.85 : 0.62}
+              emissive={isGolden ? '#f59e0b' : capsule.shellColor}
+              emissiveIntensity={isGolden ? 0.38 : 0.12}
+            />
+          </mesh>
+
+          {/* Gold crown cap */}
+          <mesh position={[0, 0.22, 0]}>
+            <cylinderGeometry args={[0.055, 0.068, 0.055, 12]} />
+            <meshStandardMaterial color="#fde047" metalness={0.85} roughness={0.2} />
+          </mesh>
+
+          {/* Hanging loop ring */}
+          <mesh position={[0, 0.27, 0]}>
+            <torusGeometry args={[0.032, 0.008, 8, 16]} />
+            <meshStandardMaterial color="#facc15" metalness={0.9} roughness={0.2} />
+          </mesh>
+
+          {/* Sparkling golden dust orbiting the golden ornament */}
           {isGolden && (
             <Sparkles
               count={14}

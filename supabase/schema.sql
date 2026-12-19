@@ -49,22 +49,53 @@ alter table capit.wallets add column if not exists weekly_start_date_wib date;
 alter table capit.wallets add column if not exists weekly_catches integer not null default 0;
 alter table capit.wallets add column if not exists weekly_reward_claimed boolean not null default false;
 
--- 2. Tabel Series Hadiah CAPIT
+-- 2. Tabel Series Hadiah CAPIT (Single Source of Truth untuk jumlah Medallion tiap seri & jadwal event)
 create table if not exists capit.series (
   id text primary key,
+  code text not null default 'ARC',
   name text not null,
   description text,
   is_active boolean not null default true,
+  is_limited boolean not null default false,
+  ssr_count integer not null default 5,
+  ss_count integer not null default 10,
+  a_count integer not null default 25,
+  b_count integer not null default 50,
+  starts_at timestamptz,
+  ends_at timestamptz,
   sort_order integer not null default 1,
   created_at timestamptz not null default now()
 );
 
-insert into capit.series (id, name, description, is_active, sort_order)
+-- Migrasi aman untuk database live yang sudah ada
+alter table capit.series add column if not exists code text not null default 'ARC';
+alter table capit.series add column if not exists is_limited boolean not null default false;
+alter table capit.series add column if not exists ssr_count integer not null default 5;
+alter table capit.series add column if not exists ss_count integer not null default 10;
+alter table capit.series add column if not exists a_count integer not null default 25;
+alter table capit.series add column if not exists b_count integer not null default 50;
+alter table capit.series add column if not exists starts_at timestamptz;
+alter table capit.series add column if not exists ends_at timestamptz;
+
+insert into capit.series (
+  id, code, name, description, is_active, is_limited,
+  ssr_count, ss_count, a_count, b_count, starts_at, ends_at, sort_order
+)
 values
-  ('global', 'CAPIT Universal', 'Medallion huruf CAPIT lintas semua seri.', false, 0),
-  ('archean-genesis', 'Archean Genesis', 'Seri perdana bertema Arkean: 90+ Medallion purba & huruf CAPIT!', true, 1),
-  ('neon-cyber', 'Neon Cyber (Coming Soon)', 'Seri bulan depan — segera hadir!', false, 2)
-on conflict (id) do nothing;
+  ('global', 'CPT', 'CAPIT Universal', 'Medallion huruf CAPIT lintas semua seri.', false, false, 0, 0, 0, 0, null, null, 0),
+  ('archean-genesis', 'ARC', 'Archean Genesis', 'Seri perdana bertema Arkean: 90 Medallion purba & huruf CAPIT!', true, false, 5, 10, 25, 50, null, null, 1),
+  ('christmas-2026', 'X26', 'Christmas 2026', 'Event Natal terbatas: 26 Medallion edisi khusus (1 SSR, 3 SS, 8 A, 14 B)!', true, true, 1, 3, 8, 14, '2026-12-20T00:00:00+07:00', '2027-01-10T23:59:59+07:00', 2),
+  ('neon-cyber', 'NCY', 'Neon Cyber', 'Seri futuristik siber — segera hadir!', false, false, 5, 10, 25, 50, null, null, 3)
+on conflict (id) do update set
+  code = excluded.code,
+  is_limited = excluded.is_limited,
+  ssr_count = excluded.ssr_count,
+  ss_count = excluded.ss_count,
+  a_count = excluded.a_count,
+  b_count = excluded.b_count,
+  starts_at = excluded.starts_at,
+  ends_at = excluded.ends_at,
+  sort_order = excluded.sort_order;
 
 -- 3. Tabel Koleksi User CAPIT (termasuk penanda asal: hasil capit vs trade)
 create table if not exists capit.user_collectibles (
@@ -677,6 +708,7 @@ declare
   idx integer;
   next_ss_pity integer;
   next_ssr_pity integer;
+  s record;
   next_weekly_catches integer;
   next_weekly_claimed boolean;
   pool_size integer;
@@ -685,10 +717,15 @@ begin
     raise exception 'Not authenticated';
   end if;
 
-  if not exists (
-    select 1 from capit.series where id = target_series and is_active = true
-  ) then
-    raise exception 'Series belum aktif';
+  select * into s
+  from capit.series
+  where id = target_series
+    and is_active = true
+    and (starts_at is null or now() >= starts_at)
+    and (ends_at is null or now() <= ends_at);
+
+  if not found then
+    raise exception 'Series belum aktif atau periode event telah berakhir';
   end if;
 
   select * into w from capit.wallets where user_id = uid for update;
@@ -771,7 +808,7 @@ begin
     order by -ln(greatest(random(), 1e-9)) / (case when coalesce(uc.quantity, 0) = 0 then 3.0 else 1.0 end)
     limit 1;
   elsif chosen_tier in ('SS', 'SSR') then
-    pool_size := case when chosen_tier = 'SSR' then 5 else 10 end;
+    pool_size := greatest(1, case when chosen_tier = 'SSR' then coalesce(s.ssr_count, 5) else coalesce(s.ss_count, 10) end);
     select c.id into chosen_id
     from (
       select lower(chosen_tier) || '-' || lpad(g::text, 2, '0') as id
@@ -782,10 +819,12 @@ begin
     order by -ln(greatest(random(), 1e-9)) / (case when coalesce(uc.quantity, 0) = 0 then 3.0 else 1.0 end)
     limit 1;
   elsif chosen_tier = 'A' then
-    idx := 1 + floor(random() * 25)::integer;
+    pool_size := greatest(1, coalesce(s.a_count, 25));
+    idx := 1 + floor(random() * pool_size)::integer;
     chosen_id := 'a-' || lpad(idx::text, 2, '0');
   else
-    idx := 1 + floor(random() * 50)::integer;
+    pool_size := greatest(1, coalesce(s.b_count, 50));
+    idx := 1 + floor(random() * pool_size)::integer;
     chosen_id := 'b-' || lpad(idx::text, 2, '0');
   end if;
 
@@ -1102,6 +1141,7 @@ security definer set search_path = capit, public
 as $$
 declare
   uid uuid := auth.uid();
+  s record;
   w record;
   week_start date := date_trunc('week', (now() at time zone 'Asia/Jakarta')::date)::date;
   chosen_id text;
@@ -1111,10 +1151,15 @@ begin
     raise exception 'Not authenticated';
   end if;
 
-  if not exists (
-    select 1 from capit.series where id = target_series and is_active = true
-  ) then
-    raise exception 'Series belum aktif';
+  select * into s
+  from capit.series
+  where id = target_series
+    and is_active = true
+    and (starts_at is null or now() >= starts_at)
+    and (ends_at is null or now() <= ends_at);
+
+  if not found then
+    raise exception 'Series belum aktif atau periode event telah berakhir';
   end if;
 
   select * into w from capit.wallets where user_id = uid for update;
@@ -1128,12 +1173,14 @@ begin
     raise exception 'Tangkap minimal 5 kapsul minggu ini untuk klaim hadiah';
   end if;
 
-  -- Prioritaskan Medallion Tier A atau B yang BELUM dimiliki
+  -- Prioritaskan Medallion Tier A atau B yang BELUM dimiliki (dinamis sesuai ukuran seri)
   select pool.id, pool.tier into chosen_id, chosen_tier
   from (
-    select 'a-' || lpad(g::text, 2, '0') as id, 'A'::text as tier from generate_series(1, 25) g
+    select 'a-' || lpad(g::text, 2, '0') as id, 'A'::text as tier
+      from generate_series(1, greatest(0, coalesce(s.a_count, 25))) g
     union all
-    select 'b-' || lpad(g::text, 2, '0') as id, 'B'::text as tier from generate_series(1, 50) g
+    select 'b-' || lpad(g::text, 2, '0') as id, 'B'::text as tier
+      from generate_series(1, greatest(0, coalesce(s.b_count, 50))) g
   ) pool
   left join capit.user_collectibles uc
     on uc.user_id = uid and uc.series_id = target_series and uc.collectible_id = pool.id

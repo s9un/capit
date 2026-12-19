@@ -35,6 +35,7 @@ export function CapsuleRevealModal({
 
   const cfg = TIER_CONFIG[prize.tier];
   const isArcheanEgg = capsule.seriesId === 'archean-genesis';
+  const isChristmasOrnament = capsule.seriesId === 'christmas-2026';
   const spotColor = capsule.isGolden ? '#eab308' : capsule.shellColor;
 
   const handleOpen = () => {
@@ -83,7 +84,11 @@ export function CapsuleRevealModal({
           <div className="flex flex-col items-center py-4">
             <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-300">
               <Sparkles className="h-3.5 w-3.5" />{' '}
-              {isArcheanEgg ? 'Telur Berhasil Didapat!' : 'Kapsul Berhasil Didapat!'}
+              {isArcheanEgg
+                ? 'Telur Berhasil Didapat!'
+                : isChristmasOrnament
+                  ? 'Ornamen Natal Berhasil Didapat!'
+                  : 'Kapsul Berhasil Didapat!'}
             </span>
 
             <h2 className="font-display mt-2 text-2xl font-bold text-white">
@@ -92,7 +97,9 @@ export function CapsuleRevealModal({
             <p className="mt-1 text-sm text-slate-400">
               {isArcheanEgg
                 ? 'Klik telur di bawah untuk menetaskannya.'
-                : 'Klik kapsul di bawah untuk melihat isi di dalamnya.'}
+                : isChristmasOrnament
+                  ? 'Klik ornamen di bawah untuk membuka hadiahnya.'
+                  : 'Klik kapsul di bawah untuk melihat isi di dalamnya.'}
             </p>
 
             <button
@@ -141,6 +148,21 @@ export function CapsuleRevealModal({
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_35%_25%,rgba(254,240,138,0.55),transparent_60%)]" />
                   )}
                 </div>
+              ) : isChristmasOrnament ? (
+                <div className="relative flex flex-col items-center">
+                  {/* Golden hanging ring & cap */}
+                  <div className="h-4 w-4 rounded-full border-[3px] border-yellow-300" />
+                  <div className="-mt-1 h-4 w-10 rounded-t-md border border-yellow-200/70 bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 shadow" />
+                  {/* Glossy bauble sphere */}
+                  <div
+                    className="relative -mt-0.5 h-32 w-32 rounded-full shadow-[inset_-14px_-16px_28px_rgba(0,0,0,0.45),inset_12px_12px_24px_rgba(255,255,255,0.45)]"
+                    style={{
+                      background: capsule.isGolden
+                        ? 'radial-gradient(circle at 32% 28%, #fef08a 0%, #fbbf24 55%, #b45309 100%)'
+                        : `radial-gradient(circle at 32% 28%, #ffffffaa 0%, ${capsule.shellColor} 45%, #0f172a 125%)`,
+                    }}
+                  />
+                </div>
               ) : (
                 <>
                   <div
@@ -164,7 +186,11 @@ export function CapsuleRevealModal({
               onClick={handleOpen}
               className="font-display w-full rounded-2xl bg-gradient-to-r from-pink-500 via-purple-500 to-cyan-500 px-6 py-3.5 text-lg font-bold text-white shadow-lg shadow-purple-500/30 transition hover:brightness-110 active:scale-95"
             >
-              {isArcheanEgg ? 'TETASKAN TELUR!' : 'BUKA KAPSUL!'}
+              {isArcheanEgg
+                ? 'TETASKAN TELUR!'
+                : isChristmasOrnament
+                  ? 'BUKA ORNAMEN!'
+                  : 'BUKA KAPSUL!'}
             </button>
           </div>
         ) : (

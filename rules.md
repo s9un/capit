@@ -16,8 +16,8 @@ B3. User login mendapat +3 CCoin Free per hari (reset 00:00 AM GMT+7) dan dapat 
 B4. Perhitungan CCoin Free dan CCoin Paid dipisahkan. Saat bermain, sistem selalu memakai CCoin Free dulu sampai habis, baru memakai CCoin Paid.
 
 [C. PERSIAPAN & TAMPILAN PERMAINAN]
-C1. Hadiah memiliki sistem Series (seri pertama: Archean Genesis [id: archean-genesis, kode: ARC]; bulan depan: Neon Cyber [neon-cyber, kode: NCY], dst.).
-C2. Sebelum mencapit, user dapat memilih series mana yang ingin dimainkan.
+C1. Hadiah memiliki sistem Series dinamis (jumlah Medallion tiap tier diatur per seri di tabel `capit.series`: `code`, `ssr_count`, `ss_count`, `a_count`, `b_count`, `is_limited`, `starts_at`, `ends_at`). Seri pertama: Archean Genesis (`ARC`, 90 Medallion); Event terbatas: Christmas 2026 (`X26`, 26 Medallion); Seri berikutnya: Neon Cyber (`NCY`).
+C2. Saat user login pertama kali membuka game atau refresh, tampil popup **Pilih Seri Mesin Capit** berisi daftar seri yang sedang aktif (termasuk progres koleksi); user non-login langsung masuk ke seri/event aktif terbaru. Seri juga tetap bisa diganti kapan saja lewat Menu Drawer.
 C3. Tampilan mesin capit 3D bertema sesuai series yang dipilih (misal Archean Genesis memakai 6 tekstur JPG: dinding belakang lembah gunung berapi senja Studio Ghibli, lantai lumut hijau, bodi batu vulkanik, pilar basal berukir, panel depan perunggu, dan control deck perunggu — dilengkapi mahkota kristal amber-cyan & emblem fosil ammonite 3D; seri lain otomatis ikut berubah).
 C4. Tidak ada laser pointer atau penanda target di lantai; membidik mengandalkan insting dan sudut kamera.
 C5. Permainan dioptimalkan untuk layar dan performa GPU browser handphone (termasuk device kelas menengah/lama), dengan kontrol Virtual Analog Joystick 360° otomatis di layar HP dan D-Pad + keyboard di desktop.
@@ -69,9 +69,10 @@ H5. Tier SS (Gold Futuristic — 4,2%): rim luar emas mengilap (gold-amber), rin
 H6. Tier SSR (Sparkling Diamond — 0,8%): rim luar berlian cyan-putih berkilau, ring dalam gradasi cyan → indigo → fuchsia dengan double-ring putih & glow cyan kuat, efek Layer 4 berupa denyut radial berlian + foil holografik pelangi dinamis + partikel Sparkles cyan pada modal 3D.
 
 [I. ATURAN TEMA & SERI KOLEKSI]
-I1. CAPIT Universal (id: global, kode: CAPIT): pool khusus Medallion huruf C-A-P-I-T (Tier C, label bawah "C • CAPIT" tanpa nomor seri Medallion) dengan tampilan huruf gradien cyan-biru; terpisah dari semua seri agar penukaran +5 CCoin Free berlaku lintas seri.
+I1. CAPIT Universal (id: global, kode: CPT): pool khusus Medallion huruf C-A-P-I-T (Tier C, label bawah di pinggiran tetap "C • CAPIT" tanpa nomor seri Medallion) dengan tampilan huruf gradien cyan-biru; terpisah dari semua seri agar penukaran +5 CCoin Free berlaku lintas seri.
 I2. Seri 1 — Archean Genesis (id: archean-genesis, kode: ARC, status: AKTIF): bertema zaman Arkean/purba dengan 90 Medallion (ARC-001/090 s.d. ARC-090/090 urut SSR [001-005], SS [006-015], A [016-040], B [041-090]), 90/90 ilustrasi chibi Studio Ghibli 1:1 full-art (JPG 512x512 Q90) sudah lengkap di public/prizes/archean-genesis/, mesin capit 3D bertekstur penuh (6 file JPG di public/cabinets/archean-genesis/) dengan mahkota kristal amber-cyan & emblem fosil ammonite, serta kapsul hadiah 3D & popup tetas berbentuk Telur Dinosaurus putih gading mulus tanpa garis belah dengan variasi corak bintik alami (Telur Emas Harian: cangkang emas metalik dikelilingi partikel golden dust).
-I3. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: BULAN DEPAN): seri bertema futuristik siber yang disiapkan untuk rilis berikutnya.
+I3. Event Terbatas — Christmas 2026 (id: christmas-2026, kode: X26, is_limited: true, periode: 20 Des 2026 – 10 Jan 2027 WIB): bertema Natal & musim dingin dengan 26 Medallion (X26-001/026 s.d. X26-026/026: **1 SSR, 3 SS, 8 A, 14 B**). 26/26 ilustrasi chibi Studio Ghibli 1:1 (JPG 512x512 Q90, ~2,28 MB) lengkap di public/prizes/christmas-2026/, dan 6/6 tekstur kabinet standar (back-wall, body, deck, floor, front-panel, pillar) di public/cabinets/christmas-2026/ dilengkapi efek salju turun ringan & kapsul berbentuk bola Ornamen Natal mengilap (emas + golden dust untuk misi harian). Sebelum `starts_at` disembunyikan dari list seri, Album, & Leaderboard; setelah `ends_at` tetap tampil nonaktif `(SELESAI)` di list seri & tetap bisa dilihat di Album/Leaderboard.
+I4. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: COMING SOON): seri bertema futuristik siber yang disiapkan untuk rilis berikutnya.
 
 [J. IDE BARU / TAMBAHAN (TULIS DI SINI SAAT DI JALAN)]
 - (tulis ide baru di sini...)
@@ -93,6 +94,6 @@ I3. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: BULAN DEPAN): seri
   - src/components/ClawMachineScene.tsx, Cabinet.tsx, ClawRig.tsx, CapsuleItem.tsx — Mesin capit 3D bertema series, fisika Rapier, optimasi mobile
   - src/data/collectibles.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, Medallion3D.tsx — 90 Medallion (Archean Genesis), Medallion huruf C-A-P-I-T universal (`global`), Medallion 4-layer CSS 3D & WebGL 3D 360°, mode scalable
   - src/utils/sharePoster.ts — Generator poster share 9:16 (hasil capit, album, leaderboard) dengan watermark `@username`
-  - src/components/AlbumModal.tsx, MissionsModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
-  - public/prizes/archean-genesis/ssr-01..05.jpg, ss-01..10.jpg, a-01..25.jpg, b-01..50.jpg, public/prizes/medallion-back.jpg, public/cabinets/archean-genesis/*.jpg & public/manifest.webmanifest, sw.js, ads.txt, privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
+  - src/components/AlbumModal.tsx, MissionsModal.tsx, SeriesPickerModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
+  - public/prizes/archean-genesis/ (90 JPG), public/prizes/christmas-2026/ (26 JPG), public/prizes/medallion-back.jpg, public/cabinets/{archean-genesis,christmas-2026}/*.jpg & public/manifest.webmanifest, sw.js, ads.txt, privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
   - supabase/schema.sql — Schema terisolasi `capit` (wallets, series, user_collectibles, game_config, & RPC CAPIT)

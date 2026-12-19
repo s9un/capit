@@ -12,6 +12,7 @@ import type { ClawPhase } from './components/ClawRig';
 import { GameHud } from './components/GameHud';
 import { MenuDrawer } from './components/MenuDrawer';
 import { PityBonusModal } from './components/PityBonusModal';
+import { SeriesPickerModal } from './components/SeriesPickerModal';
 import { UsernameModal } from './components/UsernameModal';
 import { VirtualJoystick } from './components/VirtualJoystick';
 
@@ -37,6 +38,8 @@ import {
   DEFAULT_RARITY_RATES,
   generateInitialCapsules,
   getCollectiblesBySeries,
+  getLatestActiveSeriesId,
+  getPlayableSeries,
   GLOBAL_SERIES_ID,
   rollCollectibleOutcome,
   SERIES_LIST,
@@ -56,9 +59,9 @@ const GUEST_RESET_DATE_KEY = 'capit-guest-reset-date-v1';
 export function App() {
   const [gameModeId, setGameModeId] = useState<GameModeId>('classic');
   const activeMode = GAME_MODES[gameModeId];
-  const [activeSeriesId, setActiveSeriesId] = useState('archean-genesis');
+  const [activeSeriesId, setActiveSeriesId] = useState(() => getLatestActiveSeriesId());
   const [capsules, setCapsules] = useState<CapsuleEntity[]>(() =>
-    generateInitialCapsules(18, 'archean-genesis')
+    generateInitialCapsules(18, getLatestActiveSeriesId())
   );
 
   // Guest tokens (max 3, resets daily at 00:00 AM GMT+7)
@@ -108,6 +111,8 @@ export function App() {
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const [seriesPickerOpen, setSeriesPickerOpen] = useState(false);
+  const hasShownSeriesPickerRef = useRef(false);
   const [retention, setRetention] = useState<RetentionState>(EMPTY_RETENTION_STATE);
   const [installPrompt, setInstallPrompt] = useState<{
     prompt: () => Promise<void>;
@@ -346,6 +351,10 @@ export function App() {
       setStatusText('Silakan buat username permanen terlebih dahulu.');
     } else {
       setUsernameModalOpen(false);
+      if (!hasShownSeriesPickerRef.current && getPlayableSeries().length > 1) {
+        hasShownSeriesPickerRef.current = true;
+        setSeriesPickerOpen(true);
+      }
       if (recoveredCatch) {
         // Keep recovery statusText
       } else if (claimedPayload?.claimed) {
@@ -483,7 +492,8 @@ export function App() {
       usernameModalOpen ||
       saweriaModalOpen ||
       pityModalOpen ||
-      leaderboardOpen
+      leaderboardOpen ||
+      seriesPickerOpen
     ) {
       return;
     }
@@ -660,6 +670,7 @@ export function App() {
     pityModalOpen,
     resolvingTurn,
     saweriaModalOpen,
+    seriesPickerOpen,
     user,
     usernameModalOpen,
   ]);
@@ -671,7 +682,8 @@ export function App() {
       usernameModalOpen ||
       saweriaModalOpen ||
       pityModalOpen ||
-      leaderboardOpen;
+      leaderboardOpen ||
+      seriesPickerOpen;
 
     if (anyModalOpen) {
       keysRef.current.clear();
@@ -716,6 +728,7 @@ export function App() {
     pityModalOpen,
     recomputeInput,
     saweriaModalOpen,
+    seriesPickerOpen,
     triggerDrop,
     usernameModalOpen,
   ]);
@@ -1085,6 +1098,7 @@ export function App() {
           saweriaModalOpen ||
           menuOpen ||
           missionsOpen ||
+          seriesPickerOpen ||
           authModalOpen ||
           usernameModalOpen ||
           pityModalOpen
@@ -1452,6 +1466,15 @@ export function App() {
       </Suspense>
 
       <UsernameModal open={usernameModalOpen} onSave={handleSaveUsername} />
+
+      <SeriesPickerModal
+        open={seriesPickerOpen}
+        ownedItems={ownedItems}
+        onSelect={(seriesId) => {
+          setSeriesPickerOpen(false);
+          handleSeriesChange(seriesId);
+        }}
+      />
 
       <PityBonusModal open={pityModalOpen} onClose={() => setPityModalOpen(false)} />
     </div>

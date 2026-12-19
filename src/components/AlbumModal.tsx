@@ -6,6 +6,7 @@ import {
   getCollectiblesBySeries,
   getSeriesDisplayName,
   GLOBAL_SERIES_ID,
+  isSeriesStarted,
   SERIES_LIST,
   TIER_CONFIG,
   type CollectibleItem,
@@ -62,8 +63,9 @@ export function AlbumModal({
   };
 
   const visibleSeries = useMemo(() => {
-    if (selectedSeries === 'ALL') return SERIES_LIST;
-    return SERIES_LIST.filter((s) => s.id === selectedSeries);
+    const started = SERIES_LIST.filter(isSeriesStarted);
+    if (selectedSeries === 'ALL') return started;
+    return started.filter((s) => s.id === selectedSeries);
   }, [selectedSeries]);
 
   const activeSeriesAnimals = useMemo(
@@ -219,7 +221,7 @@ export function AlbumModal({
               className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white focus:outline-none sm:w-auto"
             >
               <option value="ALL">Semua Seri</option>
-              {SERIES_LIST.map((s) => (
+              {SERIES_LIST.filter(isSeriesStarted).map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name} ({s.badge})
                 </option>

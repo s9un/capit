@@ -11,7 +11,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { SERIES_LIST } from '../data/collectibles';
+import { isSeriesEnded, isSeriesStarted, SERIES_LIST } from '../data/collectibles';
 import { GAME_MODES, type GameModeId } from '../data/gameModes';
 
 interface MenuDrawerProps {
@@ -147,11 +147,14 @@ export function MenuDrawer({
                 onChange={(e) => onSeriesChange(e.target.value)}
                 className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-xs font-semibold text-white focus:outline-none"
               >
-                {SERIES_LIST.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.badge})
-                  </option>
-                ))}
+                {SERIES_LIST.filter(isSeriesStarted).map((s) => {
+                  const ended = isSeriesEnded(s);
+                  return (
+                    <option key={s.id} value={s.id} disabled={ended}>
+                      {s.name} ({ended ? 'SELESAI' : s.badge})
+                    </option>
+                  );
+                })}
               </select>
             </div>
           </div>

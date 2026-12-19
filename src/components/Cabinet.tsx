@@ -1,4 +1,5 @@
-import { Suspense, useMemo } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Text, useTexture } from '@react-three/drei';
 import { CuboidCollider, RigidBody, type IntersectionEnterPayload } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -13,18 +14,20 @@ interface CabinetTextures {
   deck: THREE.Texture;
 }
 
-function ArcheanTextureProvider({
+function SeriesTextureProvider({
+  seriesId,
   children,
 }: {
+  seriesId: string;
   children: (textures: CabinetTextures) => React.ReactNode;
 }) {
   const [backWall, floor, stoneBody, pillar, frontPanel, deck] = useTexture([
-    getAssetUrl('/cabinets/archean-genesis/back-wall.jpg'),
-    getAssetUrl('/cabinets/archean-genesis/floor-moss.jpg'),
-    getAssetUrl('/cabinets/archean-genesis/stone-body.jpg'),
-    getAssetUrl('/cabinets/archean-genesis/pillar-stone.jpg'),
-    getAssetUrl('/cabinets/archean-genesis/front-panel.jpg'),
-    getAssetUrl('/cabinets/archean-genesis/bronze-deck.jpg'),
+    getAssetUrl(`/cabinets/${seriesId}/back-wall.jpg`),
+    getAssetUrl(`/cabinets/${seriesId}/floor.jpg`),
+    getAssetUrl(`/cabinets/${seriesId}/body.jpg`),
+    getAssetUrl(`/cabinets/${seriesId}/pillar.jpg`),
+    getAssetUrl(`/cabinets/${seriesId}/front-panel.jpg`),
+    getAssetUrl(`/cabinets/${seriesId}/deck.jpg`),
   ]);
 
   const textures = useMemo<CabinetTextures>(() => {
@@ -51,6 +54,250 @@ function ArcheanTextureProvider({
   }, [backWall, floor, stoneBody, pillar, frontPanel, deck]);
 
   return <>{children(textures)}</>;
+}
+
+function FallingSnow() {
+  const pointsRef = useRef<THREE.Points>(null);
+  const count = 80;
+
+  const { geometry, speeds, phases, snowTexture } = useMemo(() => {
+    const positions = new Float32Array(count * 3);
+    const spd = new Float32Array(count);
+    const phs = new Float32Array(count);
+    let seed = 20261225;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = (rand() - 0.5) * 3.6;
+      positions[i * 3 + 1] = 0.1 + rand() * 3.25;
+      positions[i * 3 + 2] = (rand() - 0.5) * 2.8;
+      spd[i] = 0.35 + rand() * 0.45;
+      phs[i] = rand() * Math.PI * 2;
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 32;
+    canvas.height = 32;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const grad = ctx.createRadialGradient(16, 16, 1, 16, 16, 15);
+      grad.addColorStop(0, 'rgba(255,255,255,1)');
+      grad.addColorStop(0.55, 'rgba(255,255,255,0.85)');
+      grad.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 32, 32);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    return { geometry: geom, speeds: spd, phases: phs, snowTexture: tex };
+  }, []);
+
+  useFrame((state, delta) => {
+    const pts = pointsRef.current;
+    if (!pts) return;
+    const dt = Math.min(delta, 0.05);
+    const t = state.clock.elapsedTime;
+    const attr = pts.geometry.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < count; i++) {
+      let y = attr.getY(i) - speeds[i] * dt;
+      let x = attr.getX(i) + Math.sin(t * 0.9 + phases[i]) * 0.12 * dt;
+      if (y < 0.05) {
+        y = 3.35;
+        x = ((Math.sin(i * 12.9898 + t) * 43758.5453) % 1) * 3.6 - 1.8;
+        if (x < -1.8) x += 3.6;
+        if (x > 1.8) x -= 3.6;
+      }
+      attr.setXY(i, x, y);
+    }
+    attr.needsUpdate = true;
+  });
+
+  return (
+    <points ref={pointsRef} geometry={geometry} renderOrder={4}>
+      <pointsMaterial
+        map={snowTexture}
+        size={0.11}
+        color="#ffffff"
+        transparent
+        opacity={0.92}
+        depthWrite={false}
+        sizeAttenuation
+      />
+    </points>
+  );
+}
+
+function NeonMarqueeBox({ theme }: { theme: CabinetTheme }) {
+  const texture = useMemo(() => {
+    const w = 1024;
+    const h = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      // Deep glossy acrylic neon box background
+      const bg = ctx.createLinearGradient(0, 0, w, h);
+      bg.addColorStop(0, '#090714');
+      bg.addColorStop(0.5, theme.marqueeBg);
+      bg.addColorStop(1, '#090714');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle inner ambient glow behind logo
+      const aura = ctx.createRadialGradient(w / 2, h * 0.44, 20, w / 2, h * 0.44, 340);
+      aura.addColorStop(0, `${theme.trimA}44`);
+      aura.addColorStop(0.55, `${theme.trimB}22`);
+      aura.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = aura;
+      ctx.fillRect(0, 0, w, h);
+
+      // Double glowing neon border frame
+      const drawRoundRect = (x: number, y: number, rw: number, rh: number, r: number) => {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + rw - r, y);
+        ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
+        ctx.lineTo(x + rw, y + rh - r);
+        ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+        ctx.lineTo(x + r, y + rh);
+        ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      };
+
+      const borderGrad = ctx.createLinearGradient(0, 0, w, 0);
+      borderGrad.addColorStop(0, theme.trimA);
+      borderGrad.addColorStop(0.5, '#f9a8d4');
+      borderGrad.addColorStop(1, theme.trimB);
+
+      ctx.save();
+      drawRoundRect(16, 16, w - 32, h - 32, 34);
+      ctx.strokeStyle = borderGrad;
+      ctx.lineWidth = 10;
+      ctx.shadowColor = theme.trimA;
+      ctx.shadowBlur = 22;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      drawRoundRect(28, 28, w - 56, h - 56, 26);
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
+
+      // Exact Mini CAPIT Claw Icon on left of wordmark
+      const drawLogoIcon = (ox: number, oy: number, s: number) => {
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(s, s);
+        ctx.shadowColor = '#38bdf8';
+        ctx.shadowBlur = 16;
+
+        // Cable & hub
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(30, 4, 4, 10);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(24, 13, 16, 6);
+
+        // Left & right neon cyan prongs
+        ctx.strokeStyle = '#67e8f9';
+        ctx.lineWidth = 4.8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(25, 18);
+        ctx.lineTo(14, 31);
+        ctx.lineTo(20, 43);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(39, 18);
+        ctx.lineTo(50, 31);
+        ctx.lineTo(44, 43);
+        ctx.stroke();
+
+        // Pink-white capsule
+        ctx.shadowColor = '#f43f5e';
+        ctx.shadowBlur = 12;
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(32, 44, 11, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(32, 44, 11, 0, Math.PI);
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(20.5, 42.5, 23, 3);
+        ctx.restore();
+      };
+
+      drawLogoIcon(248, 42, 2.0);
+
+      // Neon gradient "CAPIT" logo wordmark (exact brand pastel gradient)
+      ctx.save();
+      ctx.font = '700 112px "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      const textGrad = ctx.createLinearGradient(392, 0, 790, 0);
+      textGrad.addColorStop(0, '#fef08a');
+      textGrad.addColorStop(0.5, '#f9a8d4');
+      textGrad.addColorStop(1, '#67e8f9');
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 24;
+      ctx.fillStyle = textGrad;
+      ctx.fillText('CAPIT', 392, 108);
+      ctx.restore();
+
+      // Subtle dark-outline series pill subtitle underneath
+      ctx.save();
+      ctx.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.letterSpacing = '7px';
+      ctx.shadowColor = theme.trimA;
+      ctx.shadowBlur = 14;
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillText(theme.subtitle, 586, 184);
+      ctx.restore();
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }, [theme.marqueeBg, theme.subtitle, theme.trimA, theme.trimB]);
+
+  return (
+    <group position={[0, 3.86, 1.8]}>
+      {/* Dark lightbox metal housing */}
+      <mesh position={[0, 0, -0.02]}>
+        <boxGeometry args={[3.86, 0.72, 0.14]} />
+        <meshStandardMaterial color="#0f172a" metalness={0.75} roughness={0.3} />
+      </mesh>
+      {/* Glowing acrylic neon face */}
+      <mesh position={[0, 0, 0.055]}>
+        <planeGeometry args={[3.72, 0.62]} />
+        <meshStandardMaterial
+          map={texture}
+          emissive="#ffffff"
+          emissiveMap={texture}
+          emissiveIntensity={0.85}
+          roughness={0.18}
+          metalness={0.05}
+        />
+      </mesh>
+    </group>
+  );
 }
 
 interface CabinetProps {
@@ -128,6 +375,8 @@ export function Cabinet({
   onCapsuleEnteredChute,
 }: CabinetProps) {
   const isArcheanTheme = seriesId === 'archean-genesis';
+  const isChristmasTheme = seriesId === 'christmas-2026';
+  const hasCabinetTextures = isArcheanTheme || isChristmasTheme;
 
   const theme = isArcheanTheme
     ? {
@@ -144,20 +393,35 @@ export function Cabinet({
         subtitle: 'ARCHEAN GENESIS',
         lightColor: '#fbbf24',
       }
-    : {
-        body: '#110d26',
-        deck: '#231c47',
-        pillar: '#181238',
-        floor: '#1a1442',
-        backWall: '#110c28',
-        chuteWall: '#ec4899',
-        marqueeBg: '#3b0764',
-        marqueeText: '#fef08a',
-        trimA: '#22d3ee',
-        trimB: '#ec4899',
-        subtitle: 'NEON CYBER',
-        lightColor: '#fde68a',
-      };
+    : isChristmasTheme
+      ? {
+          body: '#7f1d1d', // festive deep burgundy wood
+          deck: '#92400e', // warm antique gold-wood
+          pillar: '#f5f0e6', // cream carved candy-shop pillar
+          floor: '#e2e8f0', // sparkling snow floor
+          backWall: '#172554', // winter twilight blue
+          chuteWall: '#14532d', // deep evergreen pine
+          marqueeBg: '#14532d', // festive emerald marquee
+          marqueeText: '#fef08a', // warm holiday gold
+          trimA: '#fbbf24', // golden ribbon trim
+          trimB: '#ef4444', // holly crimson trim
+          subtitle: 'CHRISTMAS 2026',
+          lightColor: '#fde68a',
+        }
+      : {
+          body: '#110d26',
+          deck: '#231c47',
+          pillar: '#181238',
+          floor: '#1a1442',
+          backWall: '#110c28',
+          chuteWall: '#ec4899',
+          marqueeBg: '#3b0764',
+          marqueeText: '#fef08a',
+          trimA: '#22d3ee',
+          trimB: '#ec4899',
+          subtitle: 'NEON CYBER',
+          lightColor: '#fde68a',
+        };
 
   const handleChuteEnter = (payload: IntersectionEnterPayload) => {
     const userData = payload.other.rigidBody?.userData as { capsuleUid?: string } | undefined;
@@ -196,33 +460,36 @@ export function Cabinet({
       </RigidBody>
 
       {/* ==================== VISUAL CABINET ==================== */}
-      {isArcheanTheme ? (
+      {hasCabinetTextures ? (
         <Suspense
           fallback={
             <CabinetVisuals
               theme={theme}
               isArcheanTheme={isArcheanTheme}
+              isChristmasTheme={isChristmasTheme}
               inputVector={inputVector}
               isDropping={isDropping}
             />
           }
         >
-          <ArcheanTextureProvider>
+          <SeriesTextureProvider seriesId={seriesId}>
             {(textures) => (
               <CabinetVisuals
                 theme={theme}
                 isArcheanTheme={isArcheanTheme}
+                isChristmasTheme={isChristmasTheme}
                 inputVector={inputVector}
                 isDropping={isDropping}
                 textures={textures}
               />
             )}
-          </ArcheanTextureProvider>
+          </SeriesTextureProvider>
         </Suspense>
       ) : (
         <CabinetVisuals
           theme={theme}
           isArcheanTheme={isArcheanTheme}
+          isChristmasTheme={isChristmasTheme}
           inputVector={inputVector}
           isDropping={isDropping}
         />
@@ -249,12 +516,14 @@ interface CabinetTheme {
 function CabinetVisuals({
   theme,
   isArcheanTheme,
+  isChristmasTheme,
   inputVector,
   isDropping,
   textures,
 }: {
   theme: CabinetTheme;
   isArcheanTheme: boolean;
+  isChristmasTheme: boolean;
   inputVector: { x: number; z: number };
   isDropping: boolean;
   textures?: CabinetTextures;
@@ -516,31 +785,11 @@ function CabinetVisuals({
         </group>
       )}
 
-      {/* Marquee Sign */}
-      <mesh position={[0, 3.86, 1.8]}>
-        <boxGeometry args={[3.75, 0.44, 0.06]} />
-        <meshStandardMaterial color={theme.marqueeBg} roughness={0.3} />
-      </mesh>
-      <Text
-        position={[0, 3.92, 1.85]}
-        fontSize={0.24}
-        color={theme.marqueeText}
-        anchorX="center"
-        anchorY="middle"
-        letterSpacing={0.1}
-      >
-        CAPIT
-      </Text>
-      <Text
-        position={[0, 3.72, 1.85]}
-        fontSize={0.095}
-        color="#fef08a"
-        anchorX="center"
-        anchorY="middle"
-        letterSpacing={0.08}
-      >
-        {theme.subtitle}
-      </Text>
+      {/* Glowing 3D Neon Box Marquee (All Series) */}
+      <NeonMarqueeBox theme={theme} />
+
+      {/* Gentle Falling Snow inside Cabinet (Christmas 2026) */}
+      {isChristmasTheme && <FallingSnow />}
 
       {/* Transparent Glass Panels */}
       <mesh position={[0, 1.8, 1.65]}>

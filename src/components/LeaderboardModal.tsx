@@ -3,6 +3,7 @@ import { Crown, Share2, X } from 'lucide-react';
 import {
   getCollectiblesBySeries,
   getSeriesDisplayName,
+  isSeriesStarted,
   SERIES_LIST,
 } from '../data/collectibles';
 import { supabaseCapit } from '../lib/supabase';
@@ -128,7 +129,7 @@ export function LeaderboardModal({
             }}
             className="w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white focus:outline-none"
           >
-            {SERIES_LIST.map((s) => (
+            {SERIES_LIST.filter(isSeriesStarted).map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name} ({s.badge})
               </option>
