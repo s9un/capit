@@ -81,6 +81,19 @@ export function AlbumModal({
     [activeSeriesAnimals, ownedItems, activeSeriesId]
   );
 
+  const visibleSummary = useMemo(() => {
+    let unlocked = 0;
+    let total = 0;
+    visibleSeries.forEach((series) => {
+      const animals = getCollectiblesBySeries(series.id).filter((i) => i.kind === 'animal');
+      total += animals.length;
+      unlocked += animals.filter(
+        (i) => (ownedItems[`${series.id}:${i.id}`]?.quantity ?? 0) > 0
+      ).length;
+    });
+    return { unlocked, total };
+  }, [visibleSeries, ownedItems]);
+
   const canRedeemCapit = CAPIT_LETTERS.every(
     (ltr) => (ownedItems[`${GLOBAL_SERIES_ID}:letter-${ltr}`]?.quantity ?? 0) >= 1
   );
@@ -198,9 +211,19 @@ export function AlbumModal({
                   Album Koleksi &amp; Inventori
                 </h2>
                 <p className="text-[11px] text-slate-400 sm:text-xs">
-                  Terbuka ({getSeriesDisplayName(activeSeriesId)}):{' '}
-                  <strong className="text-white">{unlockedActiveCount}</strong> /{' '}
-                  {activeSeriesAnimals.length} Medallion
+                  {selectedSeries === 'ALL' ? (
+                    <>
+                      Total Koleksi:{' '}
+                      <strong className="text-white">{visibleSummary.unlocked}</strong> /{' '}
+                      {visibleSummary.total} Medallion
+                    </>
+                  ) : (
+                    <>
+                      {getSeriesDisplayName(selectedSeries)}:{' '}
+                      <strong className="text-white">{visibleSummary.unlocked}</strong> /{' '}
+                      {visibleSummary.total} terkumpul
+                    </>
+                  )}
                 </p>
               </div>
             </div>

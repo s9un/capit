@@ -3,7 +3,6 @@ import {
   CalendarCheck,
   Check,
   Crosshair,
-  Egg,
   Flame,
   Gamepad2,
   Gift,
@@ -186,7 +185,7 @@ export function MissionsModal({
             </div>
           </section>
 
-          {/* 2. Telur Harian Spesial (Daily Golden Egg) */}
+          {/* 2. Hadiah Emas Harian (universal sesuai tema seri) */}
           <section
             className={`flex items-center justify-between gap-3 rounded-2xl border p-3.5 ${
               state.dailyGoldenAvailable
@@ -202,13 +201,13 @@ export function MissionsModal({
                     : 'bg-white/5 text-slate-500'
                 }`}
               >
-                <Egg className="h-6 w-6" />
+                <Sparkles className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="font-display text-sm font-bold text-white">Telur Emas Harian</h3>
+                <h3 className="font-display text-sm font-bold text-white">Hadiah Emas Harian</h3>
                 <p className="text-[11px] text-slate-300">
                   {state.dailyGoldenAvailable
-                    ? 'Tangkap telur bercorak emas di mesin untuk boost peluang Tier A+ (1×/hari)!'
+                    ? 'Tangkap hadiah emas berkilau di mesin untuk boost peluang Tier A+ (1×/hari)!'
                     : 'Sudah didapat hari ini. Kembali besok 00:00 WIB!'}
                 </p>
               </div>
@@ -297,7 +296,7 @@ export function MissionsModal({
                   Target Mingguan Kolektor
                 </h3>
                 <p className="mt-0.5 text-[11px] text-slate-300">
-                  Tangkap <strong>5 kapsul</strong> minggu ini → <strong>1 Medallion baru acak</strong> (Tier B/A) seri <em>{activeSeriesName}</em>.
+                  Tangkap <strong>5 hadiah</strong> minggu ini → <strong>1 Medallion baru acak</strong> (Tier B/A) seri <em>{activeSeriesName}</em>.
                 </p>
               </div>
               <span className="shrink-0 text-xs font-bold text-purple-200">
@@ -330,7 +329,7 @@ export function MissionsModal({
                   ? 'Membuka Hadiah...'
                   : weeklyReady
                     ? 'Klaim Medallion Baru!'
-                    : `Tangkap ${Math.max(0, 5 - state.weeklyCatches)} kapsul lagi`}
+                    : `Tangkap ${Math.max(0, 5 - state.weeklyCatches)} hadiah lagi`}
             </button>
           </section>
         </div>

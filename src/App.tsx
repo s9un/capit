@@ -826,7 +826,7 @@ export function App() {
             setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
             setStatusText(
               res?.used_golden
-                ? `✨ TELUR EMAS HARIAN! Hadiah ${serverPrize.tier} dengan boost Tier A+!`
+                ? `✨ HADIAH EMAS HARIAN! Hadiah ${serverPrize.tier} dengan boost Tier A+!`
                 : `Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${serverPrize.tier}.`
             );
             if (serverPrize.kind !== 'zonk') {

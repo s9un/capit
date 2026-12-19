@@ -32,7 +32,7 @@ D5. Posisi awal capit berada di atas Drop Zone, dan setiap kali selesai mencapit
 D6. Retensi & Misi (khusus user login, reset GMT+7):
     - Play Streak 7 Hari (naik hanya bila bermain minimal 1× hari itu): Hari ke-3 bonus +1 CCoin Free; Hari ke-7 bonus +3 CCoin Free + Pity Bonus 90%.
     - 3 Misi Harian (+1 CCoin Free masing-masing): Main 3×, Bidikan Presisi 1× (+5%/+10%), dan Share Poster 1×.
-    - Telur Emas Harian (1×/hari): hanya berpeluang muncul (maks. 1 telur, chance 50% tiap load/acak/ganti seri/refill) selama misi harian belum terpenuhi; setelah didapat hari itu tidak muncul lagi hingga 00:00 WIB. Menangkapnya memberi boost peluang Tier A+ (B 20%, A 55%, SS 20%, SSR 5%).
+    - Hadiah Emas Harian (1×/hari, bentuk mengikuti tema seri): hanya berpeluang muncul (maks. 1 di mesin, chance 50% tiap load/acak/ganti seri/refill) selama misi harian belum terpenuhi; setelah didapat hari itu tidak muncul lagi hingga 00:00 WIB. Menangkapnya memberi boost peluang Tier A+ (B 20%, A 55%, SS 20%, SSR 5%).
     - Target Mingguan (reset Senin 00:00 WIB): tangkap 5 kapsul → klaim 1 Medallion baru acak (prioritas Tier B/A yang belum dimiliki).
 
 [E. TIER HADIAH (MEDALLION)]

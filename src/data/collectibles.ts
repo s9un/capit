@@ -541,6 +541,7 @@ export function getCollectiblesBySeries(seriesId: string): CollectibleItem[] {
 }
 
 export function isSeriesStarted(series: SeriesInfo): boolean {
+  if (!series.isActive && !isSeriesEnded(series)) return false;
   if (!series.startsAt) return true;
   if (
     import.meta.env.DEV &&
