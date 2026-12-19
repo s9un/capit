@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Crown, Share2, X } from 'lucide-react';
 import {
+  formatSeriesPeriod,
   getCollectiblesBySeries,
   getSeriesDisplayName,
   isSeriesStarted,
@@ -135,6 +136,15 @@ export function LeaderboardModal({
               </option>
             ))}
           </select>
+          {(() => {
+            const info = SERIES_LIST.find((s) => s.id === selectedSeries);
+            const period = info ? formatSeriesPeriod(info) : null;
+            return period ? (
+              <p className="mt-1.5 text-[10px] font-semibold text-amber-300">
+                Periode Event: {period}
+              </p>
+            ) : null;
+          })()}
         </div>
 
         <div className="flex-1 space-y-2 overflow-y-auto p-5">

@@ -576,6 +576,21 @@ export function getLatestActiveSeriesId(): string {
   return playable[playable.length - 1].id;
 }
 
+export function formatSeriesPeriod(series: SeriesInfo): string | null {
+  if (!series.startsAt && !series.endsAt) return null;
+  const fmt = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  });
+  if (series.startsAt && series.endsAt) {
+    return `${fmt.format(new Date(series.startsAt))} – ${fmt.format(new Date(series.endsAt))} WIB`;
+  }
+  if (series.endsAt) return `s.d. ${fmt.format(new Date(series.endsAt))} WIB`;
+  return `Mulai ${fmt.format(new Date(series.startsAt!))} WIB`;
+}
+
 export function getSeriesDisplayName(seriesId: string): string {
   if (seriesId === GLOBAL_SERIES_ID) return 'CAPIT';
   return SERIES_LIST.find((series) => series.id === seriesId)?.name ?? seriesId;

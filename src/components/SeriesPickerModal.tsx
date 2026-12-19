@@ -1,5 +1,6 @@
 import { Layers, Sparkles } from 'lucide-react';
 import {
+  formatSeriesPeriod,
   getCollectiblesBySeries,
   getPlayableSeries,
   type OwnedCollectibleMeta,
@@ -38,6 +39,7 @@ export function SeriesPickerModal({ open, ownedItems, onSelect }: SeriesPickerMo
             const unlocked = animals.filter(
               (i) => (ownedItems[`${series.id}:${i.id}`]?.quantity ?? 0) > 0
             ).length;
+            const period = formatSeriesPeriod(series);
 
             return (
               <button
@@ -69,6 +71,11 @@ export function SeriesPickerModal({ open, ownedItems, onSelect }: SeriesPickerMo
                   <p className="mt-1 line-clamp-2 text-[11px] text-slate-400">
                     {series.description}
                   </p>
+                  {period && (
+                    <p className="mt-1 text-[10px] font-semibold text-amber-300">
+                      Periode: {period}
+                    </p>
+                  )}
                 </div>
 
                 <div className="shrink-0 text-right">

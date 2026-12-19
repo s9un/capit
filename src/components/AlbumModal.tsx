@@ -3,6 +3,7 @@ import { ChevronDown, Gift, Recycle, Share2, Sparkles, Trophy, X } from 'lucide-
 import {
   CAPIT_LETTER_COLLECTIBLES,
   CAPIT_LETTERS,
+  formatSeriesPeriod,
   getCollectiblesBySeries,
   getSeriesDisplayName,
   GLOBAL_SERIES_ID,
@@ -392,6 +393,11 @@ export function AlbumModal({
                     >
                       {series.badge}
                     </span>
+                    {formatSeriesPeriod(series) && (
+                      <span className="text-[10px] font-semibold text-amber-300">
+                        {formatSeriesPeriod(series)}
+                      </span>
+                    )}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2.5">
