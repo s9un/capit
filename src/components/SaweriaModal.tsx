@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Check, Coins, Copy, ExternalLink, X } from 'lucide-react';
+import { trackEvent } from '../utils/analytics';
 
 interface SaweriaModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
 
   const handleCopy = () => {
     navigator.clipboard.writeText(noteCode).catch(() => {});
+    trackEvent('saweria_copy_code');
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
@@ -97,6 +99,7 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
             href={SAWERIA_URL}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => trackEvent('saweria_click_link')}
             className="font-display flex flex-1 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 px-4 py-3 text-sm font-bold text-slate-950 shadow-lg transition hover:brightness-110 active:scale-95"
           >
             <span>Buka Saweria.co</span>

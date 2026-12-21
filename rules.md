@@ -95,6 +95,7 @@ I4. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: COMING SOON): seri
   - src/components/ClawMachineScene.tsx, Cabinet.tsx, ClawRig.tsx, CapsuleItem.tsx — Mesin capit 3D bertema series, fisika Rapier, optimasi mobile
   - src/data/collectibles.ts, src/data/series/*.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, Medallion3D.tsx — Katalog Medallion per seri (`archeanGenesis`, `christmas2026`), Medallion huruf C-A-P-I-T universal (`global`), 4-layer CSS 3D & WebGL 3D 360°
   - src/utils/sharePoster.ts — Generator poster share 9:16 (hasil capit, album, leaderboard) dengan watermark `@username`
-  - src/components/AlbumModal.tsx, MissionsModal.tsx, SeriesPickerModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
+  - src/utils/analytics.ts — Helper event GA4/GTM ringan (`play_claw`, `catch_prize`, `share_poster`, `switch_series`, `salvage_medallion`, `open_saweria`)
+  - src/components/AlbumModal.tsx, MissionsModal.tsx, SeriesPickerModal.tsx, LeaderboardModal.tsx, AuthModal.tsx (Google GIS `signInWithIdToken` + fallback OAuth), UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
   - public/prizes/archean-genesis/ (90 JPG), public/prizes/christmas-2026/ (26 JPG), public/prizes/medallion-back.jpg, public/cabinets/{archean-genesis,christmas-2026}/*.jpg & public/manifest.webmanifest, sw.js, ads.txt, privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
   - supabase/schema.sql — Schema terisolasi `capit` (wallets, series, user_collectibles, game_config, & RPC CAPIT)

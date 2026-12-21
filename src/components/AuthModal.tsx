@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { LogIn, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { trackEvent } from '../utils/analytics';
 
 const GOOGLE_CLIENT_ID = (
   (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) ?? ''
@@ -97,6 +98,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             if (error) {
               setErrorMsg(error.message);
             } else {
+              trackEvent('login_success', { method: 'google_gis' });
               onClose();
             }
           },
@@ -142,6 +144,8 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     if (error) {
       setErrorMsg(error.message);
       setLoading(false);
+    } else {
+      trackEvent('login_success', { method: 'google_oauth' });
     }
   };
 

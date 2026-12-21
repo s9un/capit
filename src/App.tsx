@@ -46,6 +46,7 @@ import {
 import { GAME_MODES, type GameModeId } from './data/gameModes';
 import { supabase, supabaseCapit } from './lib/supabase';
 import { soundEngine } from './utils/sound';
+import { trackEvent } from './utils/analytics';
 import { getTodayWibDateString } from './utils/timeWib';
 
 const GUEST_TOKENS_KEY = 'capit-guest-tokens-v1';
@@ -474,6 +475,7 @@ export function App() {
     if (!user) {
       if (guestTokens <= 0) {
         setAuthModalOpen(true);
+        trackEvent('guest_limit_reached', { source: 'drop_click' });
         setStatusText('3x percobaan tamu habis! Silakan login dengan Google.');
         return;
       }
@@ -484,6 +486,12 @@ export function App() {
       turnCatchClaimedRef.current = false;
       usedPityOnCurrentTurnRef.current = false;
       setDropSignal((s) => s + 1);
+      trackEvent('play_claw', {
+        series_id: activeSeriesId,
+        is_guest: true,
+        aim_bonus: aimBonus,
+        pity_active: false,
+      });
       if (aimBonus >= 10) {
         setBonusBanner({
           id: Date.now(),
@@ -514,6 +522,7 @@ export function App() {
     // Logged-in user: prioritize free_tokens first, then paid_tokens
     if (freeTokens + paidTokens <= 0) {
       setSaweriaModalOpen(true);
+      trackEvent('open_saweria', { source: 'empty_token' });
       setStatusText('Token habis! Top-up melalui Saweria.co untuk melanjutkan.');
       return;
     }
@@ -582,7 +591,14 @@ export function App() {
           serverWillCatchRef.current = wc;
           turnCatchClaimedRef.current = false;
           setDropSignal((s) => s + 1);
+          trackEvent('play_claw', {
+            series_id: activeSeriesId,
+            is_guest: false,
+            aim_bonus: aimBonus,
+            pity_active: pityBonusActive,
+          });
           if (res?.streak_bonus_pity) {
+            trackEvent('streak_milestone', { day: 7 });
             setBonusBanner({
               id: Date.now(),
               title: '🎉 PLAY STREAK HARI 7!',
@@ -593,6 +609,7 @@ export function App() {
               `🎉 PLAY STREAK HARI 7! Bonus +${res.streak_bonus_tokens ?? 3} CCoin & PITY 90%!`
             );
           } else if ((res?.streak_bonus_tokens ?? 0) > 0) {
+            trackEvent('streak_milestone', { day: 3 });
             setBonusBanner({
               id: Date.now(),
               title: '🔥 PLAY STREAK HARI 3!',
@@ -631,6 +648,7 @@ export function App() {
     setDropSignal((s) => s + 1);
     setStatusText(dropLabel);
   }, [
+    activeSeriesId,
     albumOpen,
     authModalOpen,
     clawPhase,
@@ -695,6 +713,7 @@ export function App() {
       window.removeEventListener('blur', onBlur);
     };
   }, [
+    activeSeriesId,
     albumOpen,
     authModalOpen,
     leaderboardOpen,
@@ -806,6 +825,12 @@ export function App() {
                     : prev.weeklyCatches + 1,
               }));
               setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
+              trackEvent('catch_prize', {
+                series_id: seriesAtWin,
+                tier: serverPrize.tier,
+                is_golden: Boolean(res?.used_golden),
+                is_guest: false,
+              });
               setStatusText(
                 res?.used_golden
                   ? `✨ HADIAH EMAS HARIAN! Hadiah ${serverPrize.tier} dengan boost Tier A+!`
@@ -863,7 +888,13 @@ export function App() {
       }
 
       if (!user) {
+        trackEvent('claw_miss', {
+          series_id: activeSeriesId,
+          pity_counter: 0,
+          is_guest: true,
+        });
         if (guestTokens <= 0) {
+          trackEvent('guest_limit_reached', { source: 'after_miss' });
           setStatusText('Kesempatan tamu habis! Login untuk dapat 3 token gratis tiap hari.');
           setAuthModalOpen(true);
         } else {
@@ -885,6 +916,11 @@ export function App() {
 
       setPityCounter(nextPity);
       setPityBonusActive(nextBonus);
+      trackEvent('claw_miss', {
+        series_id: activeSeriesId,
+        pity_counter: nextPity,
+        is_guest: false,
+      });
 
       if (supabaseCapit) {
         const epoch = authEpochRef.current;
@@ -903,11 +939,13 @@ export function App() {
           if (res && typeof res.pity_bonus_active === 'boolean') {
             setPityBonusActive(res.pity_bonus_active);
             if (res.pity_bonus_active) {
+              trackEvent('pity_bonus_triggered', { series_id: activeSeriesId });
               setPityModalOpen(true);
             }
           }
         });
       } else if (nextBonus) {
+        trackEvent('pity_bonus_triggered', { series_id: activeSeriesId });
         setPityModalOpen(true);
       }
 
@@ -918,7 +956,16 @@ export function App() {
         setStatusText(`Capit lepas! Pity counter: ${nextPity}/${pityThreshold}`);
       }
     },
-    [freeTokens, guestTokens, handleCapsuleWon, paidTokens, pityCounter, pityThreshold, user]
+    [
+      activeSeriesId,
+      freeTokens,
+      guestTokens,
+      handleCapsuleWon,
+      paidTokens,
+      pityCounter,
+      pityThreshold,
+      user,
+    ]
   );
 
   const handleSaveUsername = async (newUsername: string): Promise<string | null> => {
@@ -975,6 +1022,7 @@ export function App() {
       };
     });
     soundEngine.playCoin();
+    trackEvent('salvage_medallion', { series_id: seriesId, collectible_id: collectibleId });
     setStatusText(`♻️ Berhasil ditukar! +${res?.reward_tokens ?? 1} CCoin Free.`);
     return true;
   };
@@ -994,6 +1042,7 @@ export function App() {
       }
       if (typeof data === 'number') {
         soundEngine.playCoin();
+        trackEvent('redeem_capit', { reward_tokens: 5 });
         setFreeTokens(data);
         setOwnedItems((curr) => {
           const copy = { ...curr };
@@ -1027,6 +1076,7 @@ export function App() {
       setStatusText('Seri ini akan hadir bulan depan!');
       return;
     }
+    trackEvent('switch_series', { series_id: nextSeriesId });
     setActiveSeriesId(nextSeriesId);
     setCapsules(
       generateInitialCapsules(18, nextSeriesId, Boolean(user && retention.dailyGoldenAvailable))
@@ -1110,8 +1160,14 @@ export function App() {
         }
         onOpenMenu={() => setMenuOpen(true)}
         onOpenAuth={() => setAuthModalOpen(true)}
-        onOpenSaweria={() => setSaweriaModalOpen(true)}
-        onOpenMissions={() => setMissionsOpen(true)}
+        onOpenSaweria={() => {
+          trackEvent('open_saweria', { source: 'hud' });
+          setSaweriaModalOpen(true);
+        }}
+        onOpenMissions={() => {
+          trackEvent('open_missions', { source: 'hud' });
+          setMissionsOpen(true);
+        }}
       />
 
       {/* Auto-fading Status Toast at Top-Center below HUD */}
@@ -1185,9 +1241,18 @@ export function App() {
           }
         }}
         onSeriesChange={handleSeriesChange}
-        onOpenMissions={() => setMissionsOpen(true)}
-        onOpenAlbum={() => setAlbumOpen(true)}
-        onOpenLeaderboard={() => setLeaderboardOpen(true)}
+        onOpenMissions={() => {
+          trackEvent('open_missions', { source: 'menu' });
+          setMissionsOpen(true);
+        }}
+        onOpenAlbum={() => {
+          trackEvent('open_album', { series_id: activeSeriesId });
+          setAlbumOpen(true);
+        }}
+        onOpenLeaderboard={() => {
+          trackEvent('open_leaderboard', { series_id: activeSeriesId });
+          setLeaderboardOpen(true);
+        }}
         onShuffleCapsules={() => {
           setCapsules(
             generateInitialCapsules(18, activeSeriesId, Boolean(user && retention.dailyGoldenAvailable))
@@ -1217,6 +1282,7 @@ export function App() {
         isGuest={!user}
         username={username}
         onShared={() => {
+          trackEvent('share_poster', { kind: 'reveal', series_id: activeSeriesId });
           if (!user || !supabaseCapit) return;
           supabaseCapit.rpc('record_share').then(() => {
             setRetention((prev) => ({ ...prev, dailyShares: prev.dailyShares + 1 }));
@@ -1251,6 +1317,7 @@ export function App() {
                 dailyClaimedShare: key === 'share' ? true : prev.dailyClaimedShare,
               }));
               soundEngine.playCoin();
+              trackEvent('claim_daily_mission', { mission_key: key });
               setStatusText('🎉 Hadiah misi diklaim! +1 CCoin Free ditambahkan.');
             }}
             onClaimWeekly={async () => {
@@ -1268,6 +1335,10 @@ export function App() {
                 (i) => i.id === res?.collectible_id
               );
               setRetention((prev) => ({ ...prev, weeklyRewardClaimed: true }));
+              trackEvent('claim_weekly_reward', {
+                series_id: wonSeries,
+                tier: prize?.tier ?? 'unknown',
+              });
               if (prize) {
                 const key = `${wonSeries}:${prize.id}`;
                 setOwnedItems((curr) => {
@@ -1315,6 +1386,7 @@ export function App() {
             onRedeemCapit={handleRedeemCapit}
             onSalvageMedallion={handleSalvageMedallion}
             onShared={() => {
+              trackEvent('share_poster', { kind: 'album', series_id: activeSeriesId });
               if (!user || !supabaseCapit) return;
               supabaseCapit.rpc('record_share').then(() => {
                 setRetention((prev) => ({ ...prev, dailyShares: prev.dailyShares + 1 }));
@@ -1330,6 +1402,7 @@ export function App() {
             activeSeriesId={activeSeriesId}
             currentUsername={username}
             onShared={() => {
+              trackEvent('share_poster', { kind: 'leaderboard', series_id: activeSeriesId });
               if (!user || !supabaseCapit) return;
               supabaseCapit.rpc('record_share').then(() => {
                 setRetention((prev) => ({ ...prev, dailyShares: prev.dailyShares + 1 }));
