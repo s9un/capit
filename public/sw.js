@@ -1,4 +1,4 @@
-const CACHE_NAME = 'capit-pwa-v1';
+const CACHE_NAME = 'capit-pwa-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -21,15 +21,18 @@ self.addEventListener('fetch', (event) => {
   // Only cache same-origin requests (never cache Supabase API / AdSense / external calls)
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first for static image/icon assets for fast repeat loads on mobile
+  // Stale-while-revalidate for static images/icons: instant load + auto-refresh when assets change
   if (/\.(jpg|jpeg|png|webp|svg)$/i.test(url.pathname)) {
     event.respondWith(
       caches.open(CACHE_NAME).then(async (cache) => {
         const cached = await cache.match(request);
-        if (cached) return cached;
-        const response = await fetch(request);
-        if (response.ok) cache.put(request, response.clone());
-        return response;
+        const networkPromise = fetch(request)
+          .then((response) => {
+            if (response.ok) cache.put(request, response.clone());
+            return response;
+          })
+          .catch(() => cached);
+        return cached || networkPromise;
       })
     );
     return;

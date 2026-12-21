@@ -1,11 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-} from 'lucide-react';
+import { ArcadeControls } from './components/ArcadeControls';
 import { CapsuleRevealModal } from './components/CapsuleRevealModal';
 import { ClawMachineScene } from './components/ClawMachineScene';
 import type { ClawPhase } from './components/ClawRig';
@@ -14,7 +9,7 @@ import { MenuDrawer } from './components/MenuDrawer';
 import { PityBonusModal } from './components/PityBonusModal';
 import { SeriesPickerModal } from './components/SeriesPickerModal';
 import { UsernameModal } from './components/UsernameModal';
-import { VirtualJoystick } from './components/VirtualJoystick';
+import { usePwaInstall } from './hooks/usePwaInstall';
 
 const AlbumModal = lazy(() =>
   import('./components/AlbumModal').then((m) => ({ default: m.AlbumModal }))
@@ -114,29 +109,7 @@ export function App() {
   const [seriesPickerOpen, setSeriesPickerOpen] = useState(false);
   const hasShownSeriesPickerRef = useRef(false);
   const [retention, setRetention] = useState<RetentionState>(EMPTY_RETENTION_STATE);
-  const [installPrompt, setInstallPrompt] = useState<{
-    prompt: () => Promise<void>;
-    userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-  } | null>(null);
-
-  useEffect(() => {
-    const onBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setInstallPrompt(
-        e as unknown as {
-          prompt: () => Promise<void>;
-          userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
-        }
-      );
-    };
-    const onInstalled = () => setInstallPrompt(null);
-    window.addEventListener('beforeinstallprompt', onBeforeInstall);
-    window.addEventListener('appinstalled', onInstalled);
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
-      window.removeEventListener('appinstalled', onInstalled);
-    };
-  }, []);
+  const { canInstallApp, promptInstall } = usePwaInstall();
 
   const [clawPhase, setClawPhase] = useState<ClawPhase>('idle');
   const [dropSignal, setDropSignal] = useState(0);
@@ -783,72 +756,84 @@ export function App() {
       if (user && supabaseCapit) {
         const epoch = authEpochRef.current;
         const seriesAtWin = activeSeriesId;
+        const client = supabaseCapit;
         setStatusText('Kapsul masuk Drop Zone! Membuka hadiah...');
         setResolvingTurn(true);
-        supabaseCapit
-          .rpc('record_catch', {
-            target_series: seriesAtWin,
-            is_golden: Boolean(wonCapsule.isGolden),
-          })
-          .then(({ data, error }) => {
-            if (epoch !== authEpochRef.current) return;
-            setResolvingTurn(false);
-            if (error) {
-              turnCatchClaimedRef.current = false;
-              console.error('record_catch failed:', error);
-              setStatusText(`Gagal mencatat hadiah: ${error.message}`);
-              return;
-            }
-            const res = data as {
-              collectible_id?: string;
-              used_golden?: boolean;
-              weekly_catches?: number;
-            } | null;
-            removeWonCapsule(Boolean(res?.used_golden));
-            const pool = [...getCollectiblesBySeries(seriesAtWin), ...CAPIT_LETTER_COLLECTIBLES];
-            const serverPrize = res?.collectible_id
-              ? pool.find((item) => item.id === res.collectible_id)
-              : undefined;
-            if (!serverPrize) {
-              setStatusText('Hadiah tidak dikenali dari server. Silakan refresh halaman.');
-              return;
-            }
-            setPityCounter(0);
-            setPityBonusActive(false);
-            setRetention((prev) => ({
-              ...prev,
-              dailyGoldenAvailable: res?.used_golden ? false : prev.dailyGoldenAvailable,
-              weeklyCatches:
-                typeof res?.weekly_catches === 'number'
-                  ? res.weekly_catches
-                  : prev.weeklyCatches + 1,
-            }));
-            setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
-            setStatusText(
-              res?.used_golden
-                ? `✨ HADIAH EMAS HARIAN! Hadiah ${serverPrize.tier} dengan boost Tier A+!`
-                : `Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${serverPrize.tier}.`
-            );
-            if (serverPrize.kind !== 'zonk') {
-              const key = `${serverPrize.seriesId}:${serverPrize.id}`;
-              setOwnedItems((curr) => {
-                const prevMeta = curr[key] ?? {
-                  quantity: 0,
-                  capitQuantity: 0,
-                  tradeQuantity: 0,
-                  tradedFromUsernames: [],
-                };
-                return {
-                  ...curr,
-                  [key]: {
-                    ...prevMeta,
-                    quantity: prevMeta.quantity + 1,
-                    capitQuantity: prevMeta.capitQuantity + 1,
-                  },
-                };
-              });
-            }
-          });
+
+        const attemptRecordCatch = (retryLeft: number) => {
+          client
+            .rpc('record_catch', {
+              target_series: seriesAtWin,
+              is_golden: Boolean(wonCapsule.isGolden),
+            })
+            .then(({ data, error }) => {
+              if (epoch !== authEpochRef.current) return;
+              if (error) {
+                if (retryLeft > 0) {
+                  setStatusText('Koneksi sempat terganggu, mencoba ulang menyimpan hadiah...');
+                  setTimeout(() => attemptRecordCatch(retryLeft - 1), 900);
+                  return;
+                }
+                setResolvingTurn(false);
+                turnCatchClaimedRef.current = false;
+                console.error('record_catch failed:', error);
+                setStatusText(`Gagal mencatat hadiah: ${error.message}`);
+                return;
+              }
+              setResolvingTurn(false);
+              const res = data as {
+                collectible_id?: string;
+                used_golden?: boolean;
+                weekly_catches?: number;
+              } | null;
+              removeWonCapsule(Boolean(res?.used_golden));
+              const pool = [...getCollectiblesBySeries(seriesAtWin), ...CAPIT_LETTER_COLLECTIBLES];
+              const serverPrize = res?.collectible_id
+                ? pool.find((item) => item.id === res.collectible_id)
+                : undefined;
+              if (!serverPrize) {
+                setStatusText('Hadiah tidak dikenali dari server. Silakan refresh halaman.');
+                return;
+              }
+              setPityCounter(0);
+              setPityBonusActive(false);
+              setRetention((prev) => ({
+                ...prev,
+                dailyGoldenAvailable: res?.used_golden ? false : prev.dailyGoldenAvailable,
+                weeklyCatches:
+                  typeof res?.weekly_catches === 'number'
+                    ? res.weekly_catches
+                    : prev.weeklyCatches + 1,
+              }));
+              setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
+              setStatusText(
+                res?.used_golden
+                  ? `✨ HADIAH EMAS HARIAN! Hadiah ${serverPrize.tier} dengan boost Tier A+!`
+                  : `Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${serverPrize.tier}.`
+              );
+              if (serverPrize.kind !== 'zonk') {
+                const key = `${serverPrize.seriesId}:${serverPrize.id}`;
+                setOwnedItems((curr) => {
+                  const prevMeta = curr[key] ?? {
+                    quantity: 0,
+                    capitQuantity: 0,
+                    tradeQuantity: 0,
+                    tradedFromUsernames: [],
+                  };
+                  return {
+                    ...curr,
+                    [key]: {
+                      ...prevMeta,
+                      quantity: prevMeta.quantity + 1,
+                      capitQuantity: prevMeta.capitQuantity + 1,
+                    },
+                  };
+                });
+              }
+            });
+        };
+
+        attemptRecordCatch(1);
       } else {
         removeWonCapsule();
         const rolledPrize = rollCollectibleOutcome(activeSeriesId, rarityRates);
@@ -1187,13 +1172,8 @@ export function App() {
           (retention.weeklyCatches >= 5 && !retention.weeklyRewardClaimed)
         }
         muted={muted}
-        canInstallApp={Boolean(installPrompt)}
-        onInstallApp={async () => {
-          if (!installPrompt) return;
-          await installPrompt.prompt();
-          await installPrompt.userChoice;
-          setInstallPrompt(null);
-        }}
+        canInstallApp={canInstallApp}
+        onInstallApp={promptInstall}
         onClose={() => setMenuOpen(false)}
         onLogout={handleLogout}
         onOpenAuth={() => setAuthModalOpen(true)}
@@ -1221,107 +1201,14 @@ export function App() {
       />
 
       {/* Bottom Arcade Controls (Mobile Touch Optimized) */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-3 z-20 flex items-end justify-center px-3 sm:bottom-4 sm:px-4">
-        <div className="pointer-events-auto touch-none flex items-center gap-8 rounded-3xl border border-purple-400/30 bg-gradient-to-b from-slate-900/90 to-slate-950/95 px-5 py-3 shadow-[0_12px_40px_rgba(0,0,0,0.65),0_0_25px_rgba(168,85,247,0.2)] backdrop-blur-md sm:gap-7 sm:px-6 sm:py-3.5">
-          {/* Mobile: Virtual Analog Joystick 360° */}
-          <div className="sm:hidden">
-            <VirtualJoystick
-              disabled={clawPhase !== 'idle'}
-              onChange={(vec) => {
-                padRef.current = vec;
-                recomputeInput();
-              }}
-            />
-          </div>
-
-          {/* Desktop: Classic D-Pad + Keyboard */}
-          <div className="hidden grid-cols-3 gap-1.5 sm:grid">
-            <div />
-            <button
-              onPointerDown={() => {
-                padRef.current = { x: 0, z: -1 };
-                recomputeInput();
-              }}
-              onPointerUp={() => {
-                padRef.current = { x: 0, z: 0 };
-                recomputeInput();
-              }}
-              onPointerLeave={() => {
-                padRef.current = { x: 0, z: 0 };
-                recomputeInput();
-              }}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/35 border-b-4 border-b-cyan-900/90 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
-              aria-label="Maju"
-            >
-              <ArrowUp className="h-4 w-4" />
-            </button>
-            <div />
-
-            <button
-              onPointerDown={() => {
-                padRef.current = { x: -1, z: 0 };
-                recomputeInput();
-              }}
-              onPointerUp={() => {
-                padRef.current = { x: 0, z: 0 };
-                recomputeInput();
-              }}
-              onPointerLeave={() => {
-                padRef.current = { x: 0, z: 0 };
-                recomputeInput();
-              }}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/35 border-b-4 border-b-cyan-900/90 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
-              aria-label="Kiri"
-            >
-              <ArrowLeft className="h-4 w-4" />
-            </button>
-            <button
-              onPointerDown={() => {
-                padRef.current = { x: 0, z: 1 };
-                recomputeInput();
-              }}
-              onPointerUp={() => {
-                padRef.current = { x: 0, z: 0 };
-                recomputeInput();
-              }}
-              onPointerLeave={() => {
-                padRef.current = { x: 0, z: 0 };
-                recomputeInput();
-              }}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/35 border-b-4 border-b-cyan-900/90 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
-              aria-label="Mundur"
-            >
-              <ArrowDown className="h-4 w-4" />
-            </button>
-            <button
-              onPointerDown={() => {
-                padRef.current = { x: 1, z: 0 };
-                recomputeInput();
-              }}
-              onPointerUp={() => {
-                padRef.current = { x: 0, z: 0 };
-                recomputeInput();
-              }}
-              onPointerLeave={() => {
-                padRef.current = { x: 0, z: 0 };
-                recomputeInput();
-              }}
-              className="flex h-11 w-11 items-center justify-center rounded-xl border border-cyan-400/35 border-b-4 border-b-cyan-900/90 bg-slate-800/90 text-cyan-200 shadow-inner transition hover:bg-cyan-500/30 active:translate-y-0.5 active:border-b-0 sm:h-10 sm:w-10"
-              aria-label="Kanan"
-            >
-              <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <button
-            onClick={triggerDrop}
-            disabled={clawPhase !== 'idle'}
-            className="font-display flex h-16 min-w-32 items-center justify-center rounded-2xl border-b-4 border-rose-800 bg-gradient-to-b from-pink-400 via-pink-500 to-rose-600 px-6 text-lg font-bold tracking-wider text-white shadow-[0_0_28px_rgba(236,72,153,0.5)] transition hover:brightness-110 active:translate-y-1 active:border-b-0 disabled:cursor-not-allowed disabled:opacity-45"
-          >
-            {clawPhase === 'idle' ? 'CAPIT!' : 'PROSES...'}
-          </button>
-        </div>
-      </div>
+      <ArcadeControls
+        disabled={clawPhase !== 'idle'}
+        onVectorChange={(vec) => {
+          padRef.current = vec;
+          recomputeInput();
+        }}
+        onDrop={triggerDrop}
+      />
 
       {/* Modals */}
       <CapsuleRevealModal

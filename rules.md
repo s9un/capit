@@ -88,11 +88,12 @@ I4. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: COMING SOON): seri
 - Live domain: https://capit.web.id/ (GitHub Pages via .github/workflows/deploy.yml)
 - Stack: Vite + React + TypeScript + Three.js (@react-three/fiber, @react-three/drei) + Rapier (@react-three/rapier) + Tailwind CSS + Supabase (`public` core + `capit` schema)
 - File utama:
-  - src/App.tsx — State utama game, D-Pad & keyboard, Auth/Pity/Album/Leaderboard
-  - src/components/GameHud.tsx, MenuDrawer.tsx — HUD atas (CCoin & pity) serta menu drawer samping
+  - src/App.tsx — State utama game, keyboard, Auth/Pity/Album/Leaderboard (+ auto-retry `record_catch`)
+  - src/components/GameHud.tsx, MenuDrawer.tsx, ArcadeControls.tsx — HUD atas, menu drawer, dan kontrol bawah (joystick HP + D-Pad desktop)
+  - src/hooks/usePwaInstall.ts — Hook install prompt PWA
   - src/lib/supabase.ts — `supabase` (public core) & `supabaseCapit` (schema `capit`)
   - src/components/ClawMachineScene.tsx, Cabinet.tsx, ClawRig.tsx, CapsuleItem.tsx — Mesin capit 3D bertema series, fisika Rapier, optimasi mobile
-  - src/data/collectibles.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, Medallion3D.tsx — 90 Medallion (Archean Genesis), Medallion huruf C-A-P-I-T universal (`global`), Medallion 4-layer CSS 3D & WebGL 3D 360°, mode scalable
+  - src/data/collectibles.ts, src/data/series/*.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, Medallion3D.tsx — Katalog Medallion per seri (`archeanGenesis`, `christmas2026`), Medallion huruf C-A-P-I-T universal (`global`), 4-layer CSS 3D & WebGL 3D 360°
   - src/utils/sharePoster.ts — Generator poster share 9:16 (hasil capit, album, leaderboard) dengan watermark `@username`
   - src/components/AlbumModal.tsx, MissionsModal.tsx, SeriesPickerModal.tsx, LeaderboardModal.tsx, AuthModal.tsx, UsernameModal.tsx, SaweriaModal.tsx, PityBonusModal.tsx, CapsuleRevealModal.tsx, VirtualJoystick.tsx
   - public/prizes/archean-genesis/ (90 JPG), public/prizes/christmas-2026/ (26 JPG), public/prizes/medallion-back.jpg, public/cabinets/{archean-genesis,christmas-2026}/*.jpg & public/manifest.webmanifest, sw.js, ads.txt, privacy.html, terms.html, robots.txt, sitemap.xml, og-image.jpg, favicon.svg
