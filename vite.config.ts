@@ -88,30 +88,81 @@ function resolveActiveSeriesCode(seriesList: ParsedSeriesMeta[], now: number): s
   return null
 }
 
+interface ResolvedActiveAssets {
+  code: string | null
+  iconFile: string
+  ogFile: string
+  iconHref: string
+  ogUrl: string
+}
+
+function resolveActiveAssets(rootDir: string): ResolvedActiveAssets {
+  const assetsDir = path.resolve(rootDir, 'public', 'assets')
+  const collectiblesPath = path.resolve(rootDir, 'src', 'data', 'collectibles.ts')
+
+  const seriesList = parseSeriesList(collectiblesPath)
+  const code = resolveActiveSeriesCode(seriesList, Date.now())
+
+  const ogFile =
+    code && fs.existsSync(path.join(assetsDir, `og-image-${code}.jpg`))
+      ? `og-image-${code}.jpg`
+      : 'og-image.jpg'
+  const iconFile =
+    code && fs.existsSync(path.join(assetsDir, `icon-${code}.png`))
+      ? `icon-${code}.png`
+      : 'icon.png'
+
+  return {
+    code,
+    iconFile,
+    ogFile,
+    iconHref: `./assets/${iconFile}`,
+    ogUrl: `https://capit.web.id/assets/${ogFile}`,
+  }
+}
+
+function buildManifestJson(rootDir: string, iconHref: string): string {
+  const manifestPath = path.resolve(rootDir, 'public', 'manifest.webmanifest')
+  const raw = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>
+  raw.icons = [
+    {
+      src: iconHref,
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'any',
+    },
+    {
+      src: iconHref,
+      sizes: '512x512',
+      type: 'image/png',
+      purpose: 'maskable',
+    },
+  ]
+  return `${JSON.stringify(raw, null, 2)}\n`
+}
+
 function activeSeriesMetaPlugin(): Plugin {
+  let rootDir = process.cwd()
+  let outDir = 'dist'
+
   return {
     name: 'capit-active-series-meta',
+    configResolved(config) {
+      rootDir = config.root
+      outDir = config.build.outDir
+    },
     transformIndexHtml(html) {
-      const rootDir = process.cwd()
-      const assetsDir = path.resolve(rootDir, 'public', 'assets')
-      const collectiblesPath = path.resolve(rootDir, 'src', 'data', 'collectibles.ts')
-
-      const seriesList = parseSeriesList(collectiblesPath)
-      const code = resolveActiveSeriesCode(seriesList, Date.now())
-
-      const ogFile =
-        code && fs.existsSync(path.join(assetsDir, `og-image-${code}.jpg`))
-          ? `og-image-${code}.jpg`
-          : 'og-image.jpg'
-      const iconFile =
-        code && fs.existsSync(path.join(assetsDir, `icon-${code}.png`))
-          ? `icon-${code}.png`
-          : 'icon.png'
-
-      const ogUrl = `https://capit.web.id/assets/${ogFile}`
-      const iconHref = `./assets/${iconFile}`
+      const { iconHref, ogUrl } = resolveActiveAssets(rootDir)
 
       return html
+        .replace(
+          /<link rel="icon"[^>]*\/>/,
+          `<link rel="icon" type="image/png" href="${iconHref}" />`
+        )
+        .replace(
+          /<link rel="apple-touch-icon"[^>]*\/>/,
+          `<link rel="apple-touch-icon" sizes="180x180" href="${iconHref}" />`
+        )
         .replace(
           /<meta property="og:image" content="[^"]*"\s*\/>/,
           `<meta property="og:image" content="${ogUrl}" />`
@@ -120,30 +171,51 @@ function activeSeriesMetaPlugin(): Plugin {
           /<meta name="twitter:image" content="[^"]*"\s*\/>/,
           `<meta name="twitter:image" content="${ogUrl}" />`
         )
-        .replace(
-          /<link rel="apple-touch-icon"[^>]*\/>/,
-          `<link rel="apple-touch-icon" sizes="180x180" href="${iconHref}" />`
-        )
+    },
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        if (req.url?.split('?')[0] === '/manifest.webmanifest') {
+          const { iconHref } = resolveActiveAssets(rootDir)
+          res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8')
+          res.end(buildManifestJson(rootDir, iconHref))
+          return
+        }
+        next()
+      })
+    },
+    closeBundle() {
+      const { iconHref } = resolveActiveAssets(rootDir)
+      const distManifest = path.resolve(rootDir, outDir, 'manifest.webmanifest')
+      if (fs.existsSync(path.dirname(distManifest))) {
+        fs.writeFileSync(distManifest, buildManifestJson(rootDir, iconHref), 'utf8')
+      }
     },
   }
 }
 
 // https://vite.dev/config/
-export default defineConfig({
-  base: './',
-  plugins: [react(), tailwindcss(), activeSeriesMetaPlugin()],
-  build: {
-    rolldownOptions: {
-      output: {
-        codeSplitting: {
-          groups: [
-            { name: 'vendor-three', test: /[\\/]node_modules[\\/]three[\\/]/ },
-            { name: 'vendor-r3f', test: /[\\/]node_modules[\\/]@react-three[\\/](fiber|drei)[\\/]/ },
-            { name: 'vendor-rapier', test: /[\\/]node_modules[\\/](@react-three[\\/]rapier|@dimforge)[\\/]/ },
-            { name: 'vendor-supabase', test: /[\\/]node_modules[\\/]@supabase[\\/]/ },
-          ],
+export default defineConfig(() => {
+  const { iconHref } = resolveActiveAssets(process.cwd())
+
+  return {
+    base: './',
+    define: {
+      __APP_ICON_URL__: JSON.stringify(iconHref),
+    },
+    plugins: [react(), tailwindcss(), activeSeriesMetaPlugin()],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-three', test: /[\\/]node_modules[\\/]three[\\/]/ },
+              { name: 'vendor-r3f', test: /[\\/]node_modules[\\/]@react-three[\\/](fiber|drei)[\\/]/ },
+              { name: 'vendor-rapier', test: /[\\/]node_modules[\\/](@react-three[\\/]rapier|@dimforge)[\\/]/ },
+              { name: 'vendor-supabase', test: /[\\/]node_modules[\\/]@supabase[\\/]/ },
+            ],
+          },
         },
       },
     },
-  },
+  }
 })
