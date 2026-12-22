@@ -325,8 +325,8 @@ export function Medallion3D({
     <div className={`relative ${heightClass} w-full overflow-hidden rounded-2xl border border-cyan-400/25 bg-[radial-gradient(circle_at_center,#0f172a_0%,#020617_100%)]`}>
       <Canvas
         camera={{ position: [0, 0, 4.1], fov: 42 }}
-        dpr={isMobile ? [1, 1.25] : [1, 2]}
-        gl={{ antialias: !isMobile, powerPreference: 'default' }}
+        dpr={isMobile ? [1, 1.75] : [1, 2]}
+        gl={{ antialias: true, powerPreference: 'default' }}
       >
         <ambientLight intensity={1.15} />
         <directionalLight position={[4, 5, 5]} intensity={1.9} />

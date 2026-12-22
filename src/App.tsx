@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { User } from '@supabase/supabase-js';
 import { ArcadeControls } from './components/ArcadeControls';
 import { CapsuleRevealModal } from './components/CapsuleRevealModal';
-import { ClawMachineScene } from './components/ClawMachineScene';
+import { ClawMachineScene, type GraphicsQuality } from './components/ClawMachineScene';
 import type { ClawPhase } from './components/ClawRig';
 import { GameHud } from './components/GameHud';
 import { MenuDrawer } from './components/MenuDrawer';
@@ -133,6 +133,23 @@ export function App() {
   } | null>(null);
 
   const [muted, setMuted] = useState(false);
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() => {
+    try {
+      const saved = localStorage.getItem('capit-graphics-quality-v1');
+      if (saved === 'low' || saved === 'medium' || saved === 'high') return saved;
+    } catch {
+      // Ignore storage access errors
+    }
+    return typeof window !== 'undefined' && window.innerWidth < 640 ? 'medium' : 'high';
+  });
+  const handleGraphicsQualityChange = useCallback((q: GraphicsQuality) => {
+    setGraphicsQuality(q);
+    try {
+      localStorage.setItem('capit-graphics-quality-v1', q);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
   const [statusText, setStatusText] = useState(
     'Mode Tamu (maks 3x main, chance 30%). Arahkan capit & tekan SPASI!'
   );
@@ -1125,6 +1142,7 @@ export function App() {
         canPlay={canPlay}
         isDropping={clawPhase === 'dropping' || clawPhase === 'closing'}
         catchChance={catchChance}
+        graphicsQuality={graphicsQuality}
         serverWillCatch={user ? serverWillCatch : null}
         getAimBonusRef={getAimBonusRef}
         paused={
@@ -1220,6 +1238,7 @@ export function App() {
         username={username}
         gameModeId={gameModeId}
         activeSeriesId={activeSeriesId}
+        graphicsQuality={graphicsQuality}
         unlockedAnimalsCount={unlockedAnimalsCount}
         totalActiveAnimals={totalActiveAnimals}
         hasClaimableMission={
@@ -1242,6 +1261,7 @@ export function App() {
           }
         }}
         onSeriesChange={handleSeriesChange}
+        onGraphicsQualityChange={handleGraphicsQualityChange}
         onOpenMissions={() => {
           trackEvent('open_missions', { source: 'menu' });
           setMissionsOpen(true);

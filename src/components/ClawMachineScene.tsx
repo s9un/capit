@@ -7,6 +7,8 @@ import { Cabinet } from './Cabinet';
 import { CapsuleItem } from './CapsuleItem';
 import { ClawRig, type ClawPhase } from './ClawRig';
 
+export type GraphicsQuality = 'low' | 'medium' | 'high';
+
 interface ClawMachineSceneProps {
   seriesId: string;
   capsules: CapsuleEntity[];
@@ -15,6 +17,7 @@ interface ClawMachineSceneProps {
   canPlay: boolean;
   isDropping: boolean;
   catchChance: number;
+  graphicsQuality?: GraphicsQuality;
   serverWillCatch?: boolean | null;
   paused?: boolean;
   getAimBonusRef?: React.MutableRefObject<() => number>;
@@ -31,6 +34,7 @@ export function ClawMachineScene({
   canPlay,
   isDropping,
   catchChance,
+  graphicsQuality = 'medium',
   serverWillCatch = null,
   paused = false,
   getAimBonusRef,
@@ -68,13 +72,27 @@ export function ClawMachineScene({
   }, []);
 
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;
+  const isLow = graphicsQuality === 'low';
+  const isHigh = graphicsQuality === 'high';
+  const enableAntialias = !isLow;
+  const enableShadows = isHigh;
+  const enableNeonLights = !isLow;
+  const enableEnv = !isLow;
+  const dprRange: [number, number] = isLow
+    ? [1, 1.25]
+    : isHigh
+      ? isMobile
+        ? [1, 2]
+        : [1, 1.75]
+      : [1, 1.5];
 
   return (
     <Canvas
+      key={graphicsQuality}
       frameloop={paused ? 'demand' : 'always'}
-      shadows={!isMobile}
-      dpr={isMobile ? [1, 1.25] : [1, 1.75]}
-      gl={{ powerPreference: 'high-performance', antialias: !isMobile }}
+      shadows={enableShadows}
+      dpr={dprRange}
+      gl={{ powerPreference: 'high-performance', antialias: enableAntialias }}
       camera={{
         position: isMobile ? [0, 3.2, 8.8] : [0, 3.1, 6.9],
         fov: isMobile ? 48 : 44,
@@ -86,12 +104,12 @@ export function ClawMachineScene({
       <color attach="background" args={['#090714']} />
       <fog attach="fog" args={['#090714', 12, 28]} />
 
-      <ambientLight intensity={isMobile ? 0.85 : 0.6} />
-      <hemisphereLight args={['#e0f2fe', '#1e1b4b', isMobile ? 0.55 : 0.3]} />
+      <ambientLight intensity={isLow ? 0.88 : isHigh ? 0.6 : 0.72} />
+      <hemisphereLight args={['#e0f2fe', '#1e1b4b', isLow ? 0.55 : isHigh ? 0.3 : 0.42]} />
       <directionalLight
         position={[4, 8, 5]}
         intensity={1.25}
-        castShadow={!isMobile}
+        castShadow={enableShadows}
         shadow-mapSize-width={512}
         shadow-mapSize-height={512}
         shadow-camera-near={1}
@@ -102,15 +120,27 @@ export function ClawMachineScene({
         shadow-camera-bottom={-3}
       />
       <pointLight position={[0, 3.1, 0]} intensity={2.0} distance={7} color="#e0e7ff" />
-      {!isMobile && (
+      {enableNeonLights && (
         <>
-          <pointLight position={[-1.5, 1.5, 0.5]} intensity={1.2} distance={5} color="#22d3ee" />
-          <pointLight position={[1.5, 1.5, 0.5]} intensity={1.2} distance={5} color="#ec4899" />
+          <pointLight
+            position={[-1.5, 1.5, 0.5]}
+            intensity={isHigh ? 1.2 : 0.9}
+            distance={5}
+            color="#22d3ee"
+          />
+          <pointLight
+            position={[1.5, 1.5, 0.5]}
+            intensity={isHigh ? 1.2 : 0.9}
+            distance={5}
+            color="#ec4899"
+          />
         </>
       )}
 
       <Suspense fallback={null}>
-        {!isMobile && <Environment preset="city" environmentIntensity={0.35} />}
+        {enableEnv && (
+          <Environment preset="city" environmentIntensity={isHigh ? 0.35 : 0.25} />
+        )}
 
         <Physics gravity={[0, -9.81, 0]} paused={paused}>
           <Cabinet
@@ -137,7 +167,7 @@ export function ClawMachineScene({
           ))}
         </Physics>
 
-        {!isMobile && (
+        {isHigh && (
           <>
             <ContactShadows
               position={[0, -2.2, 0]}

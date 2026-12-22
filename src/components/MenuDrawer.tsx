@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { isSeriesEnded, isSeriesStarted, SERIES_LIST } from '../data/collectibles';
 import { GAME_MODES, type GameModeId } from '../data/gameModes';
+import type { GraphicsQuality } from './ClawMachineScene';
 
 interface MenuDrawerProps {
   open: boolean;
@@ -20,6 +21,7 @@ interface MenuDrawerProps {
   username: string | null;
   gameModeId: GameModeId;
   activeSeriesId: string;
+  graphicsQuality: GraphicsQuality;
   unlockedAnimalsCount: number;
   totalActiveAnimals: number;
   hasClaimableMission?: boolean;
@@ -30,6 +32,7 @@ interface MenuDrawerProps {
   onOpenAuth: () => void;
   onGameModeChange: (id: GameModeId) => void;
   onSeriesChange: (seriesId: string) => void;
+  onGraphicsQualityChange: (q: GraphicsQuality) => void;
   onOpenMissions: () => void;
   onOpenAlbum: () => void;
   onOpenLeaderboard: () => void;
@@ -44,6 +47,7 @@ export function MenuDrawer({
   username,
   gameModeId,
   activeSeriesId,
+  graphicsQuality,
   unlockedAnimalsCount,
   totalActiveAnimals,
   hasClaimableMission = false,
@@ -54,6 +58,7 @@ export function MenuDrawer({
   onOpenAuth,
   onGameModeChange,
   onSeriesChange,
+  onGraphicsQualityChange,
   onOpenMissions,
   onOpenAlbum,
   onOpenLeaderboard,
@@ -156,6 +161,37 @@ export function MenuDrawer({
                   );
                 })}
               </select>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-slate-400">
+                Kualitas Grafis
+              </label>
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-slate-900/90 p-1">
+                {(
+                  [
+                    { id: 'low', label: 'Hemat' },
+                    { id: 'medium', label: 'Normal' },
+                    { id: 'high', label: 'Tinggi' },
+                  ] as const
+                ).map((opt) => {
+                  const active = graphicsQuality === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => onGraphicsQualityChange(opt.id)}
+                      className={`rounded-lg py-1.5 text-[11px] font-semibold transition ${
+                        active
+                          ? 'bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/50'
+                          : 'text-slate-400 hover:bg-white/5 hover:text-slate-200'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
