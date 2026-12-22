@@ -17,6 +17,7 @@ declare global {
             callback: (res: { credential?: string }) => void;
             context?: string;
             ux_mode?: 'popup' | 'redirect';
+            nonce?: string;
           }) => void;
           renderButton: (
             el: HTMLElement,
@@ -64,25 +65,40 @@ interface AuthModalProps {
   onClose: () => void;
 }
 
+async function createGoogleNoncePair(): Promise<{ rawNonce: string; hashedNonce: string }> {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  const rawNonce = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
+  const hashedNonce = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+  return { rawNonce, hashedNonce };
+}
+
 export function AuthModal({ open, onClose }: AuthModalProps) {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [gisReady, setGisReady] = useState(false);
   const [gisFailed, setGisFailed] = useState(false);
   const googleBtnRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open || !isSupabaseConfigured || !GOOGLE_CLIENT_ID || !supabase) return;
     let active = true;
     const client = supabase;
 
-    loadGoogleIdentityScript()
-      .then(() => {
+    Promise.all([loadGoogleIdentityScript(), createGoogleNoncePair()])
+      .then(([, { rawNonce, hashedNonce }]) => {
         if (!active || !window.google?.accounts?.id || !googleBtnRef.current) return;
         window.google.accounts.id.initialize({
           client_id: GOOGLE_CLIENT_ID,
           ux_mode: 'popup',
           context: 'signin',
+          nonce: hashedNonce,
           callback: async (response) => {
             if (!response.credential) {
               setErrorMsg('Login Google dibatalkan atau gagal mendapatkan token.');
@@ -93,13 +109,14 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             const { error } = await client.auth.signInWithIdToken({
               provider: 'google',
               token: response.credential,
+              nonce: rawNonce,
             });
             setLoading(false);
             if (error) {
               setErrorMsg(error.message);
             } else {
               trackEvent('login_success', { method: 'google_gis' });
-              onClose();
+              onCloseRef.current();
             }
           },
         });
@@ -125,7 +142,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
     return () => {
       active = false;
     };
-  }, [onClose, open]);
+  }, [open]);
 
   if (!open) return null;
 

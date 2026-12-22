@@ -543,7 +543,7 @@ export function App() {
       const epoch = authEpochRef.current;
       dropInFlightRef.current = true;
       supabaseCapit
-        .rpc('use_token', { aim_bonus: aimBonus })
+        .rpc('use_token', { aim_bonus: aimBonus, target_series: activeSeriesId })
         .then(({ data, error }) => {
           if (epoch !== authEpochRef.current) {
             dropInFlightRef.current = false;
@@ -783,7 +783,6 @@ export function App() {
           client
             .rpc('record_catch', {
               target_series: seriesAtWin,
-              is_golden: Boolean(wonCapsule.isGolden),
             })
             .then(({ data, error }) => {
               if (epoch !== authEpochRef.current) return;
@@ -877,8 +876,10 @@ export function App() {
         if (user && supabaseCapit) setResolvingTurn(true);
         setTimeout(() => {
           if (!turnCatchClaimedRef.current) {
-            if (capsulesRef.current[0]) {
-              handleCapsuleWon(capsulesRef.current[0].uid);
+            const fallbackCapsule =
+              capsulesRef.current.find((c) => !c.isGolden) ?? capsulesRef.current[0];
+            if (fallbackCapsule) {
+              handleCapsuleWon(fallbackCapsule.uid);
             } else {
               setResolvingTurn(false);
             }

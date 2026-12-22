@@ -45,9 +45,20 @@ alter table capit.wallets add column if not exists daily_claimed_plays boolean n
 alter table capit.wallets add column if not exists daily_claimed_skill boolean not null default false;
 alter table capit.wallets add column if not exists daily_claimed_share boolean not null default false;
 alter table capit.wallets add column if not exists daily_golden_claimed_date date;
+alter table capit.wallets add column if not exists pending_golden boolean not null default false;
+alter table capit.wallets add column if not exists pending_series_id text;
 alter table capit.wallets add column if not exists weekly_start_date_wib date;
 alter table capit.wallets add column if not exists weekly_catches integer not null default 0;
 alter table capit.wallets add column if not exists weekly_reward_claimed boolean not null default false;
+
+alter table capit.wallets drop constraint if exists wallets_free_tokens_nonneg;
+alter table capit.wallets add constraint wallets_free_tokens_nonneg check (free_tokens >= 0);
+alter table capit.wallets drop constraint if exists wallets_paid_tokens_nonneg;
+alter table capit.wallets add constraint wallets_paid_tokens_nonneg check (paid_tokens >= 0);
+alter table capit.wallets drop constraint if exists wallets_pity_counter_nonneg;
+alter table capit.wallets add constraint wallets_pity_counter_nonneg check (pity_counter >= 0);
+alter table capit.wallets drop constraint if exists wallets_pending_plays_nonneg;
+alter table capit.wallets add constraint wallets_pending_plays_nonneg check (pending_plays >= 0);
 
 -- 2. Tabel Series Hadiah CAPIT (Single Source of Truth untuk jumlah Medallion tiap seri & jadwal event)
 create table if not exists capit.series (
@@ -115,6 +126,13 @@ create table if not exists capit.user_collectibles (
 
 create index if not exists idx_capit_collectibles_user_series
   on capit.user_collectibles (user_id, series_id);
+
+alter table capit.user_collectibles drop constraint if exists user_collectibles_qty_nonneg;
+alter table capit.user_collectibles add constraint user_collectibles_qty_nonneg check (quantity >= 0);
+alter table capit.user_collectibles drop constraint if exists user_collectibles_capit_qty_nonneg;
+alter table capit.user_collectibles add constraint user_collectibles_capit_qty_nonneg check (capit_quantity >= 0);
+alter table capit.user_collectibles drop constraint if exists user_collectibles_trade_qty_nonneg;
+alter table capit.user_collectibles add constraint user_collectibles_trade_qty_nonneg check (trade_quantity >= 0);
 
 -- Pastikan seluruh kolom tersedia pada instalasi lama
 alter table capit.wallets add column if not exists free_tokens integer not null default 3;
@@ -282,7 +300,8 @@ $$;
 -- 5. Grant & Row Level Security (RLS) pada schema `capit`
 grant usage on schema capit to anon, authenticated, service_role;
 grant select on capit.game_config, capit.series to anon, authenticated;
-grant select, insert, update on capit.wallets, capit.user_collectibles to authenticated;
+revoke insert, update, delete on capit.wallets, capit.user_collectibles from authenticated, anon;
+grant select on capit.wallets, capit.user_collectibles to authenticated;
 grant all on all tables in schema capit to service_role;
 
 alter table capit.wallets enable row level security;
@@ -306,14 +325,7 @@ create policy "Users can view own CAPIT wallet"
   using (auth.uid() = user_id);
 
 drop policy if exists "Users can insert own CAPIT wallet" on capit.wallets;
-create policy "Users can insert own CAPIT wallet"
-  on capit.wallets for insert
-  with check (auth.uid() = user_id);
-
 drop policy if exists "Users can update own CAPIT wallet" on capit.wallets;
-create policy "Users can update own CAPIT wallet"
-  on capit.wallets for update
-  using (auth.uid() = user_id);
 
 drop policy if exists "Users can view own CAPIT collectibles" on capit.user_collectibles;
 create policy "Users can view own CAPIT collectibles"
@@ -321,21 +333,14 @@ create policy "Users can view own CAPIT collectibles"
   using (auth.uid() = user_id);
 
 drop policy if exists "Users can insert own CAPIT collectibles" on capit.user_collectibles;
-create policy "Users can insert own CAPIT collectibles"
-  on capit.user_collectibles for insert
-  with check (auth.uid() = user_id);
-
 drop policy if exists "Users can update own CAPIT collectibles" on capit.user_collectibles;
-create policy "Users can update own CAPIT collectibles"
-  on capit.user_collectibles for update
-  using (auth.uid() = user_id);
 
 -- Proteksi Anti-Cheat: kunci tulis langsung dari client pada `capit.wallets` & `capit.user_collectibles`
 drop function if exists capit.guard_client_mutation() cascade;
 create or replace function capit.guard_client_mutation()
 returns trigger
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 begin
   if auth.role() = 'service_role'
@@ -362,7 +367,7 @@ drop function if exists capit.claim_daily_tokens();
 create or replace function capit.claim_daily_tokens()
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -435,7 +440,7 @@ drop function if exists capit.redeem_capit(text);
 create or replace function capit.redeem_capit(target_series text default 'global')
 returns integer
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -505,7 +510,7 @@ returns table (
   last_unlock_at timestamptz
 )
 language sql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
   select
     p.username,
@@ -540,10 +545,14 @@ grant execute on function capit.get_leaderboard(text) to anon, authenticated;
 -- 9. RPC Server Resmi: Pakai 1 Token untuk Menurunkan Capit (+ bonus skill aim 0..10%)
 drop function if exists capit.use_token();
 drop function if exists capit.use_token(numeric);
-create or replace function capit.use_token(aim_bonus numeric default 0)
+drop function if exists capit.use_token(numeric, text);
+create or replace function capit.use_token(
+  aim_bonus numeric default 0,
+  target_series text default null
+)
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -551,9 +560,11 @@ declare
   today_wib date := (now() at time zone 'Asia/Jakarta')::date;
   cfg_normal numeric := 30;
   cfg_pity numeric := 90;
-  safe_aim_bonus numeric := least(10, greatest(0, coalesce(aim_bonus, 0)));
+  safe_aim_bonus numeric := 0;
   effective_chance numeric;
   will_catch boolean;
+  server_golden boolean := false;
+  resolved_series text := null;
   next_free integer;
   next_paid integer;
   next_streak integer;
@@ -569,6 +580,23 @@ declare
 begin
   if uid is null then
     raise exception 'Not authenticated';
+  end if;
+
+  if aim_bonus is not null and aim_bonus = 'NaN'::numeric then
+    raise exception 'Invalid aim_bonus value';
+  end if;
+  safe_aim_bonus := least(10, greatest(0, coalesce(aim_bonus, 0)));
+
+  if target_series is not null then
+    select id into resolved_series
+    from capit.series
+    where id = target_series
+      and is_active = true
+      and (starts_at is null or now() >= starts_at)
+      and (ends_at is null or now() <= ends_at);
+    if not found then
+      raise exception 'Series belum aktif atau periode event telah berakhir';
+    end if;
   end if;
 
   select * into w from capit.wallets where user_id = uid for update;
@@ -600,6 +628,11 @@ begin
     (case when coalesce(w.pity_bonus_active, false) then cfg_pity else cfg_normal end) + safe_aim_bonus
   );
   will_catch := (random() * 100) < effective_chance;
+
+  -- Server-authoritative Daily Golden Egg roll (1x/hari, 50% chance saat masih tersedia)
+  if will_catch and (w.daily_golden_claimed_date is distinct from today_wib) then
+    server_golden := (random() < 0.50);
+  end if;
 
   -- Reset counter misi harian bila berganti hari GMT+7
   if w.daily_mission_date_wib is distinct from today_wib then
@@ -647,6 +680,8 @@ begin
     paid_tokens = next_paid,
     pending_plays = 1,
     pending_catch = will_catch,
+    pending_golden = server_golden,
+    pending_series_id = resolved_series,
     pending_used_pity = coalesce(w.pity_bonus_active, false),
     pity_counter = case when coalesce(w.pity_bonus_active, false) then 0 else w.pity_counter end,
     pity_bonus_active = next_pity_active,
@@ -670,6 +705,7 @@ begin
     'paid_tokens', w.paid_tokens,
     'pending_plays', w.pending_plays,
     'will_catch', will_catch,
+    'pending_golden', server_golden,
     'aim_bonus', safe_aim_bonus,
     'effective_chance', effective_chance,
     'streak_days', w.streak_days,
@@ -691,7 +727,7 @@ create or replace function capit.record_catch(
 )
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -712,20 +748,10 @@ declare
   next_weekly_catches integer;
   next_weekly_claimed boolean;
   pool_size integer;
+  effective_series text;
 begin
   if uid is null then
     raise exception 'Not authenticated';
-  end if;
-
-  select * into s
-  from capit.series
-  where id = target_series
-    and is_active = true
-    and (starts_at is null or now() >= starts_at)
-    and (ends_at is null or now() <= ends_at);
-
-  if not found then
-    raise exception 'Series belum aktif atau periode event telah berakhir';
   end if;
 
   select * into w from capit.wallets where user_id = uid for update;
@@ -734,6 +760,24 @@ begin
   end if;
   if not coalesce(w.pending_catch, false) then
     raise exception 'Tangkapan gagal pada sesi ini';
+  end if;
+
+  effective_series := coalesce(w.pending_series_id, target_series);
+
+  -- Honor series that was active when token was spent (prevents soft-lock if event ends mid-turn)
+  if w.pending_series_id is not null then
+    select * into s from capit.series where id = effective_series;
+  else
+    select * into s
+    from capit.series
+    where id = effective_series
+      and is_active = true
+      and (starts_at is null or now() >= starts_at)
+      and (ends_at is null or now() <= ends_at);
+  end if;
+
+  if not found then
+    raise exception 'Series belum aktif atau periode event telah berakhir';
   end if;
 
   select
@@ -748,8 +792,8 @@ begin
   from capit.game_config
   where id = 'default';
 
-  -- Telur Harian Spesial (Daily Golden Egg): 1x/hari boost peluang Tier A+
-  if coalesce(is_golden, false) and (w.daily_golden_claimed_date is distinct from today_wib) then
+  -- Hadiah Emas Harian (100% Server-Authoritative via w.pending_golden; ignores client is_golden param)
+  if coalesce(w.pending_golden, false) and (w.daily_golden_claimed_date is distinct from today_wib) then
     used_golden := true;
     roll_val := random() * 100;
     if roll_val < 5 then
@@ -815,7 +859,7 @@ begin
       from generate_series(1, pool_size) as g
     ) c
     left join capit.user_collectibles uc
-      on uc.user_id = uid and uc.series_id = target_series and uc.collectible_id = c.id
+      on uc.user_id = uid and uc.series_id = effective_series and uc.collectible_id = c.id
     order by -ln(greatest(random(), 1e-9)) / (case when coalesce(uc.quantity, 0) = 0 then 3.0 else 1.0 end)
     limit 1;
   elsif chosen_tier = 'A' then
@@ -842,9 +886,11 @@ begin
   set
     pending_plays = 0,
     pending_catch = false,
+    pending_golden = false,
+    pending_series_id = null,
     pending_used_pity = false,
     pity_counter = 0,
-    pity_bonus_active = false,
+    pity_bonus_active = case when coalesce(w.pending_used_pity, false) then false else coalesce(w.pity_bonus_active, false) end,
     ss_pity_counter = next_ss_pity,
     ssr_pity_counter = next_ssr_pity,
     daily_golden_claimed_date = case when used_golden then today_wib else w.daily_golden_claimed_date end,
@@ -861,7 +907,7 @@ begin
   )
   values (
     uid,
-    case when chosen_tier = 'C' then 'global' else target_series end,
+    case when chosen_tier = 'C' then 'global' else effective_series end,
     chosen_id,
     chosen_tier,
     1, 1, 0, '{}', now(), now()
@@ -890,7 +936,7 @@ drop function if exists capit.record_miss();
 create or replace function capit.record_miss()
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -911,12 +957,12 @@ begin
   select coalesce(pity_threshold, 10) into threshold
   from capit.game_config where id = 'default';
 
-  if coalesce(w.pending_used_pity, false) or coalesce(w.pity_bonus_active, false) then
+  if coalesce(w.pending_used_pity, false) then
     next_pity := 0;
     next_bonus := false;
   else
     next_pity := coalesce(w.pity_counter, 0) + 1;
-    next_bonus := next_pity >= threshold;
+    next_bonus := coalesce(w.pity_bonus_active, false) or (next_pity >= threshold);
   end if;
 
   perform set_config('capit.trusted_rpc', '1', true);
@@ -926,6 +972,8 @@ begin
     pending_plays = 0,
     pending_catch = false,
     pending_used_pity = false,
+    pending_golden = false,
+    pending_series_id = null,
     pity_counter = next_pity,
     pity_bonus_active = next_bonus,
     updated_at = now()
@@ -944,7 +992,7 @@ drop function if exists capit.get_retention_state();
 create or replace function capit.get_retention_state()
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -1031,7 +1079,7 @@ drop function if exists capit.record_share();
 create or replace function capit.record_share()
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -1063,7 +1111,7 @@ begin
   else
     update capit.wallets
     set
-      daily_shares = coalesce(daily_shares, 0) + 1,
+      daily_shares = least(100, coalesce(daily_shares, 0) + 1),
       updated_at = now()
     where user_id = uid;
   end if;
@@ -1077,7 +1125,7 @@ drop function if exists capit.claim_daily_mission(text);
 create or replace function capit.claim_daily_mission(mission_key text)
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -1137,7 +1185,7 @@ drop function if exists capit.claim_weekly_reward(text);
 create or replace function capit.claim_weekly_reward(target_series text default 'archean-genesis')
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -1232,7 +1280,7 @@ create or replace function capit.salvage_medallion(
 )
 returns jsonb
 language plpgsql
-security definer set search_path = capit, public
+security definer set search_path = capit, public, pg_temp
 as $$
 declare
   uid uuid := auth.uid();
@@ -1301,6 +1349,10 @@ begin
   where user_id = uid
   returning free_tokens into next_free;
 
+  if not found then
+    raise exception 'Wallet tidak ditemukan';
+  end if;
+
   perform set_config('capit.trusted_rpc', '0', true);
 
   return jsonb_build_object(
@@ -1318,7 +1370,9 @@ begin
 end;
 $$;
 
-revoke all on function capit.use_token(numeric) from public;
+revoke all on function capit.guard_client_mutation() from public;
+revoke all on function capit.get_leaderboard(text) from public;
+revoke all on function capit.use_token(numeric, text) from public;
 revoke all on function capit.record_catch(text, boolean) from public;
 revoke all on function capit.record_miss() from public;
 revoke all on function capit.claim_daily_tokens() from public;
@@ -1329,7 +1383,10 @@ revoke all on function capit.claim_daily_mission(text) from public;
 revoke all on function capit.claim_weekly_reward(text) from public;
 revoke all on function capit.salvage_medallion(text, text) from public;
 
-grant execute on function capit.use_token(numeric) to authenticated;
+grant execute on function capit.get_leaderboard(text) to anon, authenticated;
+grant execute on function capit.claim_daily_tokens() to authenticated;
+grant execute on function capit.redeem_capit(text) to authenticated;
+grant execute on function capit.use_token(numeric, text) to authenticated;
 grant execute on function capit.record_catch(text, boolean) to authenticated;
 grant execute on function capit.record_miss() to authenticated;
 grant execute on function capit.get_retention_state() to authenticated;
