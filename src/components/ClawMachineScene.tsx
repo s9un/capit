@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { ContactShadows, Environment, OrbitControls, Sparkles } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls, Sparkles } from '@react-three/drei';
 import { Physics, type RapierRigidBody } from '@react-three/rapier';
 import type { CapsuleEntity } from '../data/collectibles';
 import { Cabinet } from './Cabinet';
@@ -139,7 +139,43 @@ export function ClawMachineScene({
 
       <Suspense fallback={null}>
         {enableEnv && (
-          <Environment preset="city" environmentIntensity={isHigh ? 0.35 : 0.25} />
+          <Environment
+            resolution={isHigh ? 256 : 128}
+            frames={1}
+            environmentIntensity={isHigh ? 0.55 : 0.4}
+          >
+            <Lightformer
+              form="rect"
+              intensity={2.2}
+              position={[0, 6, 2]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[10, 6, 1]}
+              color="#f8fafc"
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.8}
+              position={[-5, 2, 2]}
+              rotation={[0, Math.PI / 2, 0]}
+              scale={[6, 4, 1]}
+              color="#22d3ee"
+            />
+            <Lightformer
+              form="rect"
+              intensity={1.8}
+              position={[5, 2, 2]}
+              rotation={[0, -Math.PI / 2, 0]}
+              scale={[6, 4, 1]}
+              color="#ec4899"
+            />
+            <Lightformer
+              form="ring"
+              intensity={1.0}
+              position={[0, 2, 6]}
+              scale={4}
+              color="#fef3c7"
+            />
+          </Environment>
         )}
 
         <Physics gravity={[0, -9.81, 0]} paused={paused}>
