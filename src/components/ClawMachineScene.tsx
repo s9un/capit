@@ -1,4 +1,4 @@
-import { Suspense, useCallback, useEffect, useRef } from 'react';
+import { Component, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls, Sparkles } from '@react-three/drei';
 import { Physics, type RapierRigidBody } from '@react-three/rapier';
@@ -6,6 +6,29 @@ import type { CapsuleEntity } from '../data/collectibles';
 import { Cabinet } from './Cabinet';
 import { CapsuleItem } from './CapsuleItem';
 import { ClawRig, type ClawPhase } from './ClawRig';
+
+interface CanvasErrorBoundaryProps {
+  onError: () => void;
+  fallback: ReactNode;
+  children: ReactNode;
+}
+
+class CanvasErrorBoundary extends Component<CanvasErrorBoundaryProps, { hasError: boolean }> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) return this.props.fallback;
+    return this.props.children;
+  }
+}
 
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 
@@ -18,6 +41,7 @@ interface ClawMachineSceneProps {
   isDropping: boolean;
   catchChance: number;
   graphicsQuality?: GraphicsQuality;
+  onAutoFallbackLow?: () => void;
   serverWillCatch?: boolean | null;
   paused?: boolean;
   getAimBonusRef?: React.MutableRefObject<() => number>;
@@ -35,6 +59,7 @@ export function ClawMachineScene({
   isDropping,
   catchChance,
   graphicsQuality = 'medium',
+  onAutoFallbackLow,
   serverWillCatch = null,
   paused = false,
   getAimBonusRef,
@@ -77,7 +102,8 @@ export function ClawMachineScene({
   const enableAntialias = !isLow;
   const enableShadows = isHigh;
   const enableNeonLights = !isLow;
-  const enableEnv = !isLow;
+  // Keep PMREM <Environment> strictly in High mode to avoid blank WebGL canvas on low-end mobile GPUs
+  const enableEnv = isHigh;
   const dprRange: [number, number] = isLow
     ? [1, 1.25]
     : isHigh
@@ -86,21 +112,55 @@ export function ClawMachineScene({
         : [1, 1.75]
       : [1, 1.5];
 
+  const handleWebGLFallback = useCallback(() => {
+    if (!isLow && onAutoFallbackLow) {
+      onAutoFallbackLow();
+    }
+  }, [isLow, onAutoFallbackLow]);
+
   return (
-    <Canvas
+    <CanvasErrorBoundary
       key={graphicsQuality}
-      frameloop={paused ? 'demand' : 'always'}
-      shadows={enableShadows}
-      dpr={dprRange}
-      gl={{ powerPreference: 'high-performance', antialias: enableAntialias }}
-      camera={{
-        position: isMobile ? [0, 3.2, 8.8] : [0, 3.1, 6.9],
-        fov: isMobile ? 48 : 44,
-        near: 0.1,
-        far: 50,
-      }}
-      className="h-full w-full touch-none"
+      onError={handleWebGLFallback}
+      fallback={
+        <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#090714] px-6 text-center text-slate-200">
+          <p className="font-display text-lg font-bold text-white">Gagal memuat grafis 3D</p>
+          <p className="text-xs text-slate-400">
+            Coba turunkan Kualitas Grafis ke Hemat di menu atau muat ulang aplikasi.
+          </p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="rounded-xl bg-cyan-500/20 px-4 py-2 text-xs font-bold text-cyan-200 ring-1 ring-cyan-400/40"
+          >
+            Muat Ulang
+          </button>
+        </div>
+      }
     >
+      <Canvas
+        frameloop={paused ? 'demand' : 'always'}
+        shadows={enableShadows}
+        dpr={dprRange}
+        gl={{ powerPreference: 'default', antialias: enableAntialias }}
+        onCreated={({ gl }) => {
+          gl.domElement.addEventListener(
+            'webglcontextlost',
+            (e) => {
+              e.preventDefault();
+              handleWebGLFallback();
+            },
+            { once: true }
+          );
+        }}
+        camera={{
+          position: isMobile ? [0, 3.2, 8.8] : [0, 3.1, 6.9],
+          fov: isMobile ? 48 : 44,
+          near: 0.1,
+          far: 50,
+        }}
+        className="h-full w-full touch-none"
+      >
       <color attach="background" args={['#090714']} />
       <fog attach="fog" args={['#090714', 12, 28]} />
 
@@ -245,6 +305,7 @@ export function ClawMachineScene({
         minAzimuthAngle={-Math.PI * 0.42}
         maxAzimuthAngle={Math.PI * 0.42}
       />
-    </Canvas>
+      </Canvas>
+    </CanvasErrorBoundary>
   );
 }

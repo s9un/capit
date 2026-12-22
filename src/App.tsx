@@ -1143,6 +1143,7 @@ export function App() {
         isDropping={clawPhase === 'dropping' || clawPhase === 'closing'}
         catchChance={catchChance}
         graphicsQuality={graphicsQuality}
+        onAutoFallbackLow={() => handleGraphicsQualityChange('low')}
         serverWillCatch={user ? serverWillCatch : null}
         getAimBonusRef={getAimBonusRef}
         paused={
