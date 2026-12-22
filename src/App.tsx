@@ -241,7 +241,7 @@ export function App() {
 
   const keysRef = useRef<Set<string>>(new Set());
   const padRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
-  const [inputVector, setInputVector] = useState({ x: 0, z: 0 });
+  const inputVectorRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
   const usedPityOnCurrentTurnRef = useRef(false);
 
   const catchChance = user
@@ -348,7 +348,7 @@ export function App() {
       profile = inserted;
     }
 
-    // 2. Claim daily +3 CAPIT CCoin Free if new GMT+7 day (creates wallet if first visit)
+    // 2. Claim daily +9 CAPIT CCoin Free if new GMT+7 day (creates wallet if first visit)
     const { data: claimData, error: claimError } = await supabaseCapit.rpc('claim_daily_tokens');
     if (claimError) {
       console.error('Failed to claim daily CAPIT tokens:', claimError);
@@ -370,7 +370,7 @@ export function App() {
 
     const currentUsername = (profile?.username as string | null) ?? null;
     setUsername(currentUsername);
-    setFreeTokens(claimedPayload?.free_tokens ?? (wallet?.free_tokens as number) ?? 3);
+    setFreeTokens(claimedPayload?.free_tokens ?? (wallet?.free_tokens as number) ?? 9);
     setPaidTokens(claimedPayload?.paid_tokens ?? (wallet?.paid_tokens as number) ?? 0);
     setPityCounter((wallet?.pity_counter as number) ?? 0);
     setPityBonusActive((wallet?.pity_bonus_active as boolean) ?? false);
@@ -536,10 +536,8 @@ export function App() {
     if (keys.has('ArrowUp') || keys.has('KeyW')) z -= 1;
     if (keys.has('ArrowDown') || keys.has('KeyS')) z += 1;
 
-    setInputVector({
-      x: Math.max(-1, Math.min(1, x)),
-      z: Math.max(-1, Math.min(1, z)),
-    });
+    inputVectorRef.current.x = Math.max(-1, Math.min(1, x));
+    inputVectorRef.current.z = Math.max(-1, Math.min(1, z));
   }, []);
 
   const triggerDrop = useCallback(() => {
@@ -1234,7 +1232,7 @@ export function App() {
       <ClawMachineScene
         seriesId={activeSeriesId}
         capsules={capsules}
-        inputVector={inputVector}
+        inputVectorRef={inputVectorRef}
         dropSignal={dropSignal}
         canPlay={canPlay}
         isDropping={clawPhase === 'dropping' || clawPhase === 'closing'}

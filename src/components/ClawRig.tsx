@@ -14,7 +14,7 @@ export type ClawPhase =
   | 'cooldown';
 
 interface ClawRigProps {
-  inputVector: { x: number; z: number };
+  inputVectorRef: React.MutableRefObject<{ x: number; z: number }>;
   dropSignal: number;
   canPlay: boolean;
   catchChance: number; // e.g., 30 for guest/normal, 90 for pity
@@ -38,7 +38,7 @@ const BOUNDS = {
 };
 
 export function ClawRig({
-  inputVector,
+  inputVectorRef,
   dropSignal,
   canPlay,
   catchChance,
@@ -99,10 +99,11 @@ export function ClawRig({
 
     if (phase === 'idle') {
       const speed = 1.65;
-      const moving = Math.abs(inputVector.x) > 0.05 || Math.abs(inputVector.z) > 0.05;
+      const input = inputVectorRef.current;
+      const moving = Math.abs(input.x) > 0.05 || Math.abs(input.z) > 0.05;
       if (moving && canPlay) {
-        pos.x = THREE.MathUtils.clamp(pos.x + inputVector.x * speed * dt, BOUNDS.minX, BOUNDS.maxX);
-        pos.z = THREE.MathUtils.clamp(pos.z + inputVector.z * speed * dt, BOUNDS.minZ, BOUNDS.maxZ);
+        pos.x = THREE.MathUtils.clamp(pos.x + input.x * speed * dt, BOUNDS.minX, BOUNDS.maxX);
+        pos.z = THREE.MathUtils.clamp(pos.z + input.z * speed * dt, BOUNDS.minZ, BOUNDS.maxZ);
 
         moveSoundCooldownRef.current -= dt;
         if (moveSoundCooldownRef.current <= 0) {

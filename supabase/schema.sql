@@ -135,7 +135,7 @@ alter table capit.user_collectibles drop constraint if exists user_collectibles_
 alter table capit.user_collectibles add constraint user_collectibles_trade_qty_nonneg check (trade_quantity >= 0);
 
 -- Pastikan seluruh kolom tersedia pada instalasi lama
-alter table capit.wallets add column if not exists free_tokens integer not null default 3;
+alter table capit.wallets add column if not exists free_tokens integer not null default 9;
 alter table capit.wallets add column if not exists paid_tokens integer not null default 0;
 alter table capit.wallets add column if not exists pity_counter integer not null default 0;
 alter table capit.wallets add column if not exists pity_bonus_active boolean not null default false;
@@ -450,7 +450,7 @@ declare
   qty integer;
   new_free integer;
   redeem_amt integer := 5;
-  daily_amt integer := 3;
+  daily_amt integer := 9;
 begin
   if uid is null then
     raise exception 'Not authenticated';

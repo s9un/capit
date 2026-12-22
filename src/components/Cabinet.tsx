@@ -589,7 +589,7 @@ function NeonMarqueeBox({
 
 interface CabinetProps {
   seriesId: string;
-  inputVector: { x: number; z: number };
+  inputVectorRef: React.MutableRefObject<{ x: number; z: number }>;
   isDropping: boolean;
   onCapsuleEnteredChute: (uid: string) => void;
 }
@@ -657,7 +657,7 @@ function CrystalSpike({
 
 export function Cabinet({
   seriesId,
-  inputVector,
+  inputVectorRef,
   isDropping,
   onCapsuleEnteredChute,
 }: CabinetProps) {
@@ -755,7 +755,7 @@ export function Cabinet({
               theme={theme}
               isArcheanTheme={isArcheanTheme}
               isChristmasTheme={isChristmasTheme}
-              inputVector={inputVector}
+              inputVectorRef={inputVectorRef}
               isDropping={isDropping}
             />
           }
@@ -767,7 +767,7 @@ export function Cabinet({
                 theme={theme}
                 isArcheanTheme={isArcheanTheme}
                 isChristmasTheme={isChristmasTheme}
-                inputVector={inputVector}
+                inputVectorRef={inputVectorRef}
                 isDropping={isDropping}
                 textures={textures}
               />
@@ -780,7 +780,7 @@ export function Cabinet({
           theme={theme}
           isArcheanTheme={isArcheanTheme}
           isChristmasTheme={isChristmasTheme}
-          inputVector={inputVector}
+          inputVectorRef={inputVectorRef}
           isDropping={isDropping}
         />
       )}
@@ -808,7 +808,7 @@ function CabinetVisuals({
   theme,
   isArcheanTheme,
   isChristmasTheme,
-  inputVector,
+  inputVectorRef,
   isDropping,
   textures,
 }: {
@@ -816,10 +816,21 @@ function CabinetVisuals({
   theme: CabinetTheme;
   isArcheanTheme: boolean;
   isChristmasTheme: boolean;
-  inputVector: { x: number; z: number };
+  inputVectorRef: React.MutableRefObject<{ x: number; z: number }>;
   isDropping: boolean;
   textures?: CabinetTextures;
 }) {
+  const joystickRef = useRef<THREE.Group>(null);
+
+  useFrame((_, delta) => {
+    const stick = joystickRef.current;
+    if (!stick) return;
+    const input = inputVectorRef.current;
+    const blend = Math.min(1, delta * 18);
+    stick.rotation.x = THREE.MathUtils.lerp(stick.rotation.x, input.z * 0.28, blend);
+    stick.rotation.z = THREE.MathUtils.lerp(stick.rotation.z, -input.x * 0.28, blend);
+  });
+
   return (
     <group>
       {/* Playfield Floor */}
@@ -915,10 +926,7 @@ function CabinetVisuals({
       </mesh>
 
       {/* 3D Animated Joystick */}
-      <group
-        position={[-0.45, -0.15, 2.02]}
-        rotation={[inputVector.z * 0.28, 0, -inputVector.x * 0.28]}
-      >
+      <group ref={joystickRef} position={[-0.45, -0.15, 2.02]}>
         <mesh position={[0, -0.02, 0]}>
           <cylinderGeometry args={[0.14, 0.16, 0.04, 16]} />
           <meshStandardMaterial color="#334155" roughness={0.4} />

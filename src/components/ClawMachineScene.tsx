@@ -35,7 +35,7 @@ export type GraphicsQuality = 'low' | 'medium' | 'high';
 interface ClawMachineSceneProps {
   seriesId: string;
   capsules: CapsuleEntity[];
-  inputVector: { x: number; z: number };
+  inputVectorRef: React.MutableRefObject<{ x: number; z: number }>;
   dropSignal: number;
   canPlay: boolean;
   isDropping: boolean;
@@ -54,7 +54,7 @@ interface ClawMachineSceneProps {
 export function ClawMachineScene({
   seriesId,
   capsules,
-  inputVector,
+  inputVectorRef,
   dropSignal,
   canPlay,
   isDropping,
@@ -275,13 +275,13 @@ export function ClawMachineScene({
         <Physics gravity={[0, -9.81, 0]} paused={paused}>
           <Cabinet
             seriesId={seriesId}
-            inputVector={inputVector}
+            inputVectorRef={inputVectorRef}
             isDropping={isDropping}
             onCapsuleEnteredChute={onCapsuleWon}
           />
 
           <ClawRig
-            inputVector={inputVector}
+            inputVectorRef={inputVectorRef}
             dropSignal={dropSignal}
             canPlay={canPlay}
             catchChance={catchChance}
