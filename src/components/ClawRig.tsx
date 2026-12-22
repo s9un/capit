@@ -70,6 +70,12 @@ export function ClawRig({
   const prongRefs = useRef<(THREE.Group | null)[]>([null, null, null]);
   const clawBodyRef = useRef<RapierRigidBody | null>(null);
 
+  // Spring-damper pendulum sway & juice state (zero extra draw calls)
+  const prevPosRef = useRef(new THREE.Vector3(BOUNDS.chuteX, BOUNDS.topY, BOUNDS.chuteZ));
+  const swayAngleRef = useRef({ x: 0, z: 0 });
+  const swayVelRef = useRef({ x: 0, z: 0 });
+  const swayClockRef = useRef(0);
+
 
   const setPhase = (next: ClawPhase) => {
     phaseRef.current = next;
@@ -268,12 +274,51 @@ export function ClawRig({
 
     if (bridgeRef.current) bridgeRef.current.position.z = pos.z;
     if (trolleyRef.current) trolleyRef.current.position.x = pos.x;
-    if (clawHeadRef.current) clawHeadRef.current.position.set(pos.x, pos.y, pos.z);
+
+    // Pendulum sway + grab/lift juice (visual only — never alters server accuracy/physics)
+    swayClockRef.current += dt;
+    const vx = dt > 1e-4 ? (pos.x - prevPosRef.current.x) / dt : 0;
+    const vz = dt > 1e-4 ? (pos.z - prevPosRef.current.z) / dt : 0;
+    prevPosRef.current.copy(pos);
+
+    const swayFactor = phase === 'dropping' ? 0.35 : phase === 'closing' ? 0.25 : 1.0;
+    const targetZ = THREE.MathUtils.clamp(-vx * 0.14 * swayFactor, -0.26, 0.26);
+    const targetX = THREE.MathUtils.clamp(vz * 0.14 * swayFactor, -0.26, 0.26);
+
+    // Subtle mechanical jolt when closing prongs or gentle pendulum when lifting a capsule
+    const joltZ =
+      phase === 'closing'
+        ? Math.sin(swayClockRef.current * 44) * 0.025
+        : phase === 'lifting' && grabbedUidRef.current
+          ? Math.sin(swayClockRef.current * 9) * 0.035
+          : 0;
+    const joltX =
+      phase === 'lifting' && grabbedUidRef.current
+        ? Math.cos(swayClockRef.current * 7.5) * 0.025
+        : 0;
+
+    const stiffness = 32;
+    const damping = 5.4;
+    swayVelRef.current.z += ((targetZ + joltZ - swayAngleRef.current.z) * stiffness - swayVelRef.current.z * damping) * dt;
+    swayVelRef.current.x += ((targetX + joltX - swayAngleRef.current.x) * stiffness - swayVelRef.current.x * damping) * dt;
+    swayAngleRef.current.z += swayVelRef.current.z * dt;
+    swayAngleRef.current.x += swayVelRef.current.x * dt;
+
+    const swingOffsetX = Math.sin(swayAngleRef.current.z) * 0.16;
+    const swingOffsetZ = -Math.sin(swayAngleRef.current.x) * 0.16;
+
+    if (clawHeadRef.current) {
+      clawHeadRef.current.position.set(pos.x + swingOffsetX, pos.y, pos.z + swingOffsetZ);
+      clawHeadRef.current.rotation.set(swayAngleRef.current.x, 0, swayAngleRef.current.z);
+    }
     if (cableRef.current) {
       const railY = 3.45;
-      const cableLen = Math.max(0.1, railY - pos.y);
-      cableRef.current.position.set(pos.x, pos.y + cableLen / 2, pos.z);
+      const headX = pos.x + swingOffsetX;
+      const headZ = pos.z + swingOffsetZ;
+      const cableLen = Math.max(0.1, Math.hypot(headX - pos.x, railY - pos.y, headZ - pos.z));
+      cableRef.current.position.set((pos.x + headX) / 2, pos.y + (railY - pos.y) / 2, (pos.z + headZ) / 2);
       cableRef.current.scale.set(1, cableLen, 1);
+      cableRef.current.rotation.set(swayAngleRef.current.x * 0.35, 0, swayAngleRef.current.z * 0.35);
     }
 
     prongRefs.current.forEach((prong) => {
