@@ -174,7 +174,11 @@ export function CollectibleArtwork({
                   decoding="async"
                 />
               ) : item.kind === 'letter' ? (
-                <svg viewBox="0 0 100 100" className="h-[78%] w-[78%] drop-shadow">
+                <svg
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="xMidYMid meet"
+                  className="block h-full w-full drop-shadow"
+                >
                   <defs>
                     <linearGradient id={`ltr-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
                       <stop offset="0%" stopColor="#a5f3fc" />
@@ -183,12 +187,13 @@ export function CollectibleArtwork({
                   </defs>
                   <text
                     x="50"
-                    y="53"
+                    y="50"
+                    dy="0.05em"
                     textAnchor="middle"
                     dominantBaseline="central"
                     fill={`url(#ltr-${uid})`}
                     fontFamily="var(--font-display)"
-                    fontSize="74"
+                    fontSize="58"
                     fontWeight="800"
                   >
                     {item.letterValue}

@@ -1,4 +1,4 @@
-import { CalendarCheck, Coins, Flame, LogIn, Menu } from 'lucide-react';
+import { CalendarCheck, Flame, LogIn, Menu } from 'lucide-react';
 import { getAssetUrl } from '../data/collectibles';
 import { getTimeUntilWibMidnight } from '../utils/timeWib';
 
@@ -45,10 +45,10 @@ export function GameHud({
           <Menu className="h-5 w-5" />
         </button>
 
-        <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/92 px-2.5 py-1.5 sm:bg-slate-950/80 sm:backdrop-blur-md">
+        <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/92 px-2 py-1.5 sm:px-2.5 sm:bg-slate-950/80 sm:backdrop-blur-md">
           <img
             src={__APP_ICON_URL__}
-            alt=""
+            alt="CAPIT"
             className="h-6 w-6 shrink-0 rounded-lg object-cover"
           />
           <img
@@ -57,7 +57,7 @@ export function GameHud({
             className="h-5 w-auto sm:h-6"
           />
           {activeSeriesCode && (
-            <span className="hidden rounded-md border border-cyan-400/35 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-cyan-200 min-[390px]:inline-flex">
+            <span className="rounded-md border border-cyan-400/35 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-cyan-200">
               {activeSeriesCode}
             </span>
           )}
@@ -77,26 +77,36 @@ export function GameHud({
       {/* Right: CCoin (Free Top Blue, Paid Bottom Yellow) + Compact Pity */}
       <div className="pointer-events-auto flex flex-col items-end gap-1.5">
         <div
-          className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/92 px-3 py-1.5 sm:bg-slate-950/85 sm:backdrop-blur-md"
+          className="flex items-stretch gap-2 rounded-2xl border border-white/15 bg-slate-950/92 px-3 py-1.5 sm:bg-slate-950/85 sm:backdrop-blur-md"
           title={
             isLoggedIn
               ? `CCoin Free: ${freeTokens} | CCoin Paid: ${paidTokens} • Reset harian GMT+7 dalam ${getTimeUntilWibMidnight()}`
               : `CCoin Free Tamu (maks 3/hari) • Reset GMT+7 dalam ${getTimeUntilWibMidnight()}`
           }
         >
-          <div className="flex flex-col leading-tight">
-            <div className="flex items-center gap-1 text-[11px] font-bold text-sky-400">
-              <Coins className="h-3 w-3 shrink-0" />
-              <span>CCoin Free:</span>
+          <div className="flex flex-col justify-center leading-tight">
+            <div className="flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-sky-400">
+              <img
+                src={getAssetUrl('/assets/ccoin-free.svg')}
+                alt=""
+                className="h-3.5 w-3.5 shrink-0"
+              />
+              <span className="hidden sm:inline">CCoin Free:</span>
+              <span className="sm:hidden">Free:</span>
               <span className="font-display text-xs text-sky-300">
-                {isLoggedIn ? freeTokens : `${guestTokens}/3`}
+                {isLoggedIn ? freeTokens.toLocaleString('id-ID') : `${guestTokens}/3`}
               </span>
             </div>
-            <div className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-amber-400">
-              <Coins className="h-3 w-3 shrink-0" />
-              <span>CCoin Paid:</span>
+            <div className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[11px] font-bold text-amber-400">
+              <img
+                src={getAssetUrl('/assets/ccoin-paid.svg')}
+                alt=""
+                className="h-3.5 w-3.5 shrink-0"
+              />
+              <span className="hidden sm:inline">CCoin Paid:</span>
+              <span className="sm:hidden">Paid:</span>
               <span className="font-display text-xs text-amber-300">
-                {isLoggedIn ? paidTokens : 0}
+                {isLoggedIn ? paidTokens.toLocaleString('id-ID') : 0}
               </span>
             </div>
           </div>
@@ -104,7 +114,7 @@ export function GameHud({
           {isLoggedIn && (
             <button
               onClick={onOpenSaweria}
-              className="rounded-xl bg-amber-400/20 px-2 py-1 text-[11px] font-bold text-amber-200 transition hover:bg-amber-400/35 active:scale-95"
+              className="flex shrink-0 items-center whitespace-nowrap rounded-xl bg-amber-400/20 px-2.5 text-[11px] font-bold text-amber-200 transition hover:bg-amber-400/35 active:scale-95"
               title="Beli CCoin Paid"
             >
               + Beli

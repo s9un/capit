@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { getTimeUntilWibMidnight } from '../utils/timeWib';
+import { getAssetUrl } from '../data/collectibles';
 import type { RetentionState } from '../types/retention';
 
 interface MissionsModalProps {
@@ -266,7 +267,7 @@ export function MissionsModal({
                     type="button"
                     disabled={!ready || busyKey !== null}
                     onClick={() => handleDaily(m.key)}
-                    className={`shrink-0 rounded-xl px-3 py-2 text-[11px] font-bold transition ${
+                    className={`flex shrink-0 items-center gap-1 rounded-xl px-3 py-2 text-[11px] font-bold transition ${
                       m.claimed
                         ? 'border border-emerald-400/30 bg-emerald-500/15 text-emerald-300'
                         : ready
@@ -274,13 +275,22 @@ export function MissionsModal({
                           : 'border border-white/10 bg-slate-900/70 text-slate-400'
                     }`}
                   >
-                    {m.claimed
-                      ? 'Selesai ✓'
-                      : busyKey === m.key
-                        ? '...'
-                        : ready
-                          ? `Klaim ${m.reward.replace(' Free', '')}`
-                          : m.reward.replace(' Free', '')}
+                    {!m.claimed && busyKey !== m.key && (
+                      <img
+                        src={getAssetUrl('/assets/ccoin-free.svg')}
+                        alt=""
+                        className="h-3.5 w-3.5 shrink-0"
+                      />
+                    )}
+                    <span>
+                      {m.claimed
+                        ? 'Selesai ✓'
+                        : busyKey === m.key
+                          ? '...'
+                          : ready
+                            ? `Klaim ${m.reward.replace(' Free', '')}`
+                            : m.reward.replace(' Free', '')}
+                    </span>
                   </button>
                 </div>
               );

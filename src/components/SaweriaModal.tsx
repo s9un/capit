@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Check, Coins, Copy, ExternalLink, X } from 'lucide-react';
+import { Check, Copy, ExternalLink, X } from 'lucide-react';
+import { getAssetUrl } from '../data/collectibles';
 import { trackEvent } from '../utils/analytics';
 
 interface SaweriaModalProps {
@@ -44,7 +45,11 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
 
         <div className="flex flex-col items-center text-center">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/20 text-amber-300">
-            <Coins className="h-6 w-6" />
+            <img
+              src={getAssetUrl('/assets/ccoin-paid.svg')}
+              alt="CCoin Paid"
+              className="h-7 w-7"
+            />
           </div>
           <h2 className="font-display mt-3 text-2xl font-bold text-white">Token Main Habis!</h2>
           <p className="mt-1 text-xs leading-relaxed text-slate-300">

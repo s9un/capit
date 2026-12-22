@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="CCoin Paid">
+  <defs>
+    <linearGradient id="cp-rim" x1="10" y1="6" x2="54" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="45%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#92400e" />
+    </linearGradient>
+    <radialGradient id="cp-face" cx="38%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="52%" stop-color="#f59e0b" />
+      <stop offset="100%" stop-color="#b45309" />
+    </radialGradient>
+    <linearGradient id="cp-sheen" x1="14" y1="10" x2="42" y2="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.6" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer rim -->
+  <circle cx="32" cy="32" r="30" fill="url(#cp-rim)" />
+  <circle cx="32" cy="32" r="24.5" fill="#451a03" />
+  <circle cx="32" cy="32" r="23" fill="url(#cp-face)" />
+
+  <!-- Subtle inner coin ridge -->
+  <circle cx="32" cy="32" r="19" stroke="#fef9c3" stroke-opacity="0.45" stroke-width="1.5" />
+
+  <!-- Top glossy highlight -->
+  <ellipse cx="26" cy="20" rx="14" ry="8" transform="rotate(-22 26 20)" fill="url(#cp-sheen)" />
+
+  <!-- Bold embossed C -->
+  <path d="M40.5 23.2 A12 12 0 1 0 40.5 40.8" stroke="#78350f" stroke-width="7.5" stroke-linecap="round" transform="translate(0 1.2)" />
+  <path d="M40.5 23.2 A12 12 0 1 0 40.5 40.8" stroke="#fefce8" stroke-width="6.2" stroke-linecap="round" />
+
+  <!-- Tiny premium sparkle glint -->
+  <path d="M49 12 L50.6 15.8 L54.5 17.5 L50.6 19.1 L49 23 L47.4 19.1 L43.5 17.5 L47.4 15.8 Z" fill="#fefce8" />
+</svg>

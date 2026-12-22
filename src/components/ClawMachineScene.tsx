@@ -188,7 +188,7 @@ export function ClawMachineScene({
           };
         }}
         camera={{
-          position: isMobile ? [0, 3.2, 8.8] : [0, 3.1, 6.9],
+          position: isMobile ? [0, 3.4, 10.2] : [0, 3.3, 8.4],
           fov: isMobile ? 48 : 44,
           near: 0.1,
           far: 50,
@@ -330,10 +330,10 @@ export function ClawMachineScene({
       </Suspense>
 
       <OrbitControls
-        target={[0, 1.25, 0]}
+        target={[0, 1.48, 0]}
         enablePan={false}
         minDistance={4.2}
-        maxDistance={10.5}
+        maxDistance={12.5}
         minPolarAngle={Math.PI * 0.16}
         maxPolarAngle={Math.PI * 0.54}
         minAzimuthAngle={-Math.PI * 0.42}

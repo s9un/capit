@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, Gift, Recycle, Share2, Sparkles, Trophy, X } from 'lucide-react';
+import { ChevronDown, Recycle, Share2, Sparkles, Trophy, X } from 'lucide-react';
 import {
   CAPIT_LETTER_COLLECTIBLES,
   CAPIT_LETTERS,
   formatSeriesPeriod,
+  getAssetUrl,
   getCollectiblesBySeries,
   getSeriesDisplayName,
   GLOBAL_SERIES_ID,
@@ -314,7 +315,11 @@ export function AlbumModal({
                 disabled={!canRedeemCapit || redeeming || !isLoggedIn}
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-3.5 py-2 text-xs font-bold text-white shadow transition hover:brightness-110 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
               >
-                <Gift className="h-3.5 w-3.5" />
+                <img
+                  src={getAssetUrl('/assets/ccoin-free.svg')}
+                  alt=""
+                  className="h-4 w-4 shrink-0"
+                />
                 {redeeming ? 'Menukar...' : 'Tukar 5 CCoin'}
               </button>
             </div>

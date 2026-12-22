@@ -846,9 +846,11 @@ function CabinetVisuals({
         <meshStandardMaterial color="#1e1b2e" roughness={0.9} />
       </mesh>
       <Text
-        position={[-1.42, 0.61, 0.55]}
-        fontSize={0.14}
-        color="#ffffff"
+        position={[-1.42, 0.65, 0.59]}
+        fontSize={0.115}
+        color="#fef08a"
+        outlineWidth={0.012}
+        outlineColor="#090714"
         anchorX="center"
         anchorY="bottom"
       >
