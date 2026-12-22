@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 280" fill="none" role="img" aria-label="CAPIT">
+  <defs>
+    <filter id="neon-c" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b1" />
+      <feGaussianBlur stdDeviation="14" result="b2" />
+      <feMerge>
+        <feMergeNode in="b2" />
+        <feMergeNode in="b1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="neon-a" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b1" />
+      <feGaussianBlur stdDeviation="14" result="b2" />
+      <feMerge>
+        <feMergeNode in="b2" />
+        <feMergeNode in="b1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="neon-p" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b1" />
+      <feGaussianBlur stdDeviation="14" result="b2" />
+      <feMerge>
+        <feMergeNode in="b2" />
+        <feMergeNode in="b1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="neon-i" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b1" />
+      <feGaussianBlur stdDeviation="14" result="b2" />
+      <feMerge>
+        <feMergeNode in="b2" />
+        <feMergeNode in="b1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    <filter id="neon-t" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b1" />
+      <feGaussianBlur stdDeviation="14" result="b2" />
+      <feMerge>
+        <feMergeNode in="b2" />
+        <feMergeNode in="b1" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- C (x: 20..214, y: 35..243) — mathematically exact concentric arcs + semicircular end caps -->
+  <g filter="url(#neon-c)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M203.7 72.1 A104 104 0 1 0 203.7 205.9 A21 21 0 0 0 171.5 178.9 A62 62 0 1 1 171.5 99.1 A21 21 0 0 0 203.7 72.1 Z"
+      stroke="#fde047" stroke-width="20" opacity="0.45" />
+    <path d="M203.7 72.1 A104 104 0 1 0 203.7 205.9 A21 21 0 0 0 171.5 178.9 A62 62 0 1 1 171.5 99.1 A21 21 0 0 0 203.7 72.1 Z"
+      stroke="#facc15" stroke-width="12" />
+    <path d="M203.7 72.1 A104 104 0 1 0 203.7 205.9 A21 21 0 0 0 171.5 178.9 A62 62 0 1 1 171.5 99.1 A21 21 0 0 0 203.7 72.1 Z"
+      stroke="#fefce8" stroke-width="4" />
+  </g>
+
+  <!-- A (x: 234..442, y: 30..244) — crossbar ends parallel & equidistant to left slanted leg -->
+  <g filter="url(#neon-a)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M334 160 L362 160 C368 160 370 156 367 148 L344 92 C341 84 335 84 332 92 L286 220 C280 236 268 242 256 239 C242 235 236 222 242 206 L306 58 C316 36 326 32 338 32 C350 32 360 36 370 58 L434 206 C440 222 434 235 420 239 C408 242 396 236 390 220 L384 204 C382 199 378 198 372 198 L320 198"
+      stroke="#fb923c" stroke-width="20" opacity="0.45" />
+    <path d="M334 160 L362 160 C368 160 370 156 367 148 L344 92 C341 84 335 84 332 92 L286 220 C280 236 268 242 256 239 C242 235 236 222 242 206 L306 58 C316 36 326 32 338 32 C350 32 360 36 370 58 L434 206 C440 222 434 235 420 239 C408 242 396 236 390 220 L384 204 C382 199 378 198 372 198 L320 198"
+      stroke="#fb7185" stroke-width="12" />
+    <path d="M334 160 L362 160 C368 160 370 156 367 148 L344 92 C341 84 335 84 332 92 L286 220 C280 236 268 242 256 239 C242 235 236 222 242 206 L306 58 C316 36 326 32 338 32 C350 32 360 36 370 58 L434 206 C440 222 434 235 420 239 C408 242 396 236 390 220 L384 204 C382 199 378 198 372 198 L320 198"
+      stroke="#fff7ed" stroke-width="4" />
+  </g>
+
+  <!-- P (x: 475..654, y: 24..253) — bottom stem curve matched identically to I & T -->
+  <g filter="url(#neon-p)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M508 240 C516 238 522 226 522 212 L522 174 L568 174 C622 174 648 144 648 102 C648 60 622 32 568 32 L506 32 C490 32 480 42 480 58 L480 212 C480 226 486 238 494 240 M532 134 L568 134 C596 134 606 120 606 102 C606 84 596 72 568 72 L522 72 L522 134"
+      stroke="#ec4899" stroke-width="20" opacity="0.45" />
+    <path d="M508 240 C516 238 522 226 522 212 L522 174 L568 174 C622 174 648 144 648 102 C648 60 622 32 568 32 L506 32 C490 32 480 42 480 58 L480 212 C480 226 486 238 494 240 M532 134 L568 134 C596 134 606 120 606 102 C606 84 596 72 568 72 L522 72 L522 134"
+      stroke="#f472b6" stroke-width="12" />
+    <path d="M508 240 C516 238 522 226 522 212 L522 174 L568 174 C622 174 648 144 648 102 C648 60 622 32 568 32 L506 32 C490 32 480 42 480 58 L480 212 C480 226 486 238 494 240 M532 134 L568 134 C596 134 606 120 606 102 C606 84 596 72 568 72 L522 72 L522 134"
+      stroke="#fdf2f8" stroke-width="4" />
+  </g>
+
+  <!-- I (x: 676..735, y: 24..253) — stadium rounded tube with bottom gap matching cleaned logo -->
+  <g filter="url(#neon-i)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M712 240 C724 238 730 226 730 212 L730 62 C730 44 720 32 705 32 C690 32 680 44 680 62 L680 212 C680 226 686 238 698 240"
+      stroke="#8b5cf6" stroke-width="20" opacity="0.45" />
+    <path d="M712 240 C724 238 730 226 730 212 L730 62 C730 44 720 32 705 32 C690 32 680 44 680 62 L680 212 C680 226 686 238 698 240"
+      stroke="#c4b5fd" stroke-width="12" />
+    <path d="M712 240 C724 238 730 226 730 212 L730 62 C730 44 720 32 705 32 C690 32 680 44 680 62 L680 212 C680 226 686 238 698 240"
+      stroke="#f5f3ff" stroke-width="4" />
+  </g>
+
+  <!-- T (x: 758..958, y: 24..253) — continuous rounded outline with bottom stem gap matching cleaned logo -->
+  <g filter="url(#neon-t)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M866 240 C876 238 882 226 882 212 L882 96 C882 82 890 76 904 76 L932 76 C948 76 958 66 958 54 C958 40 948 32 932 32 L784 32 C768 32 758 40 758 54 C758 66 768 76 784 76 L812 76 C826 76 834 82 834 96 L834 212 C834 226 840 238 850 240"
+      stroke="#06b6d4" stroke-width="20" opacity="0.45" />
+    <path d="M866 240 C876 238 882 226 882 212 L882 96 C882 82 890 76 904 76 L932 76 C948 76 958 66 958 54 C958 40 948 32 932 32 L784 32 C768 32 758 40 758 54 C758 66 768 76 784 76 L812 76 C826 76 834 82 834 96 L834 212 C834 226 840 238 850 240"
+      stroke="#67e8f9" stroke-width="12" />
+    <path d="M866 240 C876 238 882 226 882 212 L882 96 C882 82 890 76 904 76 L932 76 C948 76 958 66 958 54 C958 40 948 32 932 32 L784 32 C768 32 758 40 758 54 C758 66 768 76 784 76 L812 76 C826 76 834 82 834 96 L834 212 C834 226 840 238 850 240"
+      stroke="#ecfeff" stroke-width="4" />
+  </g>
+</svg>

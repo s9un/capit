@@ -1,4 +1,5 @@
 import { CalendarCheck, Coins, Flame, LogIn, Menu } from 'lucide-react';
+import { getAssetUrl } from '../data/collectibles';
 import { getTimeUntilWibMidnight } from '../utils/timeWib';
 
 interface GameHudProps {
@@ -47,12 +48,14 @@ export function GameHud({
         <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-slate-950/92 px-2.5 py-1.5 sm:bg-slate-950/80 sm:backdrop-blur-md">
           <img
             src={__APP_ICON_URL__}
-            alt="CAPIT"
+            alt=""
             className="h-6 w-6 shrink-0 rounded-lg object-cover"
           />
-          <h1 className="font-display bg-gradient-to-r from-yellow-200 via-pink-300 to-cyan-300 bg-clip-text text-lg font-bold tracking-wide text-transparent">
-            CAPIT
-          </h1>
+          <img
+            src={getAssetUrl('/assets/logo-capit-neon.svg')}
+            alt="CAPIT"
+            className="h-5 w-auto sm:h-6"
+          />
           {activeSeriesCode && (
             <span className="hidden rounded-md border border-cyan-400/35 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-cyan-200 min-[390px]:inline-flex">
               {activeSeriesCode}

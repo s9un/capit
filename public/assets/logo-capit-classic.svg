@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 100" fill="none" role="img" aria-label="CAPIT Classic Logo">
+  <defs>
+    <linearGradient id="capit-classic-grad" x1="94" y1="0" x2="395" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="50%" stop-color="#f9a8d4" />
+      <stop offset="100%" stop-color="#67e8f9" />
+    </linearGradient>
+    <filter id="claw-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="2.5" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Classic Mini CAPIT Claw Icon -->
+  <g transform="translate(14, 10) scale(1.25)" filter="url(#claw-glow)">
+    <rect x="30" y="4" width="4" height="10" rx="2" fill="#cbd5e1" />
+    <rect x="24" y="13" width="16" height="6" rx="3" fill="#e2e8f0" />
+    <path d="M25 18 L14 31 L20 43" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M39 18 L50 31 L44 43" stroke="#38bdf8" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+    <path d="M21 44 A11 11 0 0 1 43 44 Z" fill="#f43f5e" />
+    <path d="M21 44 A11 11 0 0 0 43 44 Z" fill="#f8fafc" />
+    <rect x="20.5" y="42.5" width="23" height="3" rx="1.5" fill="#fde047" />
+  </g>
+
+  <!-- Classic Gradient Wordmark -->
+  <text x="108" y="68" fill="url(#capit-classic-grad)" font-family="'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif" font-size="68" font-weight="700" letter-spacing="4">
+    CAPIT
+  </text>
+</svg>

@@ -82,6 +82,15 @@ class ArcadeSoundEngine {
     });
   }
 
+  playJackpot() {
+    // Sparkling celebratory fanfare for Daily Golden / Tier SSR
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0];
+    notes.forEach((n, i) => {
+      this.tone(n, 0.28, 'triangle', 0.13, i * 0.065);
+      this.tone(n * 1.5, 0.2, 'sine', 0.05, i * 0.065 + 0.03);
+    });
+  }
+
   playReveal(tier: Tier) {
     if (tier === 'SSR' || tier === 'SS') {
       const fanfare = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];

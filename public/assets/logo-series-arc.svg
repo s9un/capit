@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 200" fill="none" role="img" aria-label="Archean Genesis">
+  <defs>
+    <linearGradient id="arc-title" x1="140" y1="74" x2="660" y2="142" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a" />
+      <stop offset="50%" stop-color="#6ee7b7" />
+      <stop offset="100%" stop-color="#67e8f9" />
+    </linearGradient>
+    <linearGradient id="arc-crystal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#67e8f9" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+    <linearGradient id="arc-line" x1="120" y1="0" x2="680" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34d399" stop-opacity="0" />
+      <stop offset="25%" stop-color="#34d399" stop-opacity="0.9" />
+      <stop offset="50%" stop-color="#fde047" />
+      <stop offset="75%" stop-color="#22d3ee" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0" />
+    </linearGradient>
+    <filter id="arc-glow" x="-10%" y="-25%" width="120%" height="150%">
+      <feGaussianBlur stdDeviation="5" result="b" />
+      <feMerge>
+        <feMergeNode in="b" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Symmetrical Primal Crystal Emblems (far edges, generous spacing) -->
+  <g filter="url(#arc-glow)">
+    <polygon points="56,78 72,108 56,138 40,108" fill="url(#arc-crystal)" fill-opacity="0.45" stroke="#a7f3d0" stroke-width="2.5" />
+    <polygon points="56,91 64,108 56,125 48,108" fill="#fef08a" fill-opacity="0.85" />
+    <polygon points="744,78 760,108 744,138 728,108" fill="url(#arc-crystal)" fill-opacity="0.45" stroke="#a7f3d0" stroke-width="2.5" />
+    <polygon points="744,91 752,108 744,125 736,108" fill="#fef08a" fill-opacity="0.85" />
+  </g>
+
+  <!-- Top Series Pill Badge (larger, bolder, matching X26) -->
+  <rect x="262" y="14" width="276" height="44" rx="22" fill="#065f46" fill-opacity="0.48" stroke="#6ee7b7" stroke-opacity="0.9" stroke-width="2.5" />
+  <text x="400" y="44" text-anchor="middle" fill="#d1fae5" font-family="'Plus Jakarta Sans', system-ui, sans-serif" font-size="22" font-weight="800" letter-spacing="3.5">
+    SERI PERDANA
+  </text>
+
+  <!-- Main Wordmark: ARCHEAN GENESIS (sized with generous margins from crystals) -->
+  <g filter="url(#arc-glow)">
+    <text x="400" y="128" text-anchor="middle" font-family="'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif" font-size="52" font-weight="700" letter-spacing="2"
+      stroke="#064e3b" stroke-width="7" stroke-linejoin="round" fill="none">
+      ARCHEAN GENESIS
+    </text>
+    <text x="400" y="128" text-anchor="middle" font-family="'Fredoka', 'Plus Jakarta Sans', system-ui, sans-serif" font-size="52" font-weight="700" letter-spacing="2"
+      fill="url(#arc-title)">
+      ARCHEAN GENESIS
+    </text>
+  </g>
+
+  <!-- Primal Accent Underline -->
+  <rect x="130" y="162" width="540" height="4" rx="2" fill="url(#arc-line)" />
+</svg>

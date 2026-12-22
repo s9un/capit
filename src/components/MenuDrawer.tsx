@@ -11,7 +11,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { isSeriesEnded, isSeriesStarted, SERIES_LIST } from '../data/collectibles';
+import { getAssetUrl, isSeriesEnded, isSeriesStarted, SERIES_LIST } from '../data/collectibles';
 import { GAME_MODES, type GameModeId } from '../data/gameModes';
 import type { GraphicsQuality } from './ClawMachineScene';
 
@@ -79,7 +79,11 @@ export function MenuDrawer({
       >
         <div className="space-y-5">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
-            <span className="font-display text-lg font-bold text-white">Menu CAPIT</span>
+            <img
+              src={getAssetUrl('/assets/logo-capit-neon.svg')}
+              alt="CAPIT"
+              className="h-7 w-auto"
+            />
             <button
               onClick={onClose}
               className="rounded-full bg-white/10 p-1.5 text-slate-300 hover:bg-white/20 hover:text-white"

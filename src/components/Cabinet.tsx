@@ -1,9 +1,10 @@
-import { Suspense, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Text, useTexture } from '@react-three/drei';
 import { CuboidCollider, RigidBody, type IntersectionEnterPayload } from '@react-three/rapier';
 import * as THREE from 'three';
-import { getAssetUrl } from '../data/collectibles';
+import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js';
+import { getAssetUrl, SERIES_LIST } from '../data/collectibles';
 
 interface CabinetTextures {
   backWall: THREE.Texture;
@@ -132,7 +133,215 @@ function FallingSnow() {
   );
 }
 
-function NeonMarqueeBox({ theme }: { theme: CabinetTheme }) {
+interface NeonTubeMeshData {
+  coreGeo: THREE.TubeGeometry;
+  haloGeo: THREE.TubeGeometry;
+  coreColor: string;
+  glowColor: string;
+}
+
+const GLOW_BY_CORE: Record<string, string> = {
+  '#fef08a': '#facc15',
+  '#facc15': '#facc15',
+  '#fdba74': '#fb7185',
+  '#fb7185': '#fb7185',
+  '#f9a8d4': '#ec4899',
+  '#f472b6': '#ec4899',
+  '#ec4899': '#ec4899',
+  '#c4b5fd': '#8b5cf6',
+  '#67e8f9': '#06b6d4',
+};
+
+function NeonCapitSign3D() {
+  const [tubes, setTubes] = useState<NeonTubeMeshData[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const created: NeonTubeMeshData[] = [];
+    const loader = new SVGLoader();
+
+    loader.load(getAssetUrl('/assets/logo-capit-neon.svg'), (data) => {
+      if (cancelled) return;
+      // Scaled +20% (~3.08 width) for viewBox 1000x280
+      const scale = 0.00308;
+      const centerX = 500;
+      const centerY = 140;
+
+      for (const path of data.paths) {
+        const style = (path.userData?.style ?? {}) as Record<string, unknown>;
+        const stroke = (typeof style.stroke === 'string' ? style.stroke : '').toLowerCase();
+        const strokeWidth = Number(style.strokeWidth ?? 0);
+        // Select only the unique glass-tube strokes (10..14), skipping outer glow & inner core duplicates
+        if (!stroke || stroke === 'none' || strokeWidth < 10 || strokeWidth > 14) continue;
+        // Skip translucent inner cut on C
+        if (Number(style.strokeOpacity ?? 1) < 0.9 || Number(style.opacity ?? 1) < 0.9) {
+          continue;
+        }
+
+        const glowColor = GLOW_BY_CORE[stroke] ?? stroke;
+        const tubeRadius = strokeWidth >= 12 ? 0.025 : 0.017;
+        const haloRadius = tubeRadius * 1.9;
+
+        for (const subPath of path.subPaths) {
+          const pts2 = subPath.getPoints(36);
+          if (pts2.length < 2) continue;
+
+          // Detect closed loop if first & last points coincide
+          const first = pts2[0];
+          const last = pts2[pts2.length - 1];
+          const isClosed = Math.hypot(first.x - last.x, first.y - last.y) < 1.5;
+          const cleanPts = isClosed && pts2.length > 3 ? pts2.slice(0, -1) : pts2;
+
+          // Build exact CurvePath of LineCurve3 segments so straight lines & corners never warp
+          const curvePath = new THREE.CurvePath<THREE.Vector3>();
+          const pts3 = cleanPts.map(
+            (p) => new THREE.Vector3((p.x - centerX) * scale, -(p.y - centerY) * scale, 0)
+          );
+          for (let i = 0; i < pts3.length - 1; i += 1) {
+            if (pts3[i].distanceTo(pts3[i + 1]) > 1e-4) {
+              curvePath.add(new THREE.LineCurve3(pts3[i], pts3[i + 1]));
+            }
+          }
+          if (isClosed && pts3.length > 2 && pts3[pts3.length - 1].distanceTo(pts3[0]) > 1e-4) {
+            curvePath.add(new THREE.LineCurve3(pts3[pts3.length - 1], pts3[0]));
+          }
+          if (curvePath.curves.length === 0) continue;
+
+          const segments = Math.min(128, Math.max(32, curvePath.curves.length * 2));
+
+          created.push({
+            coreGeo: new THREE.TubeGeometry(curvePath, segments, tubeRadius, 10, isClosed),
+            haloGeo: new THREE.TubeGeometry(curvePath, Math.max(24, Math.floor(segments * 0.75)), haloRadius, 8, isClosed),
+            coreColor: '#ffffff',
+            glowColor,
+          });
+        }
+      }
+
+      setTubes(created);
+    });
+
+    return () => {
+      cancelled = true;
+      created.forEach((t) => {
+        t.coreGeo.dispose();
+        t.haloGeo.dispose();
+      });
+    };
+  }, []);
+
+  return (
+    <group position={[0, 4.84, 1.72]}>
+      {/* Two sleek vertical mounting standoffs resting on top of the marquee housing (no grid/frame) */}
+      {[-0.94, 0.94].map((px) => (
+        <mesh key={px} position={[px, -0.24, -0.06]}>
+          <cylinderGeometry args={[0.026, 0.032, 0.36, 10]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.85} roughness={0.28} />
+        </mesh>
+      ))}
+      {/* Subtle thin horizontal mounting bar tucked behind the 3D neon tubes */}
+      <mesh position={[0, 0, -0.065]}>
+        <boxGeometry args={[2.4, 0.028, 0.024]} />
+        <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.35} />
+      </mesh>
+
+      {/* Real 3D round neon glass tubes generated directly from logo-capit-neon.svg */}
+      {tubes.map((tube, idx) => (
+        <group key={idx}>
+          <mesh geometry={tube.coreGeo}>
+            <meshStandardMaterial
+              color={tube.coreColor}
+              emissive={tube.glowColor}
+              emissiveIntensity={2.1}
+              roughness={0.12}
+              metalness={0.05}
+              toneMapped={false}
+            />
+          </mesh>
+          <mesh geometry={tube.haloGeo}>
+            <meshBasicMaterial
+              color={tube.glowColor}
+              transparent
+              opacity={0.22}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
+            />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function NeonMarqueeBox({
+  seriesId,
+  theme,
+  isLimited,
+}: {
+  seriesId: string;
+  theme: CabinetTheme;
+  isLimited?: boolean;
+}) {
+  const seriesCode =
+    SERIES_LIST.find((s) => s.id === seriesId)?.code?.toLowerCase() ?? 'arc';
+
+  // #1: Single InstancedMesh (1 draw call) for lightweight arcade chaser LED bulbs
+  const chaserPositions = useMemo(() => {
+    const pts: [number, number][] = [];
+    const halfW = 1.88;
+    const halfH = 0.48;
+    // Top edge (left -> right)
+    for (let i = 0; i <= 7; i += 1) pts.push([-halfW + (i * halfW * 2) / 7, halfH]);
+    // Right edge (top-1 -> bottom+1)
+    pts.push([halfW, 0]);
+    // Bottom edge (right -> left)
+    for (let i = 0; i <= 7; i += 1) pts.push([halfW - (i * halfW * 2) / 7, -halfH]);
+    // Left edge (bottom+1 -> top-1)
+    pts.push([-halfW, 0]);
+    return pts;
+  }, []);
+
+  const chaserRef = useRef<THREE.InstancedMesh>(null);
+  const chaserClockRef = useRef(0);
+  const colorOn = useMemo(() => new THREE.Color(theme.trimA), [theme.trimA]);
+  const colorAlt = useMemo(() => new THREE.Color(theme.trimB), [theme.trimB]);
+  const colorDim = useMemo(() => new THREE.Color('#1e293b'), []);
+  const tmpColor = useMemo(() => new THREE.Color(), []);
+
+  useEffect(() => {
+    const mesh = chaserRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    chaserPositions.forEach(([x, y], i) => {
+      dummy.position.set(x, y, 0.056);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, i % 2 === 0 ? colorOn : colorDim);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [chaserPositions, colorDim, colorOn]);
+
+  useFrame((_, delta) => {
+    const mesh = chaserRef.current;
+    if (!mesh) return;
+    chaserClockRef.current += delta;
+    // Throttle LED step to ~8 Hz for zero overhead on low-end phones
+    const step = Math.floor(chaserClockRef.current * 8);
+    const prevStep = Math.floor((chaserClockRef.current - delta) * 8);
+    if (step === prevStep) return;
+
+    const count = chaserPositions.length;
+    for (let i = 0; i < count; i += 1) {
+      const phase = (i + step) % 4;
+      if (phase === 0) tmpColor.copy(colorOn);
+      else if (phase === 2) tmpColor.copy(colorAlt);
+      else tmpColor.copy(colorDim);
+      mesh.setColorAt(i, tmpColor);
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  });
+
   const texture = useMemo(() => {
     const w = 1024;
     const h = 256;
@@ -140,8 +349,99 @@ function NeonMarqueeBox({ theme }: { theme: CabinetTheme }) {
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
-    if (ctx) {
-      // Deep glossy acrylic neon box background
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+
+    const drawRoundRect = (x: number, y: number, rw: number, rh: number, r: number) => {
+      if (!ctx) return;
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + rw - r, y);
+      ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
+      ctx.lineTo(x + rw, y + rh - r);
+      ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
+      ctx.lineTo(x + r, y + rh);
+      ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    };
+
+    // #3: Zero-cost baked series-specific ornaments drawn directly into CanvasTexture
+    const drawOrnaments = () => {
+      if (!ctx) return;
+      ctx.save();
+      if (seriesId === 'christmas-2026') {
+        // Crisp snowflakes & gold stars flanking the banner
+        const drawSnowflake = (cx: number, cy: number, r: number, color: string) => {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 3.5;
+          ctx.lineCap = 'round';
+          for (let a = 0; a < 6; a += 1) {
+            const ang = (a * Math.PI) / 3;
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+            ctx.stroke();
+          }
+        };
+        ctx.shadowColor = '#e0f2fe';
+        ctx.shadowBlur = 10;
+        drawSnowflake(96, 128, 28, '#e0f2fe');
+        drawSnowflake(w - 96, 128, 28, '#e0f2fe');
+        drawSnowflake(150, 74, 12, '#fde047');
+        drawSnowflake(w - 150, 182, 12, '#fde047');
+      } else if (seriesId === 'archean-genesis') {
+        // Ancient diamond rune crystals flanking the banner
+        const drawCrystal = (cx: number, cy: number, rw: number, rh: number, color: string) => {
+          ctx.strokeStyle = color;
+          ctx.fillStyle = `${color}33`;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - rh);
+          ctx.lineTo(cx + rw, cy);
+          ctx.lineTo(cx, cy + rh);
+          ctx.lineTo(cx - rw, cy);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        };
+        ctx.shadowColor = theme.trimA;
+        ctx.shadowBlur = 12;
+        drawCrystal(96, 128, 20, 32, '#fde047');
+        drawCrystal(w - 96, 128, 20, 32, '#fde047');
+        drawCrystal(142, 86, 10, 14, '#34d399');
+        drawCrystal(w - 142, 170, 10, 14, '#34d399');
+      } else {
+        // Futuristic circuit chevrons for Neon Cyber / future series
+        ctx.strokeStyle = theme.trimB;
+        ctx.lineWidth = 4;
+        ctx.shadowColor = theme.trimB;
+        ctx.shadowBlur = 12;
+        ctx.beginPath();
+        ctx.moveTo(116, 92);
+        ctx.lineTo(80, 128);
+        ctx.lineTo(116, 164);
+        ctx.moveTo(142, 102);
+        ctx.lineTo(114, 128);
+        ctx.lineTo(142, 154);
+        ctx.moveTo(w - 116, 92);
+        ctx.lineTo(w - 80, 128);
+        ctx.lineTo(w - 116, 164);
+        ctx.moveTo(w - 142, 102);
+        ctx.lineTo(w - 114, 128);
+        ctx.lineTo(w - 142, 154);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const drawBanner = (customLogo?: HTMLImageElement) => {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, w, h);
+
+      // Deep glossy acrylic lightbox background dedicated to the active series/theme
       const bg = ctx.createLinearGradient(0, 0, w, h);
       bg.addColorStop(0, '#090714');
       bg.addColorStop(0.5, theme.marqueeBg);
@@ -149,29 +449,15 @@ function NeonMarqueeBox({ theme }: { theme: CabinetTheme }) {
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
 
-      // Subtle inner ambient glow behind logo
-      const aura = ctx.createRadialGradient(w / 2, h * 0.44, 20, w / 2, h * 0.44, 340);
+      // Ambient themed glow
+      const aura = ctx.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, 420);
       aura.addColorStop(0, `${theme.trimA}44`);
-      aura.addColorStop(0.55, `${theme.trimB}22`);
+      aura.addColorStop(0.6, `${theme.trimB}22`);
       aura.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = aura;
       ctx.fillRect(0, 0, w, h);
 
       // Double glowing neon border frame
-      const drawRoundRect = (x: number, y: number, rw: number, rh: number, r: number) => {
-        ctx.beginPath();
-        ctx.moveTo(x + r, y);
-        ctx.lineTo(x + rw - r, y);
-        ctx.quadraticCurveTo(x + rw, y, x + rw, y + r);
-        ctx.lineTo(x + rw, y + rh - r);
-        ctx.quadraticCurveTo(x + rw, y + rh, x + rw - r, y + rh);
-        ctx.lineTo(x + r, y + rh);
-        ctx.quadraticCurveTo(x, y + rh, x, y + rh - r);
-        ctx.lineTo(x, y + r);
-        ctx.quadraticCurveTo(x, y, x + r, y);
-        ctx.closePath();
-      };
-
       const borderGrad = ctx.createLinearGradient(0, 0, w, 0);
       borderGrad.addColorStop(0, theme.trimA);
       borderGrad.addColorStop(0.5, '#f9a8d4');
@@ -193,100 +479,78 @@ function NeonMarqueeBox({ theme }: { theme: CabinetTheme }) {
       ctx.stroke();
       ctx.restore();
 
-      // Exact Mini CAPIT Claw Icon on left of wordmark
-      const drawLogoIcon = (ox: number, oy: number, s: number) => {
+      if (customLogo) {
+        // #4: Custom series logo from public/assets/logo-series-{code}.svg (no duplicate canvas ornaments)
+        const maxW = 920;
+        const maxH = 216;
+        const ratio = Math.min(
+          maxW / Math.max(1, customLogo.width),
+          maxH / Math.max(1, customLogo.height)
+        );
+        const dw = customLogo.width * ratio;
+        const dh = customLogo.height * ratio;
+        ctx.drawImage(customLogo, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      } else {
+        drawOrnaments();
+        // Top mini tag badge
         ctx.save();
-        ctx.translate(ox, oy);
-        ctx.scale(s, s);
-        ctx.shadowColor = '#38bdf8';
-        ctx.shadowBlur = 16;
-
-        // Cable & hub
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(30, 4, 4, 10);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(24, 13, 16, 6);
-
-        // Left & right neon cyan prongs
-        ctx.strokeStyle = '#67e8f9';
-        ctx.lineWidth = 4.8;
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(25, 18);
-        ctx.lineTo(14, 31);
-        ctx.lineTo(20, 43);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.moveTo(39, 18);
-        ctx.lineTo(50, 31);
-        ctx.lineTo(44, 43);
-        ctx.stroke();
-
-        // Pink-white capsule
-        ctx.shadowColor = '#f43f5e';
+        ctx.font = '700 22px "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.letterSpacing = '6px';
+        ctx.fillStyle = isLimited ? '#fde047' : '#a5f3fc';
+        ctx.shadowColor = isLimited ? '#f59e0b' : '#22d3ee';
         ctx.shadowBlur = 12;
-        ctx.fillStyle = '#f43f5e';
-        ctx.beginPath();
-        ctx.arc(32, 44, 11, Math.PI, 0);
-        ctx.fill();
-        ctx.fillStyle = '#f8fafc';
-        ctx.beginPath();
-        ctx.arc(32, 44, 11, 0, Math.PI);
-        ctx.fill();
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(20.5, 42.5, 23, 3);
+        ctx.fillText(isLimited ? '★ LIMITED EVENT ★' : '• SERI KOLEKSI •', w / 2, 74);
         ctx.restore();
-      };
 
-      drawLogoIcon(248, 42, 2.0);
+        // Big centered series/theme title
+        ctx.save();
+        ctx.font = '700 66px "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.letterSpacing = '4px';
+        const titleGrad = ctx.createLinearGradient(160, 0, 864, 0);
+        titleGrad.addColorStop(0, '#ffffff');
+        titleGrad.addColorStop(0.5, '#fef9c3');
+        titleGrad.addColorStop(1, '#e0f2fe');
+        ctx.shadowColor = theme.trimA;
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = titleGrad;
+        ctx.fillText(theme.subtitle, w / 2, 152);
+        ctx.restore();
+      }
 
-      // Neon gradient "CAPIT" logo wordmark (exact brand pastel gradient)
-      ctx.save();
-      ctx.font = '700 112px "Fredoka", "Plus Jakarta Sans", system-ui, sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      const textGrad = ctx.createLinearGradient(392, 0, 790, 0);
-      textGrad.addColorStop(0, '#fef08a');
-      textGrad.addColorStop(0.5, '#f9a8d4');
-      textGrad.addColorStop(1, '#67e8f9');
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 24;
-      ctx.fillStyle = textGrad;
-      ctx.fillText('CAPIT', 392, 108);
-      ctx.restore();
+      tex.needsUpdate = true;
+    };
 
-      // Subtle dark-outline series pill subtitle underneath
-      ctx.save();
-      ctx.font = '700 30px "Plus Jakarta Sans", system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.letterSpacing = '7px';
-      ctx.shadowColor = theme.trimA;
-      ctx.shadowBlur = 14;
-      ctx.fillStyle = '#fef9c3';
-      ctx.fillText(theme.subtitle, 586, 184);
-      ctx.restore();
-    }
+    drawBanner();
 
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
-    tex.needsUpdate = true;
+    // #4: Optional custom series graphic (silently stays on themed text if missing)
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => drawBanner(img);
+    img.src = getAssetUrl(`/assets/logo-series-${seriesCode}.svg`);
+
     return tex;
-  }, [theme.marqueeBg, theme.subtitle, theme.trimA, theme.trimB]);
+  }, [isLimited, seriesCode, seriesId, theme.marqueeBg, theme.subtitle, theme.trimA, theme.trimB]);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
 
   return (
-    <group position={[0, 3.86, 1.8]}>
+    <group position={[0, 3.95, 1.8]}>
       {/* Dark lightbox metal housing */}
       <mesh position={[0, 0, -0.02]}>
-        <boxGeometry args={[3.86, 0.72, 0.14]} />
+        <boxGeometry args={[3.86, 1.02, 0.14]} />
         <meshStandardMaterial color="#0f172a" metalness={0.75} roughness={0.3} />
       </mesh>
-      {/* Glowing acrylic neon face */}
+      {/* Glowing acrylic neon face (exact 4:1 match to 1024x256 CanvasTexture — zero distortion!) */}
       <mesh position={[0, 0, 0.055]}>
-        <planeGeometry args={[3.72, 0.62]} />
+        <planeGeometry args={[3.72, 0.93]} />
         <meshStandardMaterial
           map={texture}
           emissive="#ffffff"
@@ -296,6 +560,11 @@ function NeonMarqueeBox({ theme }: { theme: CabinetTheme }) {
           metalness={0.05}
         />
       </mesh>
+      {/* #1: 18 tiny arcade chaser LED bulbs in ONE single draw call */}
+      <instancedMesh ref={chaserRef} args={[undefined, undefined, chaserPositions.length]}>
+        <sphereGeometry args={[0.024, 8, 8]} />
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
     </group>
   );
 }
@@ -464,6 +733,7 @@ export function Cabinet({
         <Suspense
           fallback={
             <CabinetVisuals
+              seriesId={seriesId}
               theme={theme}
               isArcheanTheme={isArcheanTheme}
               isChristmasTheme={isChristmasTheme}
@@ -475,6 +745,7 @@ export function Cabinet({
           <SeriesTextureProvider seriesId={seriesId}>
             {(textures) => (
               <CabinetVisuals
+                seriesId={seriesId}
                 theme={theme}
                 isArcheanTheme={isArcheanTheme}
                 isChristmasTheme={isChristmasTheme}
@@ -487,6 +758,7 @@ export function Cabinet({
         </Suspense>
       ) : (
         <CabinetVisuals
+          seriesId={seriesId}
           theme={theme}
           isArcheanTheme={isArcheanTheme}
           isChristmasTheme={isChristmasTheme}
@@ -514,6 +786,7 @@ interface CabinetTheme {
 }
 
 function CabinetVisuals({
+  seriesId,
   theme,
   isArcheanTheme,
   isChristmasTheme,
@@ -521,6 +794,7 @@ function CabinetVisuals({
   isDropping,
   textures,
 }: {
+  seriesId: string;
   theme: CabinetTheme;
   isArcheanTheme: boolean;
   isChristmasTheme: boolean;
@@ -786,7 +1060,8 @@ function CabinetVisuals({
       )}
 
       {/* Glowing 3D Neon Box Marquee (All Series) */}
-      <NeonMarqueeBox theme={theme} />
+      <NeonCapitSign3D />
+      <NeonMarqueeBox seriesId={seriesId} theme={theme} isLimited={isChristmasTheme} />
 
       {/* Gentle Falling Snow inside Cabinet (Christmas 2026) */}
       {isChristmasTheme && <FallingSnow />}

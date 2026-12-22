@@ -83,6 +83,24 @@ body,
   animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes confettiFall {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, -12vh, 0) rotate(0deg) scale(1);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(var(--spin, 540deg)) scale(0.85);
+  }
+}
+
+.animate-confetti {
+  animation: confettiFall var(--dur, 2.2s) cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--delay, 0s) forwards;
+}
+
 /* Custom select chevron with crisp centered padding across all browsers */
 select {
   appearance: none;

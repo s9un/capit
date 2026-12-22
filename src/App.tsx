@@ -1,8 +1,10 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
+import { WifiOff } from 'lucide-react';
 import { ArcadeControls } from './components/ArcadeControls';
 import { CapsuleRevealModal } from './components/CapsuleRevealModal';
 import { ClawMachineScene, type GraphicsQuality } from './components/ClawMachineScene';
+import { ConfettiBurst } from './components/ConfettiBurst';
 import type { ClawPhase } from './components/ClawRig';
 import { GameHud } from './components/GameHud';
 import { MenuDrawer } from './components/MenuDrawer';
@@ -134,6 +136,27 @@ export function App() {
 
   const [muted, setMuted] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
+  const [isOffline, setIsOffline] = useState(
+    () => typeof navigator !== 'undefined' && !navigator.onLine
+  );
+  const [confettiKey, setConfettiKey] = useState<number | null>(null);
+
+  useEffect(() => {
+    const goOnline = () => setIsOffline(false);
+    const goOffline = () => setIsOffline(true);
+    window.addEventListener('online', goOnline);
+    window.addEventListener('offline', goOffline);
+    return () => {
+      window.removeEventListener('online', goOnline);
+      window.removeEventListener('offline', goOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (confettiKey === null) return;
+    const timer = setTimeout(() => setConfettiKey(null), 2900);
+    return () => clearTimeout(timer);
+  }, [confettiKey]);
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() => {
     try {
       const saved = localStorage.getItem('capit-graphics-quality-v1');
@@ -458,6 +481,7 @@ export function App() {
       } else {
         authEpochRef.current += 1;
         syncedUserIdRef.current = null;
+        hasShownSeriesPickerRef.current = false;
         setUsername(null);
         setFreeTokens(0);
         setPaidTokens(0);
@@ -848,6 +872,10 @@ export function App() {
               } else {
                 setBonusBanner(null);
               }
+              if (res?.used_golden || serverPrize.tier === 'SSR') {
+                setConfettiKey(Date.now());
+                soundEngine.playJackpot();
+              }
               setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
               try {
                 navigator.vibrate?.([20, 35, 20]);
@@ -1122,6 +1150,7 @@ export function App() {
     if (!supabase) return;
     authEpochRef.current += 1;
     syncedUserIdRef.current = null;
+    hasShownSeriesPickerRef.current = false;
     await supabase.auth.signOut();
     setUser(null);
     setUsername(null);
@@ -1208,6 +1237,21 @@ export function App() {
           setMissionsOpen(true);
         }}
       />
+
+      {/* Small corner Offline indicator (PWA) */}
+      {isOffline && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed left-3 top-[max(4rem,calc(env(safe-area-inset-top)+3.25rem))] z-30 flex items-center gap-1.5 rounded-full border border-rose-400/50 bg-rose-950/92 px-2.5 py-1 text-[10px] font-bold text-rose-100 shadow-lg sm:left-4 sm:top-[4.75rem]"
+        >
+          <WifiOff className="h-3 w-3 shrink-0 text-rose-300" />
+          <span>Offline</span>
+        </div>
+      )}
+
+      {/* Celebratory confetti for Daily Golden / Tier SSR */}
+      {confettiKey !== null && <ConfettiBurst burstKey={confettiKey} />}
 
       {/* Auto-fading Status Toast at Top-Center below HUD */}
       <div className="pointer-events-none fixed inset-x-0 top-24 z-[60] flex justify-center px-3 sm:top-20">
