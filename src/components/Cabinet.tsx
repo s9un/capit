@@ -54,6 +54,17 @@ function SeriesTextureProvider({
     };
   }, [backWall, floor, stoneBody, pillar, frontPanel, deck]);
 
+  useEffect(() => {
+    return () => {
+      textures.backWall.dispose();
+      textures.floor.dispose();
+      textures.stoneBody.dispose();
+      textures.pillar.dispose();
+      textures.frontPanel.dispose();
+      textures.deck.dispose();
+    };
+  }, [textures]);
+
   return <>{children(textures)}</>;
 }
 
@@ -97,6 +108,13 @@ function FallingSnow() {
     const tex = new THREE.CanvasTexture(canvas);
     return { geometry: geom, speeds: spd, phases: phs, snowTexture: tex };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose();
+      snowTexture.dispose();
+    };
+  }, [geometry, snowTexture]);
 
   useFrame((state, delta) => {
     const pts = pointsRef.current;

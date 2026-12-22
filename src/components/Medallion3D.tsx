@@ -316,7 +316,7 @@ function MedallionMesh({
 export function Medallion3D({
   item,
   heightClass = 'h-[420px]',
-  backImageUrl = getAssetUrl('/prizes/medallion-back.jpg'),
+  backImageUrl = getAssetUrl('/prizes/medallion-back.webp'),
 }: Medallion3DProps) {
   const [autoRotate, setAutoRotate] = useState(true);
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 640;

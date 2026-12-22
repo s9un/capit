@@ -285,7 +285,7 @@ export function CollectibleArtwork({
           >
             <div className="relative flex h-full w-full flex-col items-center justify-center overflow-hidden rounded-full border border-amber-200/35 bg-slate-950 p-4 text-center">
               <img
-                src={getAssetUrl('/prizes/medallion-back.jpg')}
+                src={getAssetUrl('/prizes/medallion-back.webp')}
                 alt="CAPIT Collectible Medallion"
                 className="pointer-events-none absolute inset-0 h-full w-full rounded-full object-cover"
                 loading="lazy"

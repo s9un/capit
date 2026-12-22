@@ -257,7 +257,7 @@ function wrapTextLines(
   return lines.slice(0, maxLines);
 }
 
-export type ShareResult = 'shared' | 'downloaded' | 'cancelled';
+type ShareResult = 'shared' | 'downloaded' | 'cancelled';
 
 async function deliverSharePoster(
   blob: Blob,

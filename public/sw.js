@@ -1,4 +1,4 @@
-const CACHE_NAME = 'capit-pwa-v5';
+const CACHE_NAME = 'capit-pwa-v6';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

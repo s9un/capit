@@ -8,6 +8,7 @@ import {
 } from '../data/collectibles';
 import { shareMedallionPoster } from '../utils/sharePoster';
 import { soundEngine } from '../utils/sound';
+import { getArcheanEggSize, getChristmasVariant } from '../utils/capsuleVariant';
 import { Medallion3D } from './Medallion3D';
 
 interface CapsuleRevealModalProps {
@@ -35,7 +36,10 @@ export function CapsuleRevealModal({
 
   const cfg = TIER_CONFIG[prize.tier];
   const isArcheanEgg = capsule.seriesId === 'archean-genesis';
-  const isChristmasOrnament = capsule.seriesId === 'christmas-2026';
+  const isChristmas = capsule.seriesId === 'christmas-2026';
+  const xmasVariant = isChristmas ? getChristmasVariant(capsule.uid) : 0;
+  const eggSize = isArcheanEgg ? getArcheanEggSize(capsule.uid) : null;
+  const xmasColor = capsule.isGolden ? '#fbbf24' : capsule.shellColor;
   const spotColor = capsule.isGolden ? '#eab308' : capsule.shellColor;
 
   const handleOpen = () => {
@@ -85,9 +89,13 @@ export function CapsuleRevealModal({
             <span className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-cyan-300">
               <Sparkles className="h-3.5 w-3.5" />{' '}
               {isArcheanEgg
-                ? 'Telur Berhasil Didapat!'
-                : isChristmasOrnament
-                  ? 'Ornamen Natal Berhasil Didapat!'
+                ? `${eggSize?.label ?? 'Telur'} Berhasil Didapat!`
+                : isChristmas
+                  ? xmasVariant === 1
+                    ? 'Kado Natal Berhasil Didapat!'
+                    : xmasVariant === 2
+                      ? 'Bintang Natal Berhasil Didapat!'
+                      : 'Ornamen Natal Berhasil Didapat!'
                   : 'Kapsul Berhasil Didapat!'}
             </span>
 
@@ -97,8 +105,12 @@ export function CapsuleRevealModal({
             <p className="mt-1 text-sm text-slate-400">
               {isArcheanEgg
                 ? 'Klik telur di bawah untuk menetaskannya.'
-                : isChristmasOrnament
-                  ? 'Klik ornamen di bawah untuk membuka hadiahnya.'
+                : isChristmas
+                  ? xmasVariant === 1
+                    ? 'Klik kado di bawah untuk membuka hadiahnya.'
+                    : xmasVariant === 2
+                      ? 'Klik bintang di bawah untuk membuka hadiahnya.'
+                      : 'Klik ornamen di bawah untuk membuka hadiahnya.'
                   : 'Klik kapsul di bawah untuk melihat isi di dalamnya.'}
             </p>
 
@@ -112,7 +124,13 @@ export function CapsuleRevealModal({
               />
               {isArcheanEgg ? (
                 <div
-                  className="relative h-36 w-28 overflow-hidden rounded-[50%_50%_46%_46%/62%_62%_38%_38%] shadow-[inset_-12px_-16px_26px_rgba(92,70,45,0.28),inset_10px_12px_22px_rgba(255,255,255,0.75)]"
+                  className={`relative overflow-hidden rounded-[50%_50%_46%_46%/62%_62%_38%_38%] shadow-[inset_-12px_-16px_26px_rgba(92,70,45,0.28),inset_10px_12px_22px_rgba(255,255,255,0.75)] ${
+                    eggSize?.tier === 'small'
+                      ? 'h-28 w-[88px]'
+                      : eggSize?.tier === 'large'
+                        ? 'h-40 w-[126px]'
+                        : 'h-36 w-28'
+                  }`}
                   style={{
                     background: capsule.isGolden
                       ? 'radial-gradient(circle at 35% 28%, #fef08a 0%, #fbbf24 55%, #b45309 100%)'
@@ -148,7 +166,47 @@ export function CapsuleRevealModal({
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_35%_25%,rgba(254,240,138,0.55),transparent_60%)]" />
                   )}
                 </div>
-              ) : isChristmasOrnament ? (
+              ) : isChristmas && xmasVariant === 1 ? (
+                /* Wrapped Gift Box matching 3D color & ribbons */
+                <div className="relative flex flex-col items-center">
+                  {/* Top gold ribbon bow */}
+                  <div className="relative z-10 -mb-2 flex items-center justify-center gap-0.5">
+                    <div className="h-6 w-8 -rotate-12 rounded-full border-[5px] border-yellow-300 bg-amber-400/30 shadow" />
+                    <div className="h-6 w-8 rotate-12 rounded-full border-[5px] border-yellow-300 bg-amber-400/30 shadow" />
+                  </div>
+                  {/* Gift box body */}
+                  <div
+                    className="relative h-28 w-28 overflow-hidden rounded-2xl shadow-[inset_-10px_-14px_24px_rgba(0,0,0,0.38),inset_8px_8px_18px_rgba(255,255,255,0.35)]"
+                    style={{
+                      background: capsule.isGolden
+                        ? 'radial-gradient(circle at 30% 26%, #fef08a 0%, #fbbf24 55%, #b45309 100%)'
+                        : `radial-gradient(circle at 30% 26%, #ffffff88 0%, ${xmasColor} 48%, #0f172a 130%)`,
+                    }}
+                  >
+                    {/* Vertical & horizontal gold ribbon straps */}
+                    <div className="absolute inset-y-0 left-1/2 w-5 -translate-x-1/2 bg-gradient-to-r from-amber-400 via-yellow-200 to-amber-500 shadow" />
+                    <div className="absolute inset-x-0 top-1/2 h-5 -translate-y-1/2 bg-gradient-to-b from-amber-300 via-yellow-200 to-amber-500 shadow" />
+                  </div>
+                </div>
+              ) : isChristmas && xmasVariant === 2 ? (
+                /* Metallic Christmas Star matching 3D color */
+                <svg viewBox="0 0 120 120" className="relative h-36 w-36 drop-shadow-[0_10px_22px_rgba(0,0,0,0.45)]">
+                  <defs>
+                    <radialGradient id="xmas-star-reveal" cx="38%" cy="30%" r="70%">
+                      <stop offset="0%" stopColor={capsule.isGolden ? '#fef9c3' : '#ffffff'} stopOpacity="0.95" />
+                      <stop offset="45%" stopColor={xmasColor} />
+                      <stop offset="100%" stopColor={capsule.isGolden ? '#b45309' : '#0f172a'} />
+                    </radialGradient>
+                  </defs>
+                  <path
+                    d="M60 10 L74 42 L109 45 L82 68 L90 103 L60 84 L30 103 L38 68 L11 45 L46 42 Z"
+                    fill="url(#xmas-star-reveal)"
+                    stroke={capsule.isGolden ? '#fef08a' : '#ffffff88'}
+                    strokeWidth="4"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : isChristmas ? (
                 <div className="relative flex flex-col items-center">
                   {/* Golden hanging ring & cap */}
                   <div className="h-4 w-4 rounded-full border-[3px] border-yellow-300" />
@@ -159,7 +217,7 @@ export function CapsuleRevealModal({
                     style={{
                       background: capsule.isGolden
                         ? 'radial-gradient(circle at 32% 28%, #fef08a 0%, #fbbf24 55%, #b45309 100%)'
-                        : `radial-gradient(circle at 32% 28%, #ffffffaa 0%, ${capsule.shellColor} 45%, #0f172a 125%)`,
+                        : `radial-gradient(circle at 32% 28%, #ffffffaa 0%, ${xmasColor} 45%, #0f172a 125%)`,
                     }}
                   />
                 </div>
@@ -188,8 +246,12 @@ export function CapsuleRevealModal({
             >
               {isArcheanEgg
                 ? 'TETASKAN TELUR!'
-                : isChristmasOrnament
-                  ? 'BUKA ORNAMEN!'
+                : isChristmas
+                  ? xmasVariant === 1
+                    ? 'BUKA KADO!'
+                    : xmasVariant === 2
+                      ? 'BUKA BINTANG!'
+                      : 'BUKA ORNAMEN!'
                   : 'BUKA KAPSUL!'}
             </button>
           </div>

@@ -1,6 +1,6 @@
 export type GameModeId = 'classic' | 'time-attack' | 'fever';
 
-export interface GameModeConfig {
+interface GameModeConfig {
   id: GameModeId;
   name: string;
   description: string;

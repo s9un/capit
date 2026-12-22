@@ -2,9 +2,9 @@ import { buildArcheanGenesisCollectibles } from './series/archeanGenesis';
 import { buildChristmas2026Collectibles } from './series/christmas2026';
 
 export type Tier = 'C' | 'B' | 'A' | 'SS' | 'SSR';
-export type CollectibleKind = 'zonk' | 'letter' | 'animal';
+type CollectibleKind = 'zonk' | 'letter' | 'animal';
 
-export const ASSET_BASE_URL = (
+const ASSET_BASE_URL = (
   (import.meta.env.VITE_ASSET_BASE_URL as string | undefined) ?? ''
 ).replace(/\/+$/, '');
 
@@ -13,7 +13,7 @@ export function getAssetUrl(path: string): string {
   return ASSET_BASE_URL ? `${ASSET_BASE_URL}${normalized}` : normalized;
 }
 
-export interface SeriesInfo {
+interface SeriesInfo {
   id: string;
   code: string;
   name: string;
@@ -174,10 +174,10 @@ export const CAPIT_LETTER_COLLECTIBLES: CollectibleItem[] = CAPIT_LETTERS.map((l
   points: 25,
 }));
 
-export const ARCHEAN_GENESIS_COLLECTIBLES: CollectibleItem[] =
+const ARCHEAN_GENESIS_COLLECTIBLES: CollectibleItem[] =
   buildArcheanGenesisCollectibles(getAssetUrl);
 
-export const CHRISTMAS_2026_COLLECTIBLES: CollectibleItem[] =
+const CHRISTMAS_2026_COLLECTIBLES: CollectibleItem[] =
   buildChristmas2026Collectibles(getAssetUrl);
 
 export function getCollectiblesBySeries(seriesId: string): CollectibleItem[] {
@@ -199,7 +199,7 @@ export function isSeriesStarted(series: SeriesInfo): boolean {
   return Date.now() >= new Date(series.startsAt).getTime();
 }
 
-export function isSeriesPlayable(series: SeriesInfo): boolean {
+function isSeriesPlayable(series: SeriesInfo): boolean {
   return series.isActive && isSeriesStarted(series) && !isSeriesEnded(series);
 }
 
