@@ -238,7 +238,11 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
           <div className="mt-6 space-y-3">
             {GOOGLE_CLIENT_ID && !gisFailed ? (
               <div className="flex min-h-[44px] flex-col items-center justify-center">
-                <div ref={googleBtnRef} className="flex justify-center" />
+                <div
+                  ref={googleBtnRef}
+                  className="flex justify-center overflow-hidden rounded-full"
+                  style={{ colorScheme: 'light' }}
+                />
                 {(!gisReady || loading) && (
                   <p className="mt-2 text-xs text-slate-400">
                     {loading ? 'Menghubungkan ke CAPIT...' : 'Memuat tombol Google...'}
