@@ -8,7 +8,7 @@ create schema if not exists capit;
 -- 1. Dompet & Progres Pity Khusus CAPIT (CCoin Free/Paid hanya untuk CAPIT)
 create table if not exists capit.wallets (
   user_id uuid primary key references public.profiles (id) on delete cascade,
-  free_tokens integer not null default 3,
+  free_tokens integer not null default 9,
   paid_tokens integer not null default 0,
   pity_counter integer not null default 0,
   pity_bonus_active boolean not null default false,
@@ -166,7 +166,7 @@ create table if not exists capit.game_config (
   tier_a_chance numeric not null default 20,
   tier_ss_chance numeric not null default 4.2,
   tier_ssr_chance numeric not null default 0.8,
-  daily_free_tokens integer not null default 3,
+  daily_free_tokens integer not null default 9,
   capit_redeem_tokens integer not null default 5,
   token_price_idr integer not null default 250,
   updated_at timestamptz not null default now()
@@ -175,19 +175,20 @@ create table if not exists capit.game_config (
 -- Pastikan kolom baru tersedia pada instalasi lama `capit.game_config` sebelum insert/update
 alter table capit.game_config add column if not exists ss_pity_threshold integer not null default 25;
 alter table capit.game_config add column if not exists ssr_pity_threshold integer not null default 125;
-alter table capit.game_config add column if not exists daily_free_tokens integer not null default 3;
+alter table capit.game_config add column if not exists daily_free_tokens integer not null default 9;
 alter table capit.game_config add column if not exists capit_redeem_tokens integer not null default 5;
 alter table capit.game_config add column if not exists token_price_idr integer not null default 250;
 alter table capit.game_config add column if not exists updated_at timestamptz not null default now();
 
 insert into capit.game_config (
-  id, catch_chance_normal, token_price_idr,
+  id, catch_chance_normal, daily_free_tokens, token_price_idr,
   ss_pity_threshold, ssr_pity_threshold,
   tier_c_chance, tier_b_chance, tier_a_chance, tier_ss_chance, tier_ssr_chance
 )
-values ('default', 30, 250, 25, 125, 35, 40, 20, 4.2, 0.8)
+values ('default', 30, 9, 250, 25, 125, 35, 40, 20, 4.2, 0.8)
 on conflict (id) do update set
   catch_chance_normal = excluded.catch_chance_normal,
+  daily_free_tokens = excluded.daily_free_tokens,
   token_price_idr = excluded.token_price_idr,
   ss_pity_threshold = excluded.ss_pity_threshold,
   ssr_pity_threshold = excluded.ssr_pity_threshold,
@@ -285,7 +286,7 @@ begin
         coalesce((to_jsonb(gc) ->> 'tier_a_chance')::numeric, 20),
         coalesce((to_jsonb(gc) ->> 'tier_ss_chance')::numeric, 4.2),
         coalesce((to_jsonb(gc) ->> 'tier_ssr_chance')::numeric, 0.8),
-        coalesce((to_jsonb(gc) ->> 'daily_free_tokens')::integer, 3),
+        coalesce((to_jsonb(gc) ->> 'daily_free_tokens')::integer, 9),
         coalesce((to_jsonb(gc) ->> 'capit_redeem_tokens')::integer, 5),
         coalesce((to_jsonb(gc) ->> 'token_price_idr')::integer, 250),
         coalesce((to_jsonb(gc) ->> 'updated_at')::timestamptz, now())
@@ -362,7 +363,7 @@ create trigger trg_capit_guard_collectibles
   before insert or update on capit.user_collectibles
   for each row execute function capit.guard_client_mutation();
 
--- 6. RPC: Klaim +3 CCoin Free Harian CAPIT (Reset 00:00 AM GMT+7, akumulasi saat login di hari itu)
+-- 6. RPC: Klaim +9 CCoin Free Harian CAPIT (Reset 00:00 AM GMT+7, akumulasi saat login di hari itu)
 drop function if exists capit.claim_daily_tokens();
 create or replace function capit.claim_daily_tokens()
 returns jsonb
@@ -373,13 +374,13 @@ declare
   uid uuid := auth.uid();
   today_wib date := (now() at time zone 'Asia/Jakarta')::date;
   w record;
-  daily_amt integer := 3;
+  daily_amt integer := 9;
 begin
   if uid is null then
     raise exception 'Not authenticated';
   end if;
 
-  select coalesce(daily_free_tokens, 3) into daily_amt
+  select coalesce(daily_free_tokens, 9) into daily_amt
   from capit.game_config where id = 'default';
 
   select * into w from capit.wallets where user_id = uid for update;
@@ -457,7 +458,7 @@ begin
 
   select
     coalesce(capit_redeem_tokens, 5),
-    coalesce(daily_free_tokens, 3)
+    coalesce(daily_free_tokens, 9)
   into redeem_amt, daily_amt
   from capit.game_config where id = 'default';
 

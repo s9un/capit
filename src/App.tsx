@@ -111,6 +111,7 @@ export function App() {
   const [missionsOpen, setMissionsOpen] = useState(false);
   const [seriesPickerOpen, setSeriesPickerOpen] = useState(false);
   const hasShownSeriesPickerRef = useRef(false);
+  const hasShownGuestPromptRef = useRef(false);
   const [retention, setRetention] = useState<RetentionState>(EMPTY_RETENTION_STATE);
   const { canInstallApp, promptInstall } = usePwaInstall();
 
@@ -398,7 +399,7 @@ export function App() {
       } else if (claimedPayload?.claimed) {
         soundEngine.playCoin();
         setStatusText(
-          `Selamat datang @${currentUsername}! +3 CCoin Free harian (GMT+7) telah ditambahkan!`
+          `Selamat datang @${currentUsername}! +9 CCoin Free harian (GMT+7) telah ditambahkan!`
         );
       }
     }
@@ -469,7 +470,12 @@ export function App() {
     supabase.auth.getSession().then(({ data }) => {
       const current = data.session?.user ?? null;
       setUser(current);
-      if (current) syncUserData(current);
+      if (current) {
+        syncUserData(current);
+      } else if (!hasShownGuestPromptRef.current) {
+        hasShownGuestPromptRef.current = true;
+        setAuthModalOpen(true);
+      }
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -948,7 +954,7 @@ export function App() {
         });
         if (guestTokens <= 0) {
           trackEvent('guest_limit_reached', { source: 'after_miss' });
-          setStatusText('Kesempatan tamu habis! Login untuk dapat 3 token gratis tiap hari.');
+          setStatusText('Kesempatan tamu habis! Login untuk dapat 9 token gratis tiap hari.');
           setAuthModalOpen(true);
         } else {
           setBonusBanner({

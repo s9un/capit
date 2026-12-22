@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { LogIn, X } from 'lucide-react';
+import { getAssetUrl } from '../data/collectibles';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { trackEvent } from '../utils/analytics';
 
@@ -192,6 +193,35 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
             Simpan koleksi Medallion dan CCoin Anda secara otomatis di cloud agar bisa diakses
             dari perangkat mana saja.
           </p>
+
+          {/* Persuasive Daily Login Perk Card */}
+          <div className="mt-4 w-full rounded-2xl border border-cyan-400/35 bg-gradient-to-br from-cyan-500/15 via-slate-900/90 to-pink-500/15 p-3.5 text-left">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <img
+                  src={getAssetUrl('/assets/ccoin-free.svg')}
+                  alt="CCoin Free"
+                  className="h-9 w-9 shrink-0"
+                />
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                    Bonus Login Harian
+                  </p>
+                  <p className="font-display text-base font-bold leading-tight text-white">
+                    +9 CCoin Free / hari
+                  </p>
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
+                3× Tamu
+              </span>
+            </div>
+            <p className="mt-2 border-t border-white/10 pt-2 text-[11px] leading-snug text-slate-300">
+              Mode tamu hanya <strong>3× main / hari</strong>. Login sekarang untuk dapat{' '}
+              <strong className="text-sky-300">9× main gratis tiap hari</strong>, misi harian
+              berhadiah, dan masuk Leaderboard!
+            </p>
+          </div>
         </div>
 
         {!isSupabaseConfigured ? (
@@ -249,7 +279,15 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
               </p>
             )}
 
-            <p className="pt-2 text-center text-[11px] leading-relaxed text-slate-400">
+            <button
+              type="button"
+              onClick={onClose}
+              className="mx-auto flex h-10 w-full max-w-[300px] cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 px-4 text-sm font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
+            >
+              Lanjut Mode Tamu (Gratis 3 CCoin / hari)
+            </button>
+
+            <p className="pt-1 text-center text-[11px] leading-relaxed text-slate-400">
               Dengan masuk, Anda menyetujui{' '}
               <a
                 href="./terms.html"

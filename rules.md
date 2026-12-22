@@ -12,7 +12,7 @@ A5. Setelah 3x percobaan habis, user wajib login untuk lanjut bermain.
 [B. TOKEN KHUSUS CAPIT (CCOIN)]
 B1. CCoin hanya berlaku di game CAPIT (disimpan di capit.wallets).
 B2. CCoin Free warna biru, CCoin Paid warna kuning, keduanya bernama CCoin dan selalu ditampilkan bersamaan atas-bawah (atas: CCoin Free, bawah: CCoin Paid).
-B3. User login mendapat +3 CCoin Free per hari (reset 00:00 AM GMT+7) dan dapat terakumulasi tanpa batas, HANYA jika user login di hari tersebut (jika tidak login/main di hari itu, tidak dapat).
+B3. User login mendapat +9 CCoin Free per hari (reset 00:00 AM GMT+7) dan dapat terakumulasi tanpa batas, HANYA jika user login di hari tersebut (jika tidak login/main di hari itu, tidak dapat).
 B4. Perhitungan CCoin Free dan CCoin Paid dipisahkan. Saat bermain, sistem selalu memakai CCoin Free dulu sampai habis, baru memakai CCoin Paid.
 
 [C. PERSIAPAN & TAMPILAN PERMAINAN]
