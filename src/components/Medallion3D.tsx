@@ -345,13 +345,13 @@ export function Medallion3D({
       </Canvas>
 
       <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs">
-        <span className="rounded-lg bg-black/60 px-2.5 py-1 text-slate-300 backdrop-blur-sm">
+        <span className="rounded-lg bg-black/80 px-2.5 py-1 text-slate-300 sm:bg-black/60 sm:backdrop-blur-sm">
           Drag untuk putar 360° • Scroll untuk zoom
         </span>
         <button
           type="button"
           onClick={() => setAutoRotate((prev) => !prev)}
-          className="pointer-events-auto rounded-lg border border-white/15 bg-black/60 px-3 py-1 font-semibold text-white backdrop-blur-sm hover:bg-white/10"
+          className="pointer-events-auto rounded-lg border border-white/15 bg-black/80 px-3 py-1 font-semibold text-white hover:bg-white/10 sm:bg-black/60 sm:backdrop-blur-sm"
         >
           {autoRotate ? 'Pause Putar' : 'Auto Putar'}
         </button>

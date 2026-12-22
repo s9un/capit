@@ -1,4 +1,4 @@
-import { Component, Suspense, useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls, Sparkles } from '@react-three/drei';
 import { Physics, type RapierRigidBody } from '@react-three/rapier';
@@ -45,6 +45,7 @@ interface ClawMachineSceneProps {
   serverWillCatch?: boolean | null;
   paused?: boolean;
   getAimBonusRef?: React.MutableRefObject<() => number>;
+  onReadyChange?: (ready: boolean) => void;
   onPhaseChange: (phase: ClawPhase) => void;
   onCapsuleWon: (uid: string) => void;
   onAttemptFinished: (grabbedSomething: boolean) => void;
@@ -63,6 +64,7 @@ export function ClawMachineScene({
   serverWillCatch = null,
   paused = false,
   getAimBonusRef,
+  onReadyChange,
   onPhaseChange,
   onCapsuleWon,
   onAttemptFinished,
@@ -118,40 +120,72 @@ export function ClawMachineScene({
     }
   }, [isLow, onAutoFallbackLow]);
 
+  const contextLostCleanupRef = useRef<(() => void) | null>(null);
+  const activeQualityRef = useRef<GraphicsQuality>(graphicsQuality);
+  const [readyQuality, setReadyQuality] = useState<GraphicsQuality | null>(null);
+  const sceneReady = readyQuality === graphicsQuality;
+  useEffect(() => {
+    activeQualityRef.current = graphicsQuality;
+    onReadyChange?.(sceneReady);
+  }, [graphicsQuality, onReadyChange, sceneReady]);
+
+  useEffect(() => {
+    return () => {
+      contextLostCleanupRef.current?.();
+      contextLostCleanupRef.current = null;
+    };
+  }, [graphicsQuality]);
+
   return (
-    <CanvasErrorBoundary
-      key={graphicsQuality}
-      onError={handleWebGLFallback}
-      fallback={
-        <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#090714] px-6 text-center text-slate-200">
-          <p className="font-display text-lg font-bold text-white">Gagal memuat grafis 3D</p>
-          <p className="text-xs text-slate-400">
-            Coba turunkan Kualitas Grafis ke Hemat di menu atau muat ulang aplikasi.
-          </p>
-          <button
-            type="button"
-            onClick={() => window.location.reload()}
-            className="rounded-xl bg-cyan-500/20 px-4 py-2 text-xs font-bold text-cyan-200 ring-1 ring-cyan-400/40"
-          >
-            Muat Ulang
-          </button>
+    <div className="relative h-full w-full">
+      {!sceneReady && (
+        <div className="pointer-events-none fixed inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#090714]">
+          <div className="h-9 w-9 animate-spin rounded-full border-2 border-cyan-400/25 border-t-cyan-400" />
+          <p className="text-xs font-medium text-slate-300">Memuat mesin capit...</p>
         </div>
-      }
-    >
+      )}
+      <CanvasErrorBoundary
+        key={graphicsQuality}
+        onError={handleWebGLFallback}
+        fallback={
+          <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-[#090714] px-6 text-center text-slate-200">
+            <p className="font-display text-lg font-bold text-white">Gagal memuat grafis 3D</p>
+            <p className="text-xs text-slate-400">
+              Coba turunkan Kualitas Grafis ke Rendah di menu atau muat ulang aplikasi.
+            </p>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="rounded-xl bg-cyan-500/20 px-4 py-2 text-xs font-bold text-cyan-200 ring-1 ring-cyan-400/40"
+            >
+              Muat Ulang
+            </button>
+          </div>
+        }
+      >
       <Canvas
         frameloop={paused ? 'demand' : 'always'}
         shadows={enableShadows}
         dpr={dprRange}
         gl={{ powerPreference: 'default', antialias: enableAntialias }}
         onCreated={({ gl }) => {
-          gl.domElement.addEventListener(
-            'webglcontextlost',
-            (e) => {
-              e.preventDefault();
-              handleWebGLFallback();
-            },
-            { once: true }
-          );
+          setReadyQuality(graphicsQuality);
+          contextLostCleanupRef.current?.();
+          const canvasEl = gl.domElement;
+          const qualityAtCreate = graphicsQuality;
+          let disposed = false;
+
+          const onContextLost = (e: Event) => {
+            e.preventDefault();
+            if (disposed || activeQualityRef.current !== qualityAtCreate) return;
+            handleWebGLFallback();
+          };
+
+          canvasEl.addEventListener('webglcontextlost', onContextLost, { once: true });
+          contextLostCleanupRef.current = () => {
+            disposed = true;
+            canvasEl.removeEventListener('webglcontextlost', onContextLost);
+          };
         }}
         camera={{
           position: isMobile ? [0, 3.2, 8.8] : [0, 3.1, 6.9],
@@ -306,6 +340,7 @@ export function ClawMachineScene({
         maxAzimuthAngle={Math.PI * 0.42}
       />
       </Canvas>
-    </CanvasErrorBoundary>
+      </CanvasErrorBoundary>
+    </div>
   );
 }

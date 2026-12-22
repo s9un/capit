@@ -286,7 +286,7 @@ export function CollectibleArtwork({
                 loading="lazy"
                 decoding="async"
               />
-              <div className="relative z-10 flex flex-col items-center gap-0.5 rounded-full bg-slate-950/55 px-4 py-3 backdrop-blur-[2px]">
+              <div className="relative z-10 flex flex-col items-center gap-0.5 rounded-full bg-slate-950/70 px-4 py-3 sm:bg-slate-950/55 sm:backdrop-blur-[2px]">
                 <span className="font-display bg-gradient-to-r from-yellow-200 via-pink-300 to-cyan-300 bg-clip-text text-2xl font-bold tracking-wide text-transparent drop-shadow">
                   CAPIT
                 </span>

@@ -70,11 +70,11 @@ export function MenuDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-40 flex bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex bg-black/75 sm:bg-black/60 sm:backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="flex h-full w-72 flex-col justify-between border-r border-white/15 bg-slate-950/95 p-5 shadow-2xl"
+        className="flex h-full w-72 flex-col justify-between overflow-y-auto border-r border-white/15 bg-slate-950/98 p-5 shadow-2xl sm:bg-slate-950/95"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="space-y-5">
@@ -170,7 +170,7 @@ export function MenuDrawer({
               <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/10 bg-slate-900/90 p-1">
                 {(
                   [
-                    { id: 'low', label: 'Hemat' },
+                    { id: 'low', label: 'Rendah' },
                     { id: 'medium', label: 'Normal' },
                     { id: 'high', label: 'Tinggi' },
                   ] as const
@@ -192,6 +192,11 @@ export function MenuDrawer({
                   );
                 })}
               </div>
+              {graphicsQuality === 'high' && (
+                <p className="mt-1 text-[10px] text-amber-300/90 sm:hidden">
+                  Mode Tinggi mungkin berat di HP low-end.
+                </p>
+              )}
             </div>
           </div>
 

@@ -133,6 +133,7 @@ export function App() {
   } | null>(null);
 
   const [muted, setMuted] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() => {
     try {
       const saved = localStorage.getItem('capit-graphics-quality-v1');
@@ -150,14 +151,12 @@ export function App() {
       // Ignore storage access errors
     }
   }, []);
-  const [statusText, setStatusText] = useState(
-    'Mode Tamu (maks 3x main, chance 30%). Arahkan capit & tekan SPASI!'
-  );
+  const [statusText, setStatusText] = useState('');
   const [bonusBanner, setBonusBanner] = useState<{
     id: number;
     title: string;
     subtitle: string;
-    tone: 'perfect' | 'great' | 'streak';
+    tone: 'perfect' | 'great' | 'streak' | 'miss' | 'opening';
   } | null>(null);
 
   useEffect(() => {
@@ -167,10 +166,35 @@ export function App() {
   }, [statusText]);
 
   useEffect(() => {
-    if (!bonusBanner) return;
+    if (!bonusBanner || bonusBanner.tone === 'opening') return;
     const timer = setTimeout(() => setBonusBanner(null), 2200);
     return () => clearTimeout(timer);
   }, [bonusBanner]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (seriesPickerOpen) setSeriesPickerOpen(false);
+      else if (missionsOpen) setMissionsOpen(false);
+      else if (albumOpen) setAlbumOpen(false);
+      else if (leaderboardOpen) setLeaderboardOpen(false);
+      else if (saweriaModalOpen) setSaweriaModalOpen(false);
+      else if (pityModalOpen) setPityModalOpen(false);
+      else if (authModalOpen) setAuthModalOpen(false);
+      else if (menuOpen) setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    albumOpen,
+    authModalOpen,
+    leaderboardOpen,
+    menuOpen,
+    missionsOpen,
+    pityModalOpen,
+    saweriaModalOpen,
+    seriesPickerOpen,
+  ]);
 
   const keysRef = useRef<Set<string>>(new Set());
   const padRef = useRef<{ x: number; z: number }>({ x: 0, z: 0 });
@@ -353,10 +377,6 @@ export function App() {
         setStatusText(
           `Selamat datang @${currentUsername}! +3 CCoin Free harian (GMT+7) telah ditambahkan!`
         );
-      } else {
-        setStatusText(
-          `Halo @${currentUsername}! Arahkan capit dengan WASD / Panah, lalu tekan SPASI!`
-        );
       }
     }
 
@@ -524,13 +544,6 @@ export function App() {
           tone: 'great',
         });
       }
-      setStatusText(
-        aimBonus >= 10
-          ? '🎯 Bidikan Sempurna! (+10% peluang) Menurunkan capit...'
-          : aimBonus >= 5
-            ? '✨ Bidikan Bagus! (+5% peluang) Menurunkan capit...'
-            : 'Menurunkan capit...'
-      );
       return;
     }
 
@@ -546,15 +559,6 @@ export function App() {
 
     usedPityOnCurrentTurnRef.current = pityBonusActive;
     const aimBonus = getAimBonusRef.current();
-    const dropLabel = pityBonusActive
-      ? aimBonus > 0
-        ? `PITY 90% + Bidikan +${aimBonus}%! Menurunkan capit...`
-        : 'PITY BONUS 90% AKTIF! Menurunkan capit...'
-      : aimBonus >= 10
-        ? '🎯 Bidikan Sempurna! (+10% peluang) Menurunkan capit...'
-        : aimBonus >= 5
-          ? '✨ Bidikan Bagus! (+5% peluang) Menurunkan capit...'
-          : 'Menurunkan capit...';
 
     if (supabaseCapit) {
       const epoch = authEpochRef.current;
@@ -622,9 +626,6 @@ export function App() {
               subtitle: `+${res.streak_bonus_tokens ?? 3} CCoin Free & PITY 90%!`,
               tone: 'streak',
             });
-            setStatusText(
-              `🎉 PLAY STREAK HARI 7! Bonus +${res.streak_bonus_tokens ?? 3} CCoin & PITY 90%!`
-            );
           } else if ((res?.streak_bonus_tokens ?? 0) > 0) {
             trackEvent('streak_milestone', { day: 3 });
             setBonusBanner({
@@ -633,9 +634,6 @@ export function App() {
               subtitle: `Bonus +${res?.streak_bonus_tokens} CCoin Free!`,
               tone: 'streak',
             });
-            setStatusText(
-              `🔥 PLAY STREAK HARI 3! Bonus +${res?.streak_bonus_tokens} CCoin Free!`
-            );
           } else {
             if (aimBonus >= 10) {
               setBonusBanner({
@@ -656,14 +654,12 @@ export function App() {
                 tone: 'great',
               });
             }
-            setStatusText(dropLabel);
           }
         });
       return;
     }
 
     setDropSignal((s) => s + 1);
-    setStatusText(dropLabel);
   }, [
     activeSeriesId,
     albumOpen,
@@ -747,10 +743,6 @@ export function App() {
       dropInFlightRef.current = false;
     }
     setClawPhase(phase);
-    if (phase === 'closing') setStatusText('Mencengkeram kapsul...');
-    else if (phase === 'lifting') setStatusText('Mengangkat ke atas...');
-    else if (phase === 'returning') setStatusText('Menuju Drop Zone...');
-    else if (phase === 'releasing') setStatusText('Melepaskan...');
   }, []);
 
   const handleCapsuleWon = useCallback(
@@ -793,7 +785,12 @@ export function App() {
         const epoch = authEpochRef.current;
         const seriesAtWin = activeSeriesId;
         const client = supabaseCapit;
-        setStatusText('Kapsul masuk Drop Zone! Membuka hadiah...');
+        setBonusBanner({
+          id: Date.now(),
+          title: '🎁 MEMBUKA HADIAH...',
+          subtitle: 'Menyiapkan kejutanmu!',
+          tone: 'opening',
+        });
         setResolvingTurn(true);
 
         const attemptRecordCatch = (retryLeft: number) => {
@@ -810,6 +807,7 @@ export function App() {
                   return;
                 }
                 setResolvingTurn(false);
+                setBonusBanner(null);
                 turnCatchClaimedRef.current = false;
                 console.error('record_catch failed:', error);
                 setStatusText(`Gagal mencatat hadiah: ${error.message}`);
@@ -840,18 +838,28 @@ export function App() {
                     ? res.weekly_catches
                     : prev.weeklyCatches + 1,
               }));
+              if (res?.used_golden) {
+                setBonusBanner({
+                  id: Date.now(),
+                  title: '✨ HADIAH EMAS HARIAN!',
+                  subtitle: `Hadiah ${serverPrize.tier} dengan boost Tier A+!`,
+                  tone: 'perfect',
+                });
+              } else {
+                setBonusBanner(null);
+              }
               setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
+              try {
+                navigator.vibrate?.([20, 35, 20]);
+              } catch {
+                // Ignore vibrate errors
+              }
               trackEvent('catch_prize', {
                 series_id: seriesAtWin,
                 tier: serverPrize.tier,
                 is_golden: Boolean(res?.used_golden),
                 is_guest: false,
               });
-              setStatusText(
-                res?.used_golden
-                  ? `✨ HADIAH EMAS HARIAN! Hadiah ${serverPrize.tier} dengan boost Tier A+!`
-                  : `Kapsul masuk Drop Zone! Buka untuk melihat hadiah ${serverPrize.tier}.`
-              );
               if (serverPrize.kind !== 'zonk') {
                 const key = `${serverPrize.seriesId}:${serverPrize.id}`;
                 setOwnedItems((curr) => {
@@ -880,7 +888,6 @@ export function App() {
         const rolledPrize = rollCollectibleOutcome(activeSeriesId, rarityRates);
         setResolvingTurn(false);
         setPendingReveal({ capsule: wonCapsule, prize: rolledPrize });
-        setStatusText('Mode Tamu: kapsul terbuka (hadiah tamu tidak disimpan ke akun).');
       }
     },
     [activeSeriesId, rarityRates, retention.dailyGoldenAvailable, user]
@@ -916,7 +923,12 @@ export function App() {
           setStatusText('Kesempatan tamu habis! Login untuk dapat 3 token gratis tiap hari.');
           setAuthModalOpen(true);
         } else {
-          setStatusText('Capit lepas! Geser posisi dan coba lagi.');
+          setBonusBanner({
+            id: Date.now(),
+            title: '😮 CAPIT LEPAS!',
+            subtitle: 'Geser posisi & coba lagi!',
+            tone: 'miss',
+          });
         }
         return;
       }
@@ -971,7 +983,12 @@ export function App() {
         setSaweriaModalOpen(true);
         setStatusText('Token habis! Top-up di Saweria.co untuk lanjut.');
       } else {
-        setStatusText(`Capit lepas! Pity counter: ${nextPity}/${pityThreshold}`);
+        setBonusBanner({
+          id: Date.now(),
+          title: '😮 CAPIT LEPAS!',
+          subtitle: `Pity counter: ${nextPity}/${pityThreshold}`,
+          tone: 'miss',
+        });
       }
     },
     [
@@ -1158,6 +1175,7 @@ export function App() {
           usernameModalOpen ||
           pityModalOpen
         }
+        onReadyChange={setSceneReady}
         onPhaseChange={handlePhaseChange}
         onCapsuleWon={handleCapsuleWon}
         onAttemptFinished={handleAttemptFinished}
@@ -1166,6 +1184,7 @@ export function App() {
       {/* Compact Single-Row Top HUD */}
       <GameHud
         isLoggedIn={Boolean(user)}
+        activeSeriesCode={SERIES_LIST.find((s) => s.id === activeSeriesId)?.code}
         freeTokens={freeTokens}
         paidTokens={paidTokens}
         guestTokens={guestTokens}
@@ -1191,27 +1210,46 @@ export function App() {
       />
 
       {/* Auto-fading Status Toast at Top-Center below HUD */}
-      <div className="pointer-events-none fixed inset-x-0 top-24 z-20 flex justify-center px-3 sm:top-20">
-        {statusText && (
-          <div className="max-w-sm rounded-full border border-white/15 bg-slate-950/85 px-4 py-1.5 text-center text-[11px] text-slate-200 shadow-lg backdrop-blur-md">
-            {statusText}
-          </div>
-        )}
+      <div className="pointer-events-none fixed inset-x-0 top-24 z-[60] flex justify-center px-3 sm:top-20">
+        {statusText && (() => {
+          const isError = /gagal|habis|error|tidak dikenali|terganggu|belum tersedia|belum aktif/i.test(
+            statusText
+          );
+          const isSuccess =
+            !isError && /berhasil|selamat datang|diklaim|dipulihkan|ditambahkan|disimpan/i.test(statusText);
+          return (
+            <div
+              className={`max-w-sm rounded-full border px-4 py-1.5 text-center text-[11px] font-medium shadow-lg sm:backdrop-blur-md ${
+                isError
+                  ? 'border-rose-400/60 bg-rose-950/92 text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.28)] sm:bg-rose-950/85'
+                  : isSuccess
+                    ? 'border-emerald-400/60 bg-emerald-950/92 text-emerald-100 shadow-[0_0_20px_rgba(16,185,129,0.28)] sm:bg-emerald-950/85'
+                    : 'border-white/15 bg-slate-950/95 text-slate-200 sm:bg-slate-950/85'
+              }`}
+            >
+              {statusText}
+            </div>
+          );
+        })()}
       </div>
 
-      {/* Big Center-Screen Bonus Toast (Skill Feedback / Streak Milestone) */}
+      {/* Big Center-Screen Feedback Toast (Aim Bonus / Streak / Miss / Opening / Golden) */}
       {bonusBanner && (
         <div
           key={bonusBanner.id}
-          className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center px-4 pb-16"
+          className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center px-4 pb-16"
         >
           <div
-            className={`animate-pop-in rounded-3xl border-2 px-7 py-4 text-center shadow-2xl backdrop-blur-md ${
+            className={`animate-pop-in rounded-3xl border-2 px-7 py-4 text-center shadow-2xl sm:backdrop-blur-md ${
               bonusBanner.tone === 'perfect'
-                ? 'border-yellow-300/85 bg-gradient-to-br from-amber-500/35 via-slate-950/85 to-orange-500/35 shadow-[0_0_50px_rgba(250,204,21,0.5)]'
+                ? 'border-yellow-300/85 bg-gradient-to-br from-amber-500/40 via-slate-950/92 to-orange-500/40 shadow-[0_0_50px_rgba(250,204,21,0.5)]'
                 : bonusBanner.tone === 'great'
-                  ? 'border-cyan-300/85 bg-gradient-to-br from-cyan-500/30 via-slate-950/85 to-emerald-500/30 shadow-[0_0_44px_rgba(34,211,238,0.45)]'
-                  : 'border-pink-300/85 bg-gradient-to-br from-pink-500/35 via-slate-950/85 to-amber-500/35 shadow-[0_0_52px_rgba(244,114,182,0.5)]'
+                  ? 'border-cyan-300/85 bg-gradient-to-br from-cyan-500/35 via-slate-950/92 to-emerald-500/35 shadow-[0_0_44px_rgba(34,211,238,0.45)]'
+                  : bonusBanner.tone === 'miss'
+                    ? 'border-rose-400/80 bg-gradient-to-br from-rose-500/35 via-slate-950/92 to-amber-500/30 shadow-[0_0_44px_rgba(244,63,94,0.45)]'
+                    : bonusBanner.tone === 'opening'
+                      ? 'border-purple-300/85 bg-gradient-to-br from-purple-500/35 via-slate-950/92 to-cyan-500/35 shadow-[0_0_44px_rgba(168,85,247,0.45)]'
+                      : 'border-pink-300/85 bg-gradient-to-br from-pink-500/40 via-slate-950/92 to-amber-500/35 shadow-[0_0_52px_rgba(244,114,182,0.5)]'
             }`}
           >
             <p
@@ -1220,7 +1258,11 @@ export function App() {
                   ? 'text-yellow-200'
                   : bonusBanner.tone === 'great'
                     ? 'text-cyan-200'
-                    : 'text-pink-200'
+                    : bonusBanner.tone === 'miss'
+                      ? 'text-rose-200'
+                      : bonusBanner.tone === 'opening'
+                        ? 'text-purple-200'
+                        : 'text-pink-200'
               }`}
             >
               {bonusBanner.title}
@@ -1289,7 +1331,18 @@ export function App() {
 
       {/* Bottom Arcade Controls (Mobile Touch Optimized) */}
       <ArcadeControls
-        disabled={clawPhase !== 'idle'}
+        disabled={!sceneReady || !canPlay || clawPhase !== 'idle' || resolvingTurn}
+        buttonLabel={
+          !sceneReady
+            ? 'MEMUAT...'
+            : clawPhase === 'dropping' || clawPhase === 'closing'
+              ? 'TURUN...'
+              : clawPhase !== 'idle' || resolvingTurn
+                ? 'PROSES...'
+                : (user ? freeTokens + paidTokens : guestTokens) <= 0
+                  ? 'CCOIN HABIS'
+                  : 'CAPIT!'
+        }
         onVectorChange={(vec) => {
           padRef.current = vec;
           recomputeInput();
