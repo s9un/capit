@@ -9,6 +9,10 @@ interface CapsuleItemProps {
   registerBody: (uid: string, body: RapierRigidBody | null) => void;
 }
 
+// Shared singleton geometries so all 14..27 capsules reuse one GPU vertex buffer
+const SHARED_EGG_GEO = new THREE.SphereGeometry(0.225, 16, 12);
+const SHARED_ORNAMENT_GEO = new THREE.SphereGeometry(0.228, 16, 12);
+
 // Cached lightweight procedural egg textures: same ivory base, varied speckle pattern color
 const IVORY_EGG_BASE = '#f5efe2';
 const eggTextureCache = new Map<string, THREE.CanvasTexture>();
@@ -86,8 +90,7 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
       {isArcheanEgg ? (
         /* Archean Genesis: 3D Prehistoric Dinosaur / Amber Fossil Egg */
         <group scale={[0.92, 1.15, 0.92]}>
-          <mesh castShadow receiveShadow>
-            <sphereGeometry args={[0.225, 18, 14]} />
+          <mesh castShadow receiveShadow geometry={SHARED_EGG_GEO}>
             <meshStandardMaterial
               color="#ffffff"
               map={getEggPatternTexture(capsule.shellColor, isGolden)}
@@ -114,8 +117,7 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
       ) : isChristmasOrnament ? (
         /* Christmas 2026: Glossy Festive Christmas Ornament Bauble */
         <group>
-          <mesh castShadow receiveShadow>
-            <sphereGeometry args={[0.228, 20, 16]} />
+          <mesh castShadow receiveShadow geometry={SHARED_ORNAMENT_GEO}>
             <meshStandardMaterial
               color={isGolden ? '#fbbf24' : capsule.shellColor}
               roughness={isGolden ? 0.14 : 0.18}

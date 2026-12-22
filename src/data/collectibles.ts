@@ -334,7 +334,7 @@ export function createRandomCapsule(
 }
 
 export function generateInitialCapsules(
-  count = 18,
+  count = 27,
   seriesId = 'archean-genesis',
   allowGoldenChance = false
 ): CapsuleEntity[] {

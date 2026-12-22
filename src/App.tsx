@@ -54,12 +54,28 @@ import { getTodayWibDateString } from './utils/timeWib';
 const GUEST_TOKENS_KEY = 'capit-guest-tokens-v1';
 const GUEST_RESET_DATE_KEY = 'capit-guest-reset-date-v1';
 
+const getCapsuleCountForQuality = (q: GraphicsQuality) =>
+  q === 'low' ? 14 : q === 'high' ? 27 : 18;
+
+const readInitialGraphicsQuality = (): GraphicsQuality => {
+  try {
+    const saved = localStorage.getItem('capit-graphics-quality-v1');
+    if (saved === 'low' || saved === 'medium' || saved === 'high') return saved;
+  } catch {
+    // Ignore storage access errors
+  }
+  return typeof window !== 'undefined' && window.innerWidth < 640 ? 'medium' : 'high';
+};
+
 export function App() {
   const [gameModeId, setGameModeId] = useState<GameModeId>('classic');
   const activeMode = GAME_MODES[gameModeId];
   const [activeSeriesId, setActiveSeriesId] = useState(() => getLatestActiveSeriesId());
+  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
+    readInitialGraphicsQuality()
+  );
   const [capsules, setCapsules] = useState<CapsuleEntity[]>(() =>
-    generateInitialCapsules(18, getLatestActiveSeriesId())
+    generateInitialCapsules(getCapsuleCountForQuality(readInitialGraphicsQuality()), getLatestActiveSeriesId())
   );
 
   // Guest tokens (max 3, resets daily at 00:00 AM GMT+7)
@@ -158,23 +174,26 @@ export function App() {
     const timer = setTimeout(() => setConfettiKey(null), 2900);
     return () => clearTimeout(timer);
   }, [confettiKey]);
-  const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() => {
-    try {
-      const saved = localStorage.getItem('capit-graphics-quality-v1');
-      if (saved === 'low' || saved === 'medium' || saved === 'high') return saved;
-    } catch {
-      // Ignore storage access errors
-    }
-    return typeof window !== 'undefined' && window.innerWidth < 640 ? 'medium' : 'high';
-  });
-  const handleGraphicsQualityChange = useCallback((q: GraphicsQuality) => {
-    setGraphicsQuality(q);
-    try {
-      localStorage.setItem('capit-graphics-quality-v1', q);
-    } catch {
-      // Ignore storage access errors
-    }
-  }, []);
+  const handleGraphicsQualityChange = useCallback(
+    (q: GraphicsQuality) => {
+      setGraphicsQuality(q);
+      try {
+        localStorage.setItem('capit-graphics-quality-v1', q);
+      } catch {
+        // Ignore storage access errors
+      }
+      setCapsules((prev) => {
+        const target = getCapsuleCountForQuality(q);
+        if (prev.length === target) return prev;
+        return generateInitialCapsules(
+          target,
+          activeSeriesId,
+          Boolean(user && retention.dailyGoldenAvailable)
+        );
+      });
+    },
+    [activeSeriesId, retention.dailyGoldenAvailable, user]
+  );
   const [statusText, setStatusText] = useState('');
   const [bonusBanner, setBonusBanner] = useState<{
     id: number;
@@ -1148,7 +1167,11 @@ export function App() {
     trackEvent('switch_series', { series_id: nextSeriesId });
     setActiveSeriesId(nextSeriesId);
     setCapsules(
-      generateInitialCapsules(18, nextSeriesId, Boolean(user && retention.dailyGoldenAvailable))
+      generateInitialCapsules(
+        getCapsuleCountForQuality(graphicsQuality),
+        nextSeriesId,
+        Boolean(user && retention.dailyGoldenAvailable)
+      )
     );
   };
 
@@ -1369,7 +1392,11 @@ export function App() {
         }}
         onShuffleCapsules={() => {
           setCapsules(
-            generateInitialCapsules(18, activeSeriesId, Boolean(user && retention.dailyGoldenAvailable))
+            generateInitialCapsules(
+              getCapsuleCountForQuality(graphicsQuality),
+              activeSeriesId,
+              Boolean(user && retention.dailyGoldenAvailable)
+            )
           );
           setStatusText('Kapsul di dalam mesin telah diacak ulang!');
         }}
