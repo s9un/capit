@@ -553,7 +553,9 @@ export function App() {
       saweriaModalOpen ||
       pityModalOpen ||
       leaderboardOpen ||
-      seriesPickerOpen
+      seriesPickerOpen ||
+      menuOpen ||
+      missionsOpen
     ) {
       return;
     }
@@ -717,6 +719,8 @@ export function App() {
     freeTokens,
     guestTokens,
     leaderboardOpen,
+    menuOpen,
+    missionsOpen,
     paidTokens,
     pendingReveal,
     pityBonusActive,
@@ -736,7 +740,9 @@ export function App() {
       saweriaModalOpen ||
       pityModalOpen ||
       leaderboardOpen ||
-      seriesPickerOpen;
+      seriesPickerOpen ||
+      menuOpen ||
+      missionsOpen;
 
     if (anyModalOpen) {
       keysRef.current.clear();
@@ -779,6 +785,8 @@ export function App() {
     albumOpen,
     authModalOpen,
     leaderboardOpen,
+    menuOpen,
+    missionsOpen,
     pityModalOpen,
     recomputeInput,
     saweriaModalOpen,
@@ -901,7 +909,18 @@ export function App() {
                 setConfettiKey(Date.now());
                 soundEngine.playJackpot();
               }
-              setPendingReveal({ capsule: wonCapsule, prize: serverPrize });
+              const usedGolden = Boolean(res?.used_golden);
+              const revealCapsule: CapsuleEntity = usedGolden
+                ? { ...wonCapsule, isGolden: true, shellColor: '#f59e0b', accentColor: '#fef08a' }
+                : wonCapsule.isGolden
+                  ? {
+                      ...wonCapsule,
+                      isGolden: false,
+                      shellColor: seriesAtWin === 'christmas-2026' ? '#ef4444' : '#e6d5b8',
+                      accentColor: seriesAtWin === 'christmas-2026' ? '#fde047' : '#b45309',
+                    }
+                  : wonCapsule;
+              setPendingReveal({ capsule: revealCapsule, prize: serverPrize });
               try {
                 navigator.vibrate?.([20, 35, 20]);
               } catch {
@@ -1205,7 +1224,10 @@ export function App() {
     !usernameModalOpen &&
     !saweriaModalOpen &&
     !pityModalOpen &&
-    !leaderboardOpen;
+    !leaderboardOpen &&
+    !menuOpen &&
+    !missionsOpen &&
+    !seriesPickerOpen;
 
   return (
     <div className="relative h-dvh w-screen overflow-hidden bg-[#090714]">

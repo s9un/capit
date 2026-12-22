@@ -1236,6 +1236,10 @@ begin
   order by (case when coalesce(uc.quantity, 0) = 0 then 0 else 1 end), random()
   limit 1;
 
+  if chosen_id is null or chosen_tier is null then
+    raise exception 'Belum ada Medallion Tier A/B pada seri ini';
+  end if;
+
   perform set_config('capit.trusted_rpc', '1', true);
 
   update capit.wallets
