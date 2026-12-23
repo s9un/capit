@@ -587,6 +587,91 @@ function NeonMarqueeBox({
   );
 }
 
+let cachedGlassTexture: THREE.CanvasTexture | null = null;
+
+function getGlassReflectionTexture(): THREE.CanvasTexture {
+  if (cachedGlassTexture) return cachedGlassTexture;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.save();
+    ctx.translate(size * 0.5, size * 0.5);
+    ctx.rotate(-Math.PI / 5);
+
+    const g1 = ctx.createLinearGradient(-46, 0, -14, 0);
+    g1.addColorStop(0, 'rgba(255,255,255,0)');
+    g1.addColorStop(0.5, 'rgba(255,255,255,0.22)');
+    g1.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g1;
+    ctx.fillRect(-46, -size, 32, size * 2);
+
+    const g2 = ctx.createLinearGradient(16, 0, 28, 0);
+    g2.addColorStop(0, 'rgba(255,255,255,0)');
+    g2.addColorStop(0.5, 'rgba(255,255,255,0.14)');
+    g2.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(16, -size, 12, size * 2);
+
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cachedGlassTexture = tex;
+  return tex;
+}
+
+const CANOPY_LED_COUNT = 12;
+const LED_DUMMY = new THREE.Object3D();
+const LED_COLOR_WORK = new THREE.Color();
+
+function ChasingCanopyLeds({ colorA, colorB }: { colorA: string; colorB: string }) {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const cA = useMemo(() => new THREE.Color(colorA), [colorA]);
+  const cB = useMemo(() => new THREE.Color(colorB), [colorB]);
+  const dim = useMemo(() => new THREE.Color('#1e293b'), []);
+
+  useEffect(() => {
+    const inst = meshRef.current;
+    if (!inst) return;
+    for (let i = 0; i < CANOPY_LED_COUNT; i += 1) {
+      const t = i / (CANOPY_LED_COUNT - 1);
+      LED_DUMMY.position.set(-1.95 + t * 3.9, 3.59, 1.8);
+      LED_DUMMY.scale.set(1, 1, 1);
+      LED_DUMMY.updateMatrix();
+      inst.setMatrixAt(i, LED_DUMMY.matrix);
+      inst.setColorAt(i, cA);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  }, [cA]);
+
+  useFrame((state) => {
+    const inst = meshRef.current;
+    if (!inst) return;
+    const phase = state.clock.elapsedTime * 5.2;
+    for (let i = 0; i < CANOPY_LED_COUNT; i += 1) {
+      const wave = 0.5 + 0.5 * Math.sin(phase - i * 0.72);
+      const base = i % 2 === 0 ? cA : cB;
+      LED_COLOR_WORK.copy(dim).lerp(base, 0.25 + wave * 0.75);
+      inst.setColorAt(i, LED_COLOR_WORK);
+    }
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, CANOPY_LED_COUNT]}>
+      <sphereGeometry args={[0.042, 8, 8]} />
+      <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
+  );
+}
+
 interface CabinetProps {
   seriesId: string;
   inputVectorRef: React.MutableRefObject<{ x: number; z: number }>;
@@ -710,9 +795,12 @@ export const Cabinet = memo(function Cabinet({
           lightColor: '#fde68a',
         };
 
+  const flapImpulseRef = useRef(0);
+
   const handleChuteEnter = (payload: IntersectionEnterPayload) => {
     const userData = payload.other.rigidBody?.userData as { capsuleUid?: string } | undefined;
     if (userData?.capsuleUid) {
+      flapImpulseRef.current = 1.0;
       onCapsuleEnteredChute(userData.capsuleUid);
     }
   };
@@ -756,6 +844,7 @@ export const Cabinet = memo(function Cabinet({
               isArcheanTheme={isArcheanTheme}
               isChristmasTheme={isChristmasTheme}
               inputVectorRef={inputVectorRef}
+              flapImpulseRef={flapImpulseRef}
               isDropping={isDropping}
             />
           }
@@ -768,6 +857,7 @@ export const Cabinet = memo(function Cabinet({
                 isArcheanTheme={isArcheanTheme}
                 isChristmasTheme={isChristmasTheme}
                 inputVectorRef={inputVectorRef}
+                flapImpulseRef={flapImpulseRef}
                 isDropping={isDropping}
                 textures={textures}
               />
@@ -781,6 +871,7 @@ export const Cabinet = memo(function Cabinet({
           isArcheanTheme={isArcheanTheme}
           isChristmasTheme={isChristmasTheme}
           inputVectorRef={inputVectorRef}
+          flapImpulseRef={flapImpulseRef}
           isDropping={isDropping}
         />
       )}
@@ -809,6 +900,7 @@ function CabinetVisuals({
   isArcheanTheme,
   isChristmasTheme,
   inputVectorRef,
+  flapImpulseRef,
   isDropping,
   textures,
 }: {
@@ -817,18 +909,42 @@ function CabinetVisuals({
   isArcheanTheme: boolean;
   isChristmasTheme: boolean;
   inputVectorRef: React.MutableRefObject<{ x: number; z: number }>;
+  flapImpulseRef: React.MutableRefObject<number>;
   isDropping: boolean;
   textures?: CabinetTextures;
 }) {
   const joystickRef = useRef<THREE.Group>(null);
+  const dropBtnMatRef = useRef<THREE.MeshStandardMaterial>(null);
+  const prizeFlapRef = useRef<THREE.Group>(null);
+  const flapAngleRef = useRef(0);
+  const flapVelRef = useRef(0);
+  const glassTex = useMemo(() => getGlassReflectionTexture(), []);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05);
     const stick = joystickRef.current;
-    if (!stick) return;
-    const input = inputVectorRef.current;
-    const blend = Math.min(1, delta * 18);
-    stick.rotation.x = THREE.MathUtils.lerp(stick.rotation.x, input.z * 0.28, blend);
-    stick.rotation.z = THREE.MathUtils.lerp(stick.rotation.z, -input.x * 0.28, blend);
+    if (stick) {
+      const input = inputVectorRef.current;
+      const blend = Math.min(1, dt * 18);
+      stick.rotation.x = THREE.MathUtils.lerp(stick.rotation.x, input.z * 0.28, blend);
+      stick.rotation.z = THREE.MathUtils.lerp(stick.rotation.z, -input.x * 0.28, blend);
+    }
+
+    if (dropBtnMatRef.current) {
+      dropBtnMatRef.current.emissiveIntensity = isDropping
+        ? 1.35
+        : 0.45 + Math.sin(state.clock.elapsedTime * 3.4) * 0.25;
+    }
+
+    if (prizeFlapRef.current) {
+      if (flapImpulseRef.current > 0) {
+        flapVelRef.current -= 4.8 * flapImpulseRef.current;
+        flapImpulseRef.current = 0;
+      }
+      flapVelRef.current += (-flapAngleRef.current * 24 - flapVelRef.current * 4.2) * dt;
+      flapAngleRef.current = THREE.MathUtils.clamp(flapAngleRef.current + flapVelRef.current * dt, -0.75, 0.22);
+      prizeFlapRef.current.rotation.x = flapAngleRef.current;
+    }
   });
 
   return (
@@ -950,9 +1066,10 @@ function CabinetVisuals({
         <mesh position={[0, isDropping ? 0.01 : 0.055, 0]}>
           <cylinderGeometry args={[0.13, 0.14, 0.08, 24]} />
           <meshStandardMaterial
+            ref={dropBtnMatRef}
             color="#38bdf8"
             emissive="#0284c7"
-            emissiveIntensity={isDropping ? 1.2 : 0.4}
+            emissiveIntensity={isDropping ? 1.35 : 0.45}
             roughness={0.2}
           />
         </mesh>
@@ -973,15 +1090,17 @@ function CabinetVisuals({
         </Text>
       </group>
 
-      {/* Prize Retrieval Flap */}
-      <group position={[-1.42, -1.25, 1.76]}>
-        <mesh>
-          <boxGeometry args={[1.0, 0.85, 0.06]} />
-          <meshStandardMaterial color="#334155" roughness={0.4} />
-        </mesh>
-        <Text position={[0, 0, 0.04]} fontSize={0.13} color="#fef08a" anchorX="center">
-          PRIZE
-        </Text>
+      {/* Prize Retrieval Flap (hinged at top edge so it swings on prize drop) */}
+      <group position={[-1.42, -0.825, 1.76]}>
+        <group ref={prizeFlapRef}>
+          <mesh position={[0, -0.425, 0]}>
+            <boxGeometry args={[1.0, 0.85, 0.06]} />
+            <meshStandardMaterial color="#334155" roughness={0.4} />
+          </mesh>
+          <Text position={[0, -0.425, 0.04]} fontSize={0.13} color="#fef08a" anchorX="center">
+            PRIZE
+          </Text>
+        </group>
       </group>
 
       {/* Archean Fossil Spiral Emblem */}
@@ -1090,39 +1209,39 @@ function CabinetVisuals({
       {/* Glowing 3D Neon Box Marquee (All Series) */}
       <NeonCapitSign3D />
       <NeonMarqueeBox seriesId={seriesId} theme={theme} isLimited={isChristmasTheme} />
+      <ChasingCanopyLeds colorA={theme.trimA} colorB={theme.trimB} />
 
       {/* Gentle Falling Snow inside Cabinet (Christmas 2026) */}
       {isChristmasTheme && <FallingSnow />}
 
-      {/* Transparent Glass Panels */}
+      {/* Transparent Glass Panels (lightweight meshBasicMaterial + diagonal sheen) */}
       <mesh position={[0, 1.8, 1.65]}>
         <planeGeometry args={[3.92, 3.5]} />
-        <meshPhysicalMaterial
-          color="#ffffff"
+        <meshBasicMaterial
+          map={glassTex}
+          color="#e0f2fe"
           transparent
-          opacity={0.12}
-          roughness={0.05}
-          metalness={0.05}
+          opacity={0.42}
           depthWrite={false}
         />
       </mesh>
       <mesh position={[-2.04, 1.8, 0]} rotation={[0, Math.PI / 2, 0]}>
         <planeGeometry args={[3.15, 3.5]} />
-        <meshPhysicalMaterial
-          color="#ffffff"
+        <meshBasicMaterial
+          map={glassTex}
+          color="#e0f2fe"
           transparent
-          opacity={0.1}
-          roughness={0.05}
+          opacity={0.34}
           depthWrite={false}
         />
       </mesh>
       <mesh position={[2.04, 1.8, 0]} rotation={[0, -Math.PI / 2, 0]}>
         <planeGeometry args={[3.15, 3.5]} />
-        <meshPhysicalMaterial
-          color="#ffffff"
+        <meshBasicMaterial
+          map={glassTex}
+          color="#e0f2fe"
           transparent
-          opacity={0.1}
-          roughness={0.05}
+          opacity={0.34}
           depthWrite={false}
         />
       </mesh>

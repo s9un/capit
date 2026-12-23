@@ -1280,6 +1280,7 @@ export function App() {
           (retention.dailyShares >= 1 && !retention.dailyClaimedShare) ||
           (retention.weeklyCatches >= 5 && !retention.weeklyRewardClaimed)
         }
+        isOffline={isOffline}
         onOpenMenu={() => setMenuOpen(true)}
         onOpenAuth={() => setAuthModalOpen(true)}
         onOpenSaweria={() => {

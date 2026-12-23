@@ -12,6 +12,7 @@ interface GameHudProps {
   pityCounter: number;
   pityThreshold: number;
   hasClaimableMission?: boolean;
+  isOffline?: boolean;
   onOpenMenu: () => void;
   onOpenAuth: () => void;
   onOpenSaweria: () => void;
@@ -28,6 +29,7 @@ export function GameHud({
   pityCounter,
   pityThreshold,
   hasClaimableMission = false,
+  isOffline = false,
   onOpenMenu,
   onOpenAuth,
   onOpenSaweria,
@@ -61,6 +63,16 @@ export function GameHud({
               {activeSeriesCode}
             </span>
           )}
+          <span
+            role="status"
+            aria-label={isOffline ? 'Tidak terkoneksi' : 'Terkoneksi'}
+            title={isOffline ? 'Offline — tidak terkoneksi' : 'Online — terkoneksi'}
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              isOffline
+                ? 'animate-pulse bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.85)]'
+                : 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.75)]'
+            }`}
+          />
         </div>
 
         {!isLoggedIn && (
