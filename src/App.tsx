@@ -1280,7 +1280,6 @@ export function App() {
           (retention.dailyShares >= 1 && !retention.dailyClaimedShare) ||
           (retention.weeklyCatches >= 5 && !retention.weeklyRewardClaimed)
         }
-        isOffline={isOffline}
         onOpenMenu={() => setMenuOpen(true)}
         onOpenAuth={() => setAuthModalOpen(true)}
         onOpenSaweria={() => {
@@ -1435,6 +1434,7 @@ export function App() {
       {/* Bottom Arcade Controls (Mobile Touch Optimized) */}
       <ArcadeControls
         disabled={!sceneReady || !canPlay || clawPhase !== 'idle' || resolvingTurn}
+        isOffline={isOffline}
         buttonLabel={
           !sceneReady
             ? 'MEMUAT...'
