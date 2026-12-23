@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 import { Sparkles } from '@react-three/drei';
 import { BallCollider, CuboidCollider, RigidBody, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -20,6 +20,11 @@ const SHARED_GIFT_BOX_GEO = new THREE.BoxGeometry(0.36, 0.34, 0.36);
 const SHARED_RIBBON_X_GEO = new THREE.BoxGeometry(0.375, 0.355, 0.065);
 const SHARED_RIBBON_Z_GEO = new THREE.BoxGeometry(0.065, 0.355, 0.375);
 const SHARED_BOW_LOOP_GEO = new THREE.TorusGeometry(0.052, 0.016, 6, 12);
+
+// Default / Neon Cyber gacha capsule singletons
+const SHARED_GACHA_HALF_GEO = new THREE.SphereGeometry(0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2);
+const SHARED_GACHA_RING_GEO = new THREE.TorusGeometry(0.234, 0.016, 8, 20);
+const SHARED_GACHA_CORE_GEO = new THREE.OctahedronGeometry(0.1, 0);
 
 // Crisp low-poly 5-point star singleton for Christmas 2026
 const SHARED_STAR_GEO = (() => {
@@ -94,7 +99,7 @@ function getEggPatternTexture(spotColor: string, isGolden: boolean): THREE.Canva
   return tex;
 }
 
-export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
+export const CapsuleItem = memo(function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
   const bodyRef = useRef<RapierRigidBody | null>(null);
   const isGolden = Boolean(capsule.isGolden);
   const isArcheanEgg = capsule.seriesId === 'archean-genesis';
@@ -279,8 +284,7 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
       ) : (
         /* Default / Neon Cyber: Classic Gacha Sphere */
         <group>
-          <mesh castShadow receiveShadow position={[0, 0.01, 0]}>
-            <sphereGeometry args={[0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <mesh castShadow receiveShadow position={[0, 0.01, 0]} geometry={SHARED_GACHA_HALF_GEO}>
             <meshStandardMaterial
               color={capsule.shellColor}
               roughness={isGolden ? 0.18 : 0.28}
@@ -290,8 +294,13 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
             />
           </mesh>
 
-          <mesh castShadow receiveShadow position={[0, -0.01, 0]} rotation={[Math.PI, 0, 0]}>
-            <sphereGeometry args={[0.235, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          <mesh
+            castShadow
+            receiveShadow
+            position={[0, -0.01, 0]}
+            rotation={[Math.PI, 0, 0]}
+            geometry={SHARED_GACHA_HALF_GEO}
+          >
             <meshStandardMaterial
               color="#f1f5f9"
               roughness={0.3}
@@ -301,8 +310,7 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
             />
           </mesh>
 
-          <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.234, 0.016, 8, 20]} />
+          <mesh rotation={[Math.PI / 2, 0, 0]} geometry={SHARED_GACHA_RING_GEO}>
             <meshStandardMaterial
               color={capsule.accentColor}
               roughness={0.25}
@@ -312,8 +320,7 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
             />
           </mesh>
 
-          <mesh>
-            <octahedronGeometry args={[0.1, 0]} />
+          <mesh geometry={SHARED_GACHA_CORE_GEO}>
             <meshStandardMaterial
               color={capsule.shellColor}
               emissive={capsule.shellColor}
@@ -325,4 +332,4 @@ export function CapsuleItem({ capsule, registerBody }: CapsuleItemProps) {
       )}
     </RigidBody>
   );
-}
+});

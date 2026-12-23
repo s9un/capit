@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Text, useTexture } from '@react-three/drei';
 import { CuboidCollider, RigidBody, type IntersectionEnterPayload } from '@react-three/rapier';
@@ -655,7 +655,7 @@ function CrystalSpike({
   );
 }
 
-export function Cabinet({
+export const Cabinet = memo(function Cabinet({
   seriesId,
   inputVectorRef,
   isDropping,
@@ -786,7 +786,7 @@ export function Cabinet({
       )}
     </group>
   );
-}
+});
 
 interface CabinetTheme {
   body: string;

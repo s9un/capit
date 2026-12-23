@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RigidBody, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -37,7 +37,7 @@ const BOUNDS = {
   chuteZ: 1.08,
 };
 
-export function ClawRig({
+export const ClawRig = memo(function ClawRig({
   inputVectorRef,
   dropSignal,
   canPlay,
@@ -397,4 +397,4 @@ export function ClawRig({
       </group>
     </group>
   );
-}
+});

@@ -1,4 +1,4 @@
-import { Component, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, memo, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls, Sparkles } from '@react-three/drei';
 import { Physics, type RapierRigidBody } from '@react-three/rapier';
@@ -51,7 +51,7 @@ interface ClawMachineSceneProps {
   onAttemptFinished: (grabbedSomething: boolean) => void;
 }
 
-export function ClawMachineScene({
+export const ClawMachineScene = memo(function ClawMachineScene({
   seriesId,
   capsules,
   inputVectorRef,
@@ -343,4 +343,4 @@ export function ClawMachineScene({
       </CanvasErrorBoundary>
     </div>
   );
-}
+});

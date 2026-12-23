@@ -194,6 +194,11 @@ export function App() {
     },
     [activeSeriesId, retention.dailyGoldenAvailable, user]
   );
+
+  const handleAutoFallbackLow = useCallback(
+    () => handleGraphicsQualityChange('low'),
+    [handleGraphicsQualityChange]
+  );
   const [statusText, setStatusText] = useState('');
   const [bonusBanner, setBonusBanner] = useState<{
     id: number;
@@ -1238,7 +1243,7 @@ export function App() {
         isDropping={clawPhase === 'dropping' || clawPhase === 'closing'}
         catchChance={catchChance}
         graphicsQuality={graphicsQuality}
-        onAutoFallbackLow={() => handleGraphicsQualityChange('low')}
+        onAutoFallbackLow={handleAutoFallbackLow}
         serverWillCatch={user ? serverWillCatch : null}
         getAimBonusRef={getAimBonusRef}
         paused={
