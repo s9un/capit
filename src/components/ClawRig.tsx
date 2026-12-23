@@ -60,6 +60,10 @@ export const ClawRig = memo(function ClawRig({
   const grabbedUidRef = useRef<string | null>(null);
   const grabOffsetRef = useRef(new THREE.Vector3(0, -0.34, 0));
   const willSlipRef = useRef(false);
+  const slipModeRef = useRef<'lifting' | 'returning'>('lifting');
+  const slipYRef = useRef(BOUNDS.slipY);
+  const slipProgressRef = useRef(0.5);
+  const returnDistRef = useRef(0);
   const attemptedGrabRef = useRef(false);
   const returnTargetRef = useRef({ x: BOUNDS.chuteX, z: BOUNDS.chuteZ });
 
@@ -86,6 +90,30 @@ export const ClawRig = memo(function ClawRig({
     const dt = Math.min(delta, 0.05);
     const pos = posRef.current;
     const phase = phaseRef.current;
+
+    const releaseGrabbedWithSlip = () => {
+      if (!grabbedUidRef.current) return;
+      const body = capsuleBodies.current.get(grabbedUidRef.current);
+      if (body) {
+        body.setBodyType(rapier.RigidBodyType.Dynamic, true);
+        // Bias slip velocity slightly away from the chute so a failed drop never bounces in
+        const biasX = pos.x < -0.2 ? 0.22 : (Math.random() - 0.5) * 0.5;
+        const biasZ = pos.z > 0.0 ? -0.18 : (Math.random() - 0.5) * 0.5;
+        body.setLinvel(
+          {
+            x: biasX + (Math.random() - 0.5) * 0.2,
+            y: -0.55 - Math.random() * 0.25,
+            z: biasZ + (Math.random() - 0.5) * 0.2,
+          },
+          true
+        );
+        body.wakeUp();
+      }
+      grabbedUidRef.current = null;
+      willSlipRef.current = false;
+      prongAngleRef.current = 0.45;
+      soundEngine.playEmpty();
+    };
 
     if (dropSignal !== lastDropSignalRef.current) {
       lastDropSignalRef.current = dropSignal;
@@ -165,6 +193,21 @@ export const ClawRig = memo(function ClawRig({
             willSlipRef.current = !success;
             attemptedGrabRef.current = success;
 
+            if (!success) {
+              const distToChute = Math.hypot(BOUNDS.chuteX - pos.x, BOUNDS.chuteZ - pos.z);
+              const canSlipOnReturn = distToChute > 1.15 && !(pos.x <= -0.55 && pos.z >= 0.25);
+              // ~40% chance to slip mid-return (when safely far from chute), ~60% while lifting
+              if (canSlipOnReturn && Math.random() < 0.4) {
+                slipModeRef.current = 'returning';
+                slipProgressRef.current = 0.18 + Math.random() * 0.52;
+              } else {
+                slipModeRef.current = 'lifting';
+                const minSlipY = Math.min(BOUNDS.topY - 0.18, Math.max(1.12, pos.y + 0.18));
+                const maxSlipY = BOUNDS.topY - 0.12;
+                slipYRef.current = minSlipY + Math.random() * Math.max(0.05, maxSlipY - minSlipY);
+              }
+            }
+
             body.setBodyType(rapier.RigidBodyType.KinematicPositionBased, true);
             const t = body.translation();
             grabOffsetRef.current.set(
@@ -180,26 +223,20 @@ export const ClawRig = memo(function ClawRig({
     } else if (phase === 'lifting') {
       pos.y += 1.45 * dt;
 
-      // Simulate realistic claw slip mid-air if catch roll failed
-      if (willSlipRef.current && grabbedUidRef.current && pos.y >= BOUNDS.slipY) {
-        const body = capsuleBodies.current.get(grabbedUidRef.current);
-        if (body) {
-          body.setBodyType(rapier.RigidBodyType.Dynamic, true);
-          body.setLinvel(
-            { x: (Math.random() - 0.5) * 0.5, y: -0.6, z: (Math.random() - 0.5) * 0.5 },
-            true
-          );
-          body.wakeUp();
-        }
-        grabbedUidRef.current = null;
-        willSlipRef.current = false;
-        prongAngleRef.current = 0.45;
-        soundEngine.playEmpty();
+      // Simulate realistic dynamic claw slip while lifting (random height)
+      if (
+        willSlipRef.current &&
+        slipModeRef.current === 'lifting' &&
+        grabbedUidRef.current &&
+        pos.y >= slipYRef.current
+      ) {
+        releaseGrabbedWithSlip();
       }
 
       if (pos.y >= BOUNDS.topY) {
         pos.y = BOUNDS.topY;
         returnTargetRef.current = { x: BOUNDS.chuteX, z: BOUNDS.chuteZ };
+        returnDistRef.current = Math.hypot(BOUNDS.chuteX - pos.x, BOUNDS.chuteZ - pos.z);
         setPhase('returning');
       }
     } else if (phase === 'returning') {
@@ -209,6 +246,15 @@ export const ClawRig = memo(function ClawRig({
       const dz = targetZ - pos.z;
       const dist = Math.hypot(dx, dz);
       const returnSpeed = 1.9;
+
+      // Simulate suspenseful claw slip mid-return, guaranteed before entering Drop Zone
+      if (willSlipRef.current && slipModeRef.current === 'returning' && grabbedUidRef.current) {
+        const progress = returnDistRef.current > 0 ? 1 - dist / returnDistRef.current : 1;
+        const nearChute = pos.x <= -0.60 && pos.z >= 0.30;
+        if (progress >= slipProgressRef.current || nearChute) {
+          releaseGrabbedWithSlip();
+        }
+      }
 
       if (dist <= returnSpeed * dt) {
         pos.x = targetX;
