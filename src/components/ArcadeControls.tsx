@@ -4,6 +4,7 @@ import { VirtualJoystick } from './VirtualJoystick';
 interface ArcadeControlsProps {
   disabled: boolean;
   buttonLabel?: string;
+  isOffline?: boolean;
   onVectorChange: (vec: { x: number; z: number }) => void;
   onDrop: () => void;
 }
@@ -11,6 +12,7 @@ interface ArcadeControlsProps {
 export function ArcadeControls({
   disabled,
   buttonLabel,
+  isOffline = false,
   onVectorChange,
   onDrop,
 }: ArcadeControlsProps) {
@@ -76,13 +78,34 @@ export function ArcadeControls({
           </button>
         </div>
 
-        <button
-          onClick={handleDrop}
-          disabled={disabled}
-          className="font-display flex h-16 min-w-32 items-center justify-center rounded-2xl border-b-4 border-rose-800 bg-gradient-to-b from-pink-400 via-pink-500 to-rose-600 px-6 text-lg font-bold tracking-wider text-white shadow-[0_0_28px_rgba(236,72,153,0.5)] transition hover:brightness-110 active:translate-y-1 active:border-b-0 disabled:cursor-not-allowed disabled:opacity-45"
-        >
-          {buttonLabel ?? (disabled ? 'PROSES...' : 'CAPIT!')}
-        </button>
+        <div className="flex flex-col items-center gap-1.5">
+          <div
+            role="status"
+            aria-live="polite"
+            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.18em] shadow-sm transition-colors ${
+              isOffline
+                ? 'border-rose-400/55 bg-rose-950/85 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.3)]'
+                : 'border-emerald-400/45 bg-emerald-950/75 text-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.22)]'
+            }`}
+          >
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                isOffline
+                  ? 'animate-pulse bg-rose-400 shadow-[0_0_6px_rgba(251,113,133,0.9)]'
+                  : 'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.9)]'
+              }`}
+            />
+            <span>{isOffline ? 'Offline' : 'Online'}</span>
+          </div>
+
+          <button
+            onClick={handleDrop}
+            disabled={disabled}
+            className="font-display flex h-14 min-w-32 items-center justify-center rounded-2xl border-b-4 border-rose-800 bg-gradient-to-b from-pink-400 via-pink-500 to-rose-600 px-6 text-lg font-bold tracking-wider text-white shadow-[0_0_28px_rgba(236,72,153,0.5)] transition hover:brightness-110 active:translate-y-1 active:border-b-0 disabled:cursor-not-allowed disabled:opacity-45 sm:h-16"
+          >
+            {buttonLabel ?? (disabled ? 'PROSES...' : 'CAPIT!')}
+          </button>
+        </div>
       </div>
     </div>
   );

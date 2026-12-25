@@ -37,6 +37,16 @@ const BOUNDS = {
   chuteZ: 1.08,
 };
 
+const PHASE_LED_COLORS = {
+  idle: new THREE.Color('#22d3ee'),
+  dropping: new THREE.Color('#facc15'),
+  closing: new THREE.Color('#ec4899'),
+  holding: new THREE.Color('#10b981'),
+  slip: new THREE.Color('#f43f5e'),
+  returning: new THREE.Color('#38bdf8'),
+  releasing: new THREE.Color('#fbbf24'),
+};
+
 export const ClawRig = memo(function ClawRig({
   inputVectorRef,
   dropSignal,
@@ -60,6 +70,10 @@ export const ClawRig = memo(function ClawRig({
   const grabbedUidRef = useRef<string | null>(null);
   const grabOffsetRef = useRef(new THREE.Vector3(0, -0.34, 0));
   const willSlipRef = useRef(false);
+  const slipModeRef = useRef<'lifting' | 'returning'>('lifting');
+  const slipYRef = useRef(BOUNDS.slipY);
+  const slipProgressRef = useRef(0.5);
+  const returnDistRef = useRef(0);
   const attemptedGrabRef = useRef(false);
   const returnTargetRef = useRef({ x: BOUNDS.chuteX, z: BOUNDS.chuteZ });
 
@@ -70,7 +84,10 @@ export const ClawRig = memo(function ClawRig({
   const prongRefs = useRef<(THREE.Group | null)[]>([null, null, null]);
   const clawBodyRef = useRef<RapierRigidBody | null>(null);
 
-  // Spring-damper pendulum sway & juice state (zero extra draw calls)
+  // Spring-damper pendulum sway, inertia & juice state (zero extra draw calls)
+  const velRef = useRef({ x: 0, z: 0 });
+  const slippedOnTurnRef = useRef(false);
+  const bulbMatRef = useRef<THREE.MeshStandardMaterial>(null);
   const prevPosRef = useRef(new THREE.Vector3(BOUNDS.chuteX, BOUNDS.topY, BOUNDS.chuteZ));
   const swayAngleRef = useRef({ x: 0, z: 0 });
   const swayVelRef = useRef({ x: 0, z: 0 });
@@ -87,11 +104,41 @@ export const ClawRig = memo(function ClawRig({
     const pos = posRef.current;
     const phase = phaseRef.current;
 
+    const releaseGrabbedWithSlip = () => {
+      if (!grabbedUidRef.current) return;
+      const body = capsuleBodies.current.get(grabbedUidRef.current);
+      if (body) {
+        body.setBodyType(rapier.RigidBodyType.Dynamic, true);
+        // Bias slip velocity slightly away from the chute so a failed drop never bounces in
+        const biasX = pos.x < -0.2 ? 0.22 : (Math.random() - 0.5) * 0.5;
+        const biasZ = pos.z > 0.0 ? -0.18 : (Math.random() - 0.5) * 0.5;
+        body.setLinvel(
+          {
+            x: biasX + (Math.random() - 0.5) * 0.2,
+            y: -0.55 - Math.random() * 0.25,
+            z: biasZ + (Math.random() - 0.5) * 0.2,
+          },
+          true
+        );
+        body.wakeUp();
+      }
+      grabbedUidRef.current = null;
+      willSlipRef.current = false;
+      slippedOnTurnRef.current = true;
+      swayVelRef.current.z += (Math.random() - 0.5) * 1.4;
+      swayVelRef.current.x += (Math.random() - 0.5) * 1.4;
+      prongAngleRef.current = 0.45;
+      soundEngine.playEmpty();
+    };
+
     if (dropSignal !== lastDropSignalRef.current) {
       lastDropSignalRef.current = dropSignal;
       if (phase === 'idle') {
         attemptedGrabRef.current = false;
         willSlipRef.current = false;
+        slippedOnTurnRef.current = false;
+        velRef.current.x = 0;
+        velRef.current.z = 0;
         setPhase('dropping');
         soundEngine.playDrop();
       }
@@ -100,15 +147,22 @@ export const ClawRig = memo(function ClawRig({
     if (phase === 'idle') {
       const speed = 1.65;
       const input = inputVectorRef.current;
-      const moving = Math.abs(input.x) > 0.05 || Math.abs(input.z) > 0.05;
-      if (moving && canPlay) {
-        pos.x = THREE.MathUtils.clamp(pos.x + input.x * speed * dt, BOUNDS.minX, BOUNDS.maxX);
-        pos.z = THREE.MathUtils.clamp(pos.z + input.z * speed * dt, BOUNDS.minZ, BOUNDS.maxZ);
+      const targetVx = canPlay && Math.abs(input.x) > 0.05 ? input.x * speed : 0;
+      const targetVz = canPlay && Math.abs(input.z) > 0.05 ? input.z * speed : 0;
+      const accel = targetVx !== 0 || targetVz !== 0 ? 14 : 10;
+      velRef.current.x = THREE.MathUtils.lerp(velRef.current.x, targetVx, Math.min(1, dt * accel));
+      velRef.current.z = THREE.MathUtils.lerp(velRef.current.z, targetVz, Math.min(1, dt * accel));
 
-        moveSoundCooldownRef.current -= dt;
-        if (moveSoundCooldownRef.current <= 0) {
-          soundEngine.playMoveTick();
-          moveSoundCooldownRef.current = 0.14;
+      if (Math.abs(velRef.current.x) > 0.01 || Math.abs(velRef.current.z) > 0.01) {
+        pos.x = THREE.MathUtils.clamp(pos.x + velRef.current.x * dt, BOUNDS.minX, BOUNDS.maxX);
+        pos.z = THREE.MathUtils.clamp(pos.z + velRef.current.z * dt, BOUNDS.minZ, BOUNDS.maxZ);
+
+        if (targetVx !== 0 || targetVz !== 0) {
+          moveSoundCooldownRef.current -= dt;
+          if (moveSoundCooldownRef.current <= 0) {
+            soundEngine.playMoveTick();
+            moveSoundCooldownRef.current = 0.14;
+          }
         }
       }
       prongAngleRef.current = THREE.MathUtils.lerp(prongAngleRef.current, 0.55, dt * 8);
@@ -165,6 +219,21 @@ export const ClawRig = memo(function ClawRig({
             willSlipRef.current = !success;
             attemptedGrabRef.current = success;
 
+            if (!success) {
+              const distToChute = Math.hypot(BOUNDS.chuteX - pos.x, BOUNDS.chuteZ - pos.z);
+              const canSlipOnReturn = distToChute > 1.15 && !(pos.x <= -0.55 && pos.z >= 0.25);
+              // ~40% chance to slip mid-return (when safely far from chute), ~60% while lifting
+              if (canSlipOnReturn && Math.random() < 0.4) {
+                slipModeRef.current = 'returning';
+                slipProgressRef.current = 0.18 + Math.random() * 0.52;
+              } else {
+                slipModeRef.current = 'lifting';
+                const minSlipY = Math.min(BOUNDS.topY - 0.18, Math.max(1.12, pos.y + 0.18));
+                const maxSlipY = BOUNDS.topY - 0.12;
+                slipYRef.current = minSlipY + Math.random() * Math.max(0.05, maxSlipY - minSlipY);
+              }
+            }
+
             body.setBodyType(rapier.RigidBodyType.KinematicPositionBased, true);
             const t = body.translation();
             grabOffsetRef.current.set(
@@ -180,26 +249,22 @@ export const ClawRig = memo(function ClawRig({
     } else if (phase === 'lifting') {
       pos.y += 1.45 * dt;
 
-      // Simulate realistic claw slip mid-air if catch roll failed
-      if (willSlipRef.current && grabbedUidRef.current && pos.y >= BOUNDS.slipY) {
-        const body = capsuleBodies.current.get(grabbedUidRef.current);
-        if (body) {
-          body.setBodyType(rapier.RigidBodyType.Dynamic, true);
-          body.setLinvel(
-            { x: (Math.random() - 0.5) * 0.5, y: -0.6, z: (Math.random() - 0.5) * 0.5 },
-            true
-          );
-          body.wakeUp();
+      // Pre-slip hesitation: prongs gently loosen right before losing grip
+      if (willSlipRef.current && slipModeRef.current === 'lifting' && grabbedUidRef.current) {
+        const distToSlip = slipYRef.current - pos.y;
+        if (distToSlip <= 0.28 && distToSlip > 0) {
+          prongAngleRef.current = THREE.MathUtils.lerp(prongAngleRef.current, 0.26, dt * 8);
         }
-        grabbedUidRef.current = null;
-        willSlipRef.current = false;
-        prongAngleRef.current = 0.45;
-        soundEngine.playEmpty();
+        // Simulate realistic dynamic claw slip while lifting (random height)
+        if (pos.y >= slipYRef.current) {
+          releaseGrabbedWithSlip();
+        }
       }
 
       if (pos.y >= BOUNDS.topY) {
         pos.y = BOUNDS.topY;
         returnTargetRef.current = { x: BOUNDS.chuteX, z: BOUNDS.chuteZ };
+        returnDistRef.current = Math.hypot(BOUNDS.chuteX - pos.x, BOUNDS.chuteZ - pos.z);
         setPhase('returning');
       }
     } else if (phase === 'returning') {
@@ -209,6 +274,18 @@ export const ClawRig = memo(function ClawRig({
       const dz = targetZ - pos.z;
       const dist = Math.hypot(dx, dz);
       const returnSpeed = 1.9;
+
+      // Simulate suspenseful claw slip mid-return, guaranteed before entering Drop Zone
+      if (willSlipRef.current && slipModeRef.current === 'returning' && grabbedUidRef.current) {
+        const progress = returnDistRef.current > 0 ? 1 - dist / returnDistRef.current : 1;
+        const nearChute = pos.x <= -0.60 && pos.z >= 0.30;
+        if (slipProgressRef.current - progress <= 0.14 && progress < slipProgressRef.current) {
+          prongAngleRef.current = THREE.MathUtils.lerp(prongAngleRef.current, 0.26, dt * 8);
+        }
+        if (progress >= slipProgressRef.current || nearChute) {
+          releaseGrabbedWithSlip();
+        }
+      }
 
       if (dist <= returnSpeed * dt) {
         pos.x = targetX;
@@ -308,10 +385,51 @@ export const ClawRig = memo(function ClawRig({
     const swingOffsetX = Math.sin(swayAngleRef.current.z) * 0.16;
     const swingOffsetZ = -Math.sin(swayAngleRef.current.x) * 0.16;
 
+    // Gentle yaw twist while carrying a capsule & subtle vertical recoil on grab close
+    const liftYaw =
+      (phase === 'lifting' || phase === 'returning') && grabbedUidRef.current
+        ? Math.sin(swayClockRef.current * 3.1) * 0.09
+        : 0;
+    const closeRecoilY =
+      phase === 'closing' ? -Math.sin(Math.min(1, timerRef.current / 0.45) * Math.PI) * 0.035 : 0;
+
     if (clawHeadRef.current) {
-      clawHeadRef.current.position.set(pos.x + swingOffsetX, pos.y, pos.z + swingOffsetZ);
-      clawHeadRef.current.rotation.set(swayAngleRef.current.x, 0, swayAngleRef.current.z);
+      clawHeadRef.current.position.set(
+        pos.x + swingOffsetX,
+        pos.y + closeRecoilY,
+        pos.z + swingOffsetZ
+      );
+      clawHeadRef.current.rotation.set(swayAngleRef.current.x, liftYaw, swayAngleRef.current.z);
     }
+
+    // Dynamic phase indicator LED on the claw head bulb (zero extra draw calls)
+    if (bulbMatRef.current) {
+      let targetColor = PHASE_LED_COLORS.idle;
+      let targetIntensity = 0.65 + Math.sin(swayClockRef.current * 3.2) * 0.2;
+      if (phase === 'dropping') {
+        targetColor = PHASE_LED_COLORS.dropping;
+        targetIntensity = 1.05;
+      } else if (phase === 'closing') {
+        targetColor = PHASE_LED_COLORS.closing;
+        targetIntensity = 1.25;
+      } else if (slippedOnTurnRef.current && (phase === 'lifting' || phase === 'returning' || phase === 'cooldown')) {
+        targetColor = PHASE_LED_COLORS.slip;
+        targetIntensity = 0.9 + Math.sin(swayClockRef.current * 24) * 0.45;
+      } else if ((phase === 'lifting' || phase === 'returning') && grabbedUidRef.current) {
+        targetColor = PHASE_LED_COLORS.holding;
+        targetIntensity = 1.15;
+      } else if (phase === 'releasing') {
+        targetColor = PHASE_LED_COLORS.releasing;
+        targetIntensity = 1.35;
+      } else if (phase === 'returning' || phase === 'cooldown') {
+        targetColor = PHASE_LED_COLORS.returning;
+        targetIntensity = 0.7;
+      }
+      bulbMatRef.current.color.lerp(targetColor, Math.min(1, dt * 10));
+      bulbMatRef.current.emissive.lerp(targetColor, Math.min(1, dt * 10));
+      bulbMatRef.current.emissiveIntensity = targetIntensity;
+    }
+
     if (cableRef.current) {
       const railY = 3.45;
       const headX = pos.x + swingOffsetX;
@@ -371,7 +489,7 @@ export const ClawRig = memo(function ClawRig({
         </mesh>
         <mesh position={[0, -0.1, 0]}>
           <sphereGeometry args={[0.09, 12, 12]} />
-          <meshStandardMaterial color="#ec4899" emissive="#ec4899" emissiveIntensity={0.7} />
+          <meshStandardMaterial ref={bulbMatRef} color="#22d3ee" emissive="#22d3ee" emissiveIntensity={0.75} />
         </mesh>
 
         {[0, (Math.PI * 2) / 3, (Math.PI * 4) / 3].map((yaw, i) => (

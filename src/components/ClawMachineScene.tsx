@@ -1,11 +1,146 @@
-import { Component, memo, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Component, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls, Sparkles } from '@react-three/drei';
 import { Physics, type RapierRigidBody } from '@react-three/rapier';
+import * as THREE from 'three';
 import type { CapsuleEntity } from '../data/collectibles';
 import { Cabinet } from './Cabinet';
 import { CapsuleItem } from './CapsuleItem';
 import { ClawRig, type ClawPhase } from './ClawRig';
+
+let cachedFloorGridTex: THREE.CanvasTexture | null = null;
+let cachedFloorGlowTex: THREE.CanvasTexture | null = null;
+
+function getArcadeFloorGridTexture(): THREE.CanvasTexture {
+  if (cachedFloorGridTex) return cachedFloorGridTex;
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#0b081b';
+    ctx.fillRect(0, 0, size, size);
+
+    ctx.strokeStyle = 'rgba(139, 92, 246, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(0, 0, size, size);
+
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.1)';
+    ctx.lineWidth = 1;
+    for (let i = 1; i < 4; i += 1) {
+      const p = (size / 4) * i;
+      ctx.beginPath();
+      ctx.moveTo(p, 0);
+      ctx.lineTo(p, size);
+      ctx.moveTo(0, p);
+      ctx.lineTo(size, p);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(9, 9);
+  cachedFloorGridTex = tex;
+  return tex;
+}
+
+function getFloorGlowTexture(): THREE.CanvasTexture {
+  if (cachedFloorGlowTex) return cachedFloorGlowTex;
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const grad = ctx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size / 2);
+    grad.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
+    grad.addColorStop(0.5, 'rgba(236, 72, 153, 0.18)');
+    grad.addColorStop(1, 'rgba(9, 7, 20, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cachedFloorGlowTex = tex;
+  return tex;
+}
+
+function ArcadeBackdrop({ isLow }: { isLow: boolean }) {
+  const gridTex = useMemo(() => getArcadeFloorGridTexture(), []);
+  const glowTex = useMemo(() => getFloorGlowTexture(), []);
+
+  return (
+    <group>
+      {/* Arcade tiled grid floor fading smoothly into scene fog */}
+      <mesh position={[0, -2.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[28, 28]} />
+        <meshBasicMaterial map={gridTex} />
+      </mesh>
+
+      {/* Soft radial ambient glow beneath cabinet */}
+      <mesh position={[0, -2.21, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[10.5, 9.5]} />
+        <meshBasicMaterial map={glowTex} transparent depthWrite={false} />
+      </mesh>
+
+      {/* Crisp neon floor ring */}
+      <mesh position={[0, -2.2, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[3.4, 3.55, 48]} />
+        <meshBasicMaterial color="#ec4899" transparent opacity={0.38} />
+      </mesh>
+
+      {/* Distant low-poly arcade room silhouettes & neon strips (skipped in low quality) */}
+      {!isLow && (
+        <group>
+          {/* Left distant cabinet silhouette */}
+          <group position={[-6.8, -0.35, -6.2]} rotation={[0, 0.28, 0]}>
+            <mesh>
+              <boxGeometry args={[2.3, 3.7, 1.8]} />
+              <meshBasicMaterial color="#120d26" />
+            </mesh>
+            <mesh position={[0, 1.45, 0.91]}>
+              <planeGeometry args={[1.95, 0.34]} />
+              <meshBasicMaterial color="#22d3ee" transparent opacity={0.28} />
+            </mesh>
+            <mesh position={[0, 0.35, 0.91]}>
+              <planeGeometry args={[1.7, 1.2]} />
+              <meshBasicMaterial color="#38bdf8" transparent opacity={0.09} />
+            </mesh>
+          </group>
+
+          {/* Right distant cabinet silhouette */}
+          <group position={[6.8, -0.35, -6.2]} rotation={[0, -0.28, 0]}>
+            <mesh>
+              <boxGeometry args={[2.3, 3.7, 1.8]} />
+              <meshBasicMaterial color="#120d26" />
+            </mesh>
+            <mesh position={[0, 1.45, 0.91]}>
+              <planeGeometry args={[1.95, 0.34]} />
+              <meshBasicMaterial color="#ec4899" transparent opacity={0.28} />
+            </mesh>
+            <mesh position={[0, 0.35, 0.91]}>
+              <planeGeometry args={[1.7, 1.2]} />
+              <meshBasicMaterial color="#a855f7" transparent opacity={0.09} />
+            </mesh>
+          </group>
+
+          {/* Subtle back wall horizontal neon accent strips */}
+          <mesh position={[0, 5.1, -9.5]}>
+            <planeGeometry args={[22, 0.08]} />
+            <meshBasicMaterial color="#a855f7" transparent opacity={0.32} />
+          </mesh>
+          <mesh position={[0, -0.9, -9.5]}>
+            <planeGeometry args={[22, 0.06]} />
+            <meshBasicMaterial color="#22d3ee" transparent opacity={0.22} />
+          </mesh>
+        </group>
+      )}
+    </group>
+  );
+}
 
 interface CanvasErrorBoundaryProps {
   onError: () => void;
@@ -319,14 +454,7 @@ export const ClawMachineScene = memo(function ClawMachineScene({
           </>
         )}
 
-        <mesh position={[0, -2.22, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[6.5, 36]} />
-          <meshStandardMaterial color="#0e0a24" roughness={0.7} metalness={0.3} />
-        </mesh>
-        <mesh position={[0, -2.21, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[3.4, 3.55, 48]} />
-          <meshBasicMaterial color="#ec4899" transparent opacity={0.35} />
-        </mesh>
+        <ArcadeBackdrop isLow={isLow} />
       </Suspense>
 
       <OrbitControls
