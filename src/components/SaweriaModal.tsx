@@ -17,7 +17,7 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
 
   if (!open) return null;
 
-  const noteCode = `CAPIT:${username || 'username_anda'}`;
+  const noteCode = `CCoin:${username || 'username_anda'}`;
 
   const handleCopy = () => {
     navigator.clipboard.writeText(noteCode).catch(() => {});
@@ -93,7 +93,8 @@ export function SaweriaModal({ open, username, onClose }: SaweriaModalProps) {
             </li>
             <li>
               Wajib mencantumkan kode <code className="text-amber-200">{noteCode}</code> agar token
-              otomatis masuk ke akun Anda.
+              otomatis masuk ke akun Anda (huruf besar/kecil &amp; spasi setelah &ldquo;:&rdquo;
+              bebas).
             </li>
             <li>CCoin Paid bersifat digital dan tidak dapat diuangkan kembali (non-refundable).</li>
           </ul>

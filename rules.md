@@ -58,7 +58,7 @@ F9. Fitur Share Poster 9:16 (1080×1920, siap Instagram Story / WhatsApp Status)
 [G. TOP-UP TOKEN CAPIT (SAWERIA)]
 G1. Ketika semua token main habis, tampilkan popup rekomendasi pembelian token melalui saweria.co.
 G2. Harga per 1 CCoin Paid adalah Rp 250 (misal Rp 1.000 = 4 CCoin Paid).
-G3. Ketentuan transaksi dicantumkan di popup Saweria: nominal tidak bulat dibulatkan ke bawah, wajib mencantumkan kode CAPIT:<username>, dan token bersifat non-refundable.
+G3. Ketentuan transaksi dicantumkan di popup Saweria: nominal tidak bulat dibulatkan ke bawah, wajib mencantumkan kode `CCoin:<username>`, dan token bersifat non-refundable.
 
 [H. ATURAN VISUAL MEDALLION PER TIER (BERLAKU UNIVERSAL SEMUA SERI)]
 H1. Standar umum semua tier: bentuk Medallion 1:1 (4-layer), cincin dalam garis putus-putus putih, teks atas melengkung nama item (putih tebal), teks bawah melengkung [TIER] • [KODE SERI]-[XXX/TOTAL] dengan penomoran urut dari Tier SSR → SS → A → B, dan sisi belakang universal (medallion-back.webp + logo CAPIT pastel + nama seri utuh, atau "CAPIT" untuk Medallion huruf).
