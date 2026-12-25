@@ -18,9 +18,9 @@ B4. Perhitungan CCoin Free dan CCoin Paid dipisahkan. Saat bermain, sistem selal
 [C. PERSIAPAN & TAMPILAN PERMAINAN]
 C1. Hadiah memiliki sistem Series dinamis (jumlah Medallion tiap tier diatur per seri di tabel `capit.series`: `code`, `ssr_count`, `ss_count`, `a_count`, `b_count`, `is_limited`, `starts_at`, `ends_at`). Seri pertama: Archean Genesis (`ARC`, 90 Medallion); Event terbatas: Christmas 2026 (`X26`, 26 Medallion); Seri berikutnya: Neon Cyber (`NCY`).
 C2. Saat user login pertama kali membuka game atau refresh, tampil popup **Pilih Seri Mesin Capit** berisi daftar seri yang sedang aktif (termasuk progres koleksi); user non-login langsung masuk ke seri/event aktif terbaru. Seri juga tetap bisa diganti kapan saja lewat Menu Drawer.
-C3. Tampilan mesin capit 3D bertema sesuai series yang dipilih (misal Archean Genesis memakai 6 tekstur JPG: dinding belakang lembah gunung berapi senja Studio Ghibli, lantai lumut hijau, bodi batu vulkanik, pilar basal berukir, panel depan perunggu, dan control deck perunggu — dilengkapi mahkota kristal amber-cyan & emblem fosil ammonite 3D; seri lain otomatis ikut berubah).
+C3. Tampilan mesin capit 3D bertema sesuai series yang dipilih (misal Archean Genesis memakai 6 tekstur JPG: dinding belakang lembah gunung berapi senja Studio Ghibli, lantai lumut hijau, bodi batu vulkanik, pilar basal berukir, panel depan perunggu, dan control deck perunggu — dilengkapi mahkota kristal amber-cyan, emblem fosil ammonite 3D, serta backdrop arcade dan polish visual kabinet; seri lain otomatis ikut berubah).
 C4. Tidak ada laser pointer atau penanda target di lantai; membidik mengandalkan insting dan sudut kamera.
-C5. Permainan dioptimalkan untuk layar dan performa GPU browser handphone (termasuk device kelas menengah/lama), dengan kontrol Virtual Analog Joystick 360° otomatis di layar HP dan D-Pad + keyboard di desktop.
+C5. Permainan dioptimalkan untuk layar dan performa GPU browser handphone (termasuk device kelas menengah/lama), dengan kontrol Virtual Analog Joystick 360° otomatis di layar HP, D-Pad + keyboard di desktop, serta indikator status koneksi Online/Offline tepat di atas tombol `CAPIT!`.
 C6. Sistem dibuat scalable agar mudah ditambah mode permainan baru di masa depan.
 
 [D. MEKANIK CAPIT, PELUANG & PITY]
@@ -28,7 +28,7 @@ D1. Rarity dan peluang hadiah user login dapat diatur di config database (tabel 
 D2. Setiap kali user login mencapit, peluang dasar dibagi 2: 30% dapat / 70% tidak dapat (capit slip/lepas). Skill Feedback: jika capit turun akurat di atas tengah telur, server memberi bonus peluang kecil (+5% untuk bidikan bagus, +10% untuk bidikan sempurna; total dibatasi maks 95%).
 D3. Saat berhasil dapat kapsul, isi di-roll ke 5 tier: Tier C 35%, Tier B 40%, Tier A 20%, Tier SS 4,2% (pity SS+ tiap 25 tangkapan), Tier SSR 0,8% (pity SSR tiap 125 tangkapan).
 D4. Pity system: jika user gagal mencapit (capit gagal/lepas) 10x berturut-turut, muncul popup Bonus Drop Rate untuk 1x main berikutnya dengan peluang berbalik menjadi 90% dapat / 10% tidak dapat.
-D5. Posisi awal capit berada di atas Drop Zone, dan setiap kali selesai mencapit (dapat maupun tidak dapat), capitan otomatis kembali ke posisi Drop Zone.
+D5. Posisi awal capit berada di atas Drop Zone; saat gagal mencapit, tinggi slip dan posisi kembali capit diacak agar terasa lebih natural, lalu kembali siap di Drop Zone.
 D6. Retensi & Misi (khusus user login, reset GMT+7):
     - Play Streak 7 Hari (naik hanya bila bermain minimal 1× hari itu): Hari ke-3 bonus +1 CCoin Free; Hari ke-7 bonus +3 CCoin Free + Pity Bonus 90%.
     - 3 Misi Harian (+1 CCoin Free masing-masing): Main 3×, Bidikan Presisi 1× (+5%/+10%), dan Share Poster 1×.
@@ -92,7 +92,7 @@ I4. Seri 2 — Neon Cyber (id: neon-cyber, kode: NCY, status: COMING SOON): seri
   - src/components/GameHud.tsx, MenuDrawer.tsx, ArcadeControls.tsx — HUD atas, menu drawer, dan kontrol bawah (joystick HP + D-Pad desktop)
   - src/hooks/usePwaInstall.ts — Hook install prompt PWA
   - src/lib/supabase.ts — `supabase` (public core) & `supabaseCapit` (schema `capit`)
-  - src/components/ClawMachineScene.tsx, Cabinet.tsx, ClawRig.tsx, CapsuleItem.tsx — Mesin capit 3D bertema series (logo neon CAPIT 3D SVGLoader, logo marquee per seri, goyangan capit spring-damper, 3 mode grafis: Rendah 14 / Normal 18 / Tinggi 27 kapsul), fisika Rapier, cleanup `.dispose()`, optimasi mobile
+  - src/components/ClawMachineScene.tsx, Cabinet.tsx, ClawRig.tsx, CapsuleItem.tsx — Mesin capit 3D bertema series (logo neon CAPIT 3D SVGLoader, logo marquee per seri, backdrop arcade, goyangan capit spring-damper & slip acak, 3 mode grafis: Rendah 14 / Normal 18 / Tinggi 27 kapsul), fisika Rapier, cleanup `.dispose()`, optimasi mobile
   - src/data/collectibles.ts, src/data/series/*.ts, gameModes.ts & src/components/CollectibleArtwork.tsx, Medallion3D.tsx — Katalog Medallion per seri (`archeanGenesis`, `christmas2026`), Medallion huruf C-A-P-I-T universal (`global`), 4-layer CSS 3D & WebGL 3D 360°
   - src/utils/capsuleVariant.ts — Penentu deterministik varian bentuk X26 (ornamen / kotak kado / bintang) & 3 ukuran telur ARC (kecil / sedang / besar)
   - src/utils/sharePoster.ts — Generator poster share 9:16 (hasil capit, album, leaderboard) dengan watermark `@username`
